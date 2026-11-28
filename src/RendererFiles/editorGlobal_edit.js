@@ -5134,14 +5134,6 @@ function EDI_render_do_Scroll() {
     // But `getContext('2d');` should internally be cached in some way so you're just skipping references is the vibe it gives and you aren't even doing it in a loop
     // I suppose this function in and of itself is a "loop" cause of how hot it is but...
 
-    // I can't figure out how to integrate this joke so I'll just drop a cutaway:
-    // "it insists upon itself"
-
-    // Queen Of The Damned purposefully referenced Aladdin right?
-    // I just think it is hilarious I was watching the movie for the first time a few days ago and he goes "Do you trust me" before doing the Aladdin thing essentially.
-    // Like, what if the entire world is just like connected, and our fabric of reality and I can see the threads of fate or something...
-    // To clarify I mentioned the exact Aladdin scene like a day before I watched Queen Of The Damned for the first time lol
-
     const editorLastReadNumberOffsetWidth = editor.lastReadNumber_offsetWidth;
     
     // Render pure line numbers
