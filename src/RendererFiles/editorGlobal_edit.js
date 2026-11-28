@@ -5232,6 +5232,16 @@ function EDI_render_do_Scroll() {
             // A single 'ctxText.fillText' invocation.
             //
             // Although I don't know if this would work because you're now saying each layer draws all that empty text I mean... maybe it does work cause space doesn't draw anything so it won't cover the already drawn tokens?
+/*
+<
+Yes, your intuition is right—spaces won't cover up already-drawn text, so visually it works—but in practice, this approach will likely be slower than what you currently have.
+
+While it eliminates fillStyle state changes and reduces fillText calls, it introduces much heavier overhead in string allocation, text shaping, and glyph layout inside Chromium's Skia graphics engine.
+
+...
+
+I gotta go ASAP I can't type this out right now
+*/
             ctxText.fillStyle = span.color;
             ctxText.fillText(span.text, currentX, yCoord);
             
