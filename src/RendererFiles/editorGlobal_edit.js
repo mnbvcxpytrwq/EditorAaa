@@ -5074,7 +5074,6 @@ function EDI_render_do_Scroll() {
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
     const local_EDI_tokenColors = f.EDI_tokenColors;
-
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
 
     const ctxText = editor.text_canvas.getContext('2d');
@@ -5316,6 +5315,185 @@ for (let j = 0; j < lineSpans.length; j++) {
     }
 
     // --- STEP 2: RENDER ACTIVE SOLID CURSOR LINE ---
+    const cursorLine = editor.cursor_indexLine;
+    if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
+        ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
+
+        const cursorX = (editor.cursorVisualColumnIndex * EDI_characterWidth) - EDI_lastReadNumber_scrollLeft;
+        const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
+        
+        EDI_cursor_cursorTranslateXValue = cursorX;
+        ctx.fillRect(cursorX, cursorY, 2, local_lineHeight);
+    }
+}
+
+function EDI_render_do_Scroll_v2() {
+    const local_lineHeight = editor.lineHeight;
+    editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
+
+    const local_prevVli = editor.ONSCROLLvirtualIndexLine;
+    const local_currVli = editor.virtualIndexLine;
+    editor.ONSCROLLvirtualIndexLine = local_currVli;
+
+    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+        EDI_finalizeEdit();
+    }
+
+    let diff = local_currVli - local_prevVli;
+
+    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    let new_lowerBound = 0;
+
+    if (diff !== 0) {
+        if (diff >= local_ArrayFrom_textElement_children_length || diff <= -local_ArrayFrom_textElement_children_length) {
+            new_lowerBound = local_currVli;
+            diff = local_ArrayFrom_textElement_children_length; // Bound the loop run to the size of your screen viewport
+        }
+        else if (diff > 0) {
+            new_lowerBound = local_prevVli + local_ArrayFrom_textElement_children_length;
+            editor.ringBuffer_indexZero = (editor.ringBuffer_indexZero + diff) % local_ArrayFrom_textElement_children_length;
+        }
+        else {
+            new_lowerBound = local_currVli;
+            diff *= -1;
+            editor.ringBuffer_indexZero = (editor.ringBuffer_indexZero - diff + local_ArrayFrom_textElement_children_length) % local_ArrayFrom_textElement_children_length;
+        }
+    }
+    else {
+        // If diff is 0 (like a pure horizontal scroll), no newly visible lines need decoding
+        new_lowerBound = 0;
+        diff = 0;
+    }
+
+    const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
+    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+
+    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= editor.lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
+    let new_lineStart = 0;
+    let new_lineEnd = -1;
+    if (new_lowerBound < local_EDI_lineEndPositionList_count && new_lowerBound !== 0) {
+        new_lineEnd = local_EDI_lineEndPositionList_data[new_lowerBound - 1];
+    }
+
+    const local_bytes = EDI_textByteList_bytes;
+    const local_styles = EDI_styleBuffer; // Your matching parallel array
+    const local_EDI_tokenColors = f.EDI_tokenColors;
+    const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
+
+    const ctxText = editor.text_canvas.getContext('2d');
+    
+    const view_startLineIndex = editor.virtualIndexLine;
+    const view_upperLineIndexExclusive = view_startLineIndex + editor.virtualCount;
+
+    const topPadding = editor.textTopPadding;
+
+    const cache = EDI_lineStringCache;
+    const cacheNUMBERS = EDI_line_NUMBER_StringCache;
+    
+    let original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
+    let vertical = original_vertical;
+
+    const new_loopLimit = new_lowerBound + diff;
+
+    // 3. Let your context handle the scroll natively inside the static window
+    const ctxGutter = editor.gutter_canvas.getContext('2d');
+
+    ctxGutter.clearRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height);
+
+    ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
+    ctxGutter.fillRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height); 
+    ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
+
+    ctxText.clearRect(0, 0, editor.text_canvas.width, editor.text_canvas.height);
+
+    let ringBufferIndex = editor.ringBuffer_indexZero - 1;
+
+    const rightEdgeX = 60/*gutterLogicalWidth*/ - 10/*rightPadding*/;
+
+    const editorLastReadNumberOffsetWidth = editor.lastReadNumber_offsetWidth;
+    
+    for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
+        // (faster than modulo given this context)
+        ringBufferIndex++;
+        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+            ringBufferIndex = 0;
+        }
+
+        const lineSpans = cache[ringBufferIndex];
+
+        if (i >= new_lowerBound && i < new_loopLimit) {
+            // THIS WILL CALCULATE THE TEXT OF THE LINENUMBER AND THE LINE OF TEXT ITSELF AND ONLY DO SO FOR THE NEWLY SCROLLED INTO VIEW LINES
+                
+            const indexLine = i;
+            new_lineStart = new_lineEnd + 1;
+            if (indexLine < local_EDI_lineEndPositionList_count) {
+                cacheNUMBERS[ringBufferIndex] = String(indexLine + 1);
+                new_lineEnd = local_EDI_lineEndPositionList_data[indexLine];
+            } else {
+                cacheNUMBERS[ringBufferIndex] = '~';
+                new_lineEnd = new_lineStart;
+            }
+
+            // IF THE LINE CONTAINS CHARACTERS
+            if (new_lineStart !== new_lineEnd) {
+                // Execute a single loop invocation for the entire line text data
+                local_EDI_decoder_CUSTOM.decodeLineTokens(
+                    new_lineStart,
+                    new_lineEnd,
+                    lineSpans,
+                    local_EDI_tokenColors,
+                    local_bytes,
+                    local_styles
+                );
+            }
+            // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
+            else {
+                if (lineSpans.length > 0) {
+                    const existingSpan = lineSpans[0];
+                    existingSpan.text = '';
+                    existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+                    lineSpans.length = 1;
+                }
+                else {
+                    lineSpans.push({
+                        text: '',
+                        color: local_EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
+                    });
+                }
+            }
+        }
+
+        const yCoord = vertical + topPadding;
+
+        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, yCoord);
+
+        let currentX = -EDI_lastReadNumber_scrollLeft;
+
+        const lineSpansLength = lineSpans.length;
+
+        for (let j = 0; j < lineSpansLength; j++) {
+            const span = lineSpans[j];
+            ctxText.fillStyle = span.color;
+            ctxText.fillText(span.text, currentX, yCoord);
+            currentX += span.text.length * EDI_characterWidth;
+
+            if (currentX > editorLastReadNumberOffsetWidth) {
+                break;
+            }
+        }
+
+        vertical += local_lineHeight;
+    }
+
+    const cursorCanvas = editor.cursor_canvas;
+    const ctx = cursorCanvas.getContext('2d');
+    ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+
+    if (EDI_cursor_hasSelection()) {
+        // (Note: Make sure your EDI_createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
+        EDI_createStyleForSelection(ctx, original_vertical, local_lineHeight, view_startLineIndex);
+    }
+
     const cursorLine = editor.cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
         ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
