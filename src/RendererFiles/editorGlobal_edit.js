@@ -5023,7 +5023,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
     EDI_render_do_Scroll();
 }
 
-function EDI_render_do_Scroll() {
+function EDI_render_do_Scroll_v2() {
     const local_lineHeight = editor.lineHeight;
     editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
 
@@ -5327,7 +5327,7 @@ for (let j = 0; j < lineSpans.length; j++) {
     }
 }
 
-function EDI_render_do_Scroll_v2() {
+function EDI_render_do_Scroll() {
     const local_lineHeight = editor.lineHeight;
     editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
 
@@ -5375,11 +5375,6 @@ function EDI_render_do_Scroll_v2() {
         new_lineEnd = local_EDI_lineEndPositionList_data[new_lowerBound - 1];
     }
 
-    const local_bytes = EDI_textByteList_bytes;
-    const local_styles = EDI_styleBuffer; // Your matching parallel array
-    const local_EDI_tokenColors = f.EDI_tokenColors;
-    const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
-
     const ctxText = editor.text_canvas.getContext('2d');
     
     const view_startLineIndex = editor.virtualIndexLine;
@@ -5395,23 +5390,26 @@ function EDI_render_do_Scroll_v2() {
 
     const new_loopLimit = new_lowerBound + diff;
 
-    // 3. Let your context handle the scroll natively inside the static window
     const ctxGutter = editor.gutter_canvas.getContext('2d');
-
     ctxGutter.clearRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height);
-
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height); 
     ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
 
     ctxText.clearRect(0, 0, editor.text_canvas.width, editor.text_canvas.height);
-
-    let ringBufferIndex = editor.ringBuffer_indexZero - 1;
-
+    
     const rightEdgeX = 60/*gutterLogicalWidth*/ - 10/*rightPadding*/;
-
+    
     const editorLastReadNumberOffsetWidth = editor.lastReadNumber_offsetWidth;
     
+    new_decodeLineTokens(
+        new_lowerBound,
+        new_loopLimit,
+        new_lineStart,
+        new_lineEnd,
+        view_startLineIndex);
+
+    let ringBufferIndex = editor.ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -5420,48 +5418,6 @@ function EDI_render_do_Scroll_v2() {
         }
 
         const lineSpans = cache[ringBufferIndex];
-
-        if (i >= new_lowerBound && i < new_loopLimit) {
-            // THIS WILL CALCULATE THE TEXT OF THE LINENUMBER AND THE LINE OF TEXT ITSELF AND ONLY DO SO FOR THE NEWLY SCROLLED INTO VIEW LINES
-                
-            const indexLine = i;
-            new_lineStart = new_lineEnd + 1;
-            if (indexLine < local_EDI_lineEndPositionList_count) {
-                cacheNUMBERS[ringBufferIndex] = String(indexLine + 1);
-                new_lineEnd = local_EDI_lineEndPositionList_data[indexLine];
-            } else {
-                cacheNUMBERS[ringBufferIndex] = '~';
-                new_lineEnd = new_lineStart;
-            }
-
-            // IF THE LINE CONTAINS CHARACTERS
-            if (new_lineStart !== new_lineEnd) {
-                // Execute a single loop invocation for the entire line text data
-                local_EDI_decoder_CUSTOM.decodeLineTokens(
-                    new_lineStart,
-                    new_lineEnd,
-                    lineSpans,
-                    local_EDI_tokenColors,
-                    local_bytes,
-                    local_styles
-                );
-            }
-            // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
-            else {
-                if (lineSpans.length > 0) {
-                    const existingSpan = lineSpans[0];
-                    existingSpan.text = '';
-                    existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
-                    lineSpans.length = 1;
-                }
-                else {
-                    lineSpans.push({
-                        text: '',
-                        color: local_EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
-                    });
-                }
-            }
-        }
 
         const yCoord = vertical + topPadding;
 
@@ -5503,6 +5459,183 @@ function EDI_render_do_Scroll_v2() {
         
         EDI_cursor_cursorTranslateXValue = cursorX;
         ctx.fillRect(cursorX, cursorY, 2, local_lineHeight);
+    }
+}
+
+function new_decodeLineTokens(
+        new_lowerBound,
+        loopLimit_argument,
+        new_lineStart,
+        new_lineEnd,
+        view_startLineIndex) {
+
+    const new_loopLimit = loopLimit_argument;
+            
+    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    const cache = EDI_lineStringCache;
+    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+    const cacheNUMBERS = EDI_line_NUMBER_StringCache;
+    const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
+    const local_EDI_tokenColors = f.EDI_tokenColors;
+    const local_bytes = EDI_textByteList_bytes;
+    const local_styles = EDI_styleBuffer; // Your matching parallel array
+    const charBuffer = EDI_decoder_CUSTOM.charBuffer;
+
+    const limit = 2048; // chunkSize
+
+    let ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
+    if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+        ringBufferIndex -= local_ArrayFrom_textElement_children_length;
+    }
+
+    for (let i = new_lowerBound; i < new_loopLimit; i++) {
+        // (faster than modulo given this context)
+        ringBufferIndex++;
+        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+            ringBufferIndex = 0;
+        }
+
+        const lineSpans = cache[ringBufferIndex];
+
+        // THIS WILL CALCULATE THE TEXT OF THE LINENUMBER AND THE LINE OF TEXT ITSELF AND ONLY DO SO FOR THE NEWLY SCROLLED INTO VIEW LINES
+            
+        const indexLine = i;
+        new_lineStart = new_lineEnd + 1;
+        if (indexLine < local_EDI_lineEndPositionList_count) {
+            cacheNUMBERS[ringBufferIndex] = String(indexLine + 1);
+            new_lineEnd = local_EDI_lineEndPositionList_data[indexLine];
+        } else {
+            cacheNUMBERS[ringBufferIndex] = '~';
+            new_lineEnd = new_lineStart;
+        }
+
+        if (new_lineStart !== new_lineEnd) {
+            /** @type {number} spanIndex - The span index to write to */
+            let spanIndex = 0;
+
+            let i = new_lineStart;
+            let col = 0; // Completely local counter now, no object tracking property needed!
+
+            while (i < new_lineEnd) {
+                let outStr = '';
+                let bufIdx = 0;
+
+                const initialStyleId = local_styles[i];
+
+                // Inner token consumption loop: runs entirely inside local registers
+                while (i < new_lineEnd) {
+                    if (local_styles[i] !== initialStyleId) {
+                        break; // Hit a token boundary, drop out to push this span
+                    }
+
+                    let codePoint = local_bytes[i++];
+
+                    // FAST PATH: Horizontal tab (ASCII 9)
+                    if (codePoint === 0x09) {
+                        const spacesNeeded = 4 - (col & 3);
+                        col += spacesNeeded;
+
+                        for (let s = 0; s < spacesNeeded; s++) {
+                            charBuffer[bufIdx++] = 32;
+                            if (bufIdx >= limit - 1) {
+                                //outStr += this._flushBuffer(bufIdx);
+                                let chunkStr = '';
+                                for (let j = 0; j < bufIdx; j++) {
+                                    chunkStr += String.fromCharCode(charBuffer[j]);
+                                }
+                                outStr += chunkStr;
+                                // ^
+                                bufIdx = 0;
+                            }
+                        }
+                        continue;
+                    }
+
+                    // Multi-byte UTF-8 parsing
+                    if ((codePoint & 0x80) !== 0) {
+                        if ((codePoint & 0xE0) === 0xC0) {
+                            if (i < new_lineEnd) codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[i++] & 0x3F);
+                        }
+                        else if ((codePoint & 0xF0) === 0xE0) {
+                            if (i + 1 < new_lineEnd) {
+                                codePoint = ((codePoint & 0x0F) << 12) |
+                                    ((local_bytes[i++] & 0x3F) << 6) |
+                                    (local_bytes[i++] & 0x3F);
+                            }
+                        }
+                        else if ((codePoint & 0xF8) === 0xF0) {
+                            if (i + 2 < new_lineEnd) {
+                                codePoint = ((codePoint & 0x07) << 18) |
+                                    ((local_bytes[i++] & 0x3F) << 12) |
+                                    ((local_bytes[i++] & 0x3F) << 6) |
+                                    (local_bytes[i++] & 0x3F);
+                            }
+                        }
+                    }
+
+                    col++;
+
+                    if (codePoint <= 0xFFFF) {
+                        charBuffer[bufIdx++] = codePoint;
+                    } else {
+                        codePoint -= 0x10000;
+                        charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
+                        charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
+                    }
+
+                    if (bufIdx >= limit - 1) {
+                        //outStr += this._flushBuffer(bufIdx);
+                        let chunkStr = '';
+                        for (let j = 0; j < bufIdx; j++) {
+                            chunkStr += String.fromCharCode(charBuffer[j]);
+                        }
+                        outStr += chunkStr;
+                        // ^
+                        bufIdx = 0;
+                    }
+                }
+
+                // Flush remaining data for this token
+                if (bufIdx > 0) {
+                    // outStr += this._flushBuffer(bufIdx);
+                    let chunkStr = '';
+                    for (let j = 0; j < bufIdx; j++) {
+                        chunkStr += String.fromCharCode(charBuffer[j]);
+                    }
+                    outStr += chunkStr;
+                    // ^
+                }
+
+                // Write token output directly into your line spans array record
+                if (spanIndex < lineSpans.length) {
+                    const existingSpan = lineSpans[spanIndex++];
+                    existingSpan.text = outStr;
+                    existingSpan.color = local_EDI_tokenColors[initialStyleId];
+                } else {
+                    lineSpans.push({
+                        text: outStr,
+                        color: local_EDI_tokenColors[initialStyleId]
+                    });
+                    spanIndex++;
+                }
+            }
+
+            lineSpans.length = spanIndex;
+        }
+        else { // IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
+            if (lineSpans.length > 0) {
+                const existingSpan = lineSpans[0];
+                existingSpan.text = '';
+                existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+                lineSpans.length = 1;
+            }
+            else {
+                lineSpans.push({
+                    text: '',
+                    color: local_EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
+                });
+            }
+        }
     }
 }
 
