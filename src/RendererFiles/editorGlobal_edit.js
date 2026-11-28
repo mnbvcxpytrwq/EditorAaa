@@ -5225,6 +5225,13 @@ function EDI_render_do_Scroll() {
             // I don't know either which way but just consider that you are not yet:
             // shifting existing the canvas image by the difference in scroll position and then clearing ONLY the previous content that you just shifted offscreen (if you even would need to maybe it just clears cause it goes off screen).
             // And then you'd draw literally only what came into view even from the cache.
+            //
+            // TODO: Just an idea but... you could even do the "draw every token of the same color at a time to avoid fillStyle changing"...
+            // ...but additionally
+            // you create a padded string where space characters exist in order to permit a single drawing of a color.
+            // A single 'ctxText.fillText' invocation.
+            //
+            // Although I don't know if this would work because you're now saying each layer draws all that empty text I mean... maybe it does work cause space doesn't draw anything so it won't cover the already drawn tokens?
             ctxText.fillStyle = span.color;
             ctxText.fillText(span.text, currentX, yCoord);
             
