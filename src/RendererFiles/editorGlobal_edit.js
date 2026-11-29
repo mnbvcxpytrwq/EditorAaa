@@ -5404,6 +5404,8 @@ function EDI_render_do_Scroll() {
         vertical += local_lineHeight;
     }
 
+    const local_EDI_lastReadNumber_scrollLeft = EDI_lastReadNumber_scrollLeft;
+
     vertical = original_vertical;
     ringBufferIndex = editor.ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
@@ -5417,7 +5419,7 @@ function EDI_render_do_Scroll() {
         const lineSpansLength = lineSpans.length;
         
         const yCoord = vertical + topPadding;
-        let currentX = -EDI_lastReadNumber_scrollLeft;
+        let currentX = -local_EDI_lastReadNumber_scrollLeft;
 
         for (let j = 0; j < lineSpansLength; j++) {
             const span = lineSpans[j];
@@ -5446,7 +5448,7 @@ function EDI_render_do_Scroll() {
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
         ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
 
-        const cursorX = (editor.cursorVisualColumnIndex * EDI_characterWidth) - EDI_lastReadNumber_scrollLeft;
+        const cursorX = (editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
