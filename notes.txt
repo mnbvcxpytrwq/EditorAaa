@@ -118,3 +118,6 @@ TODO: Node enumerator because you have function arguments in the body and it bot
 
 TODO: maybe you can get `this.` then ctrl+space to at least populate the autocomplete with the ClassFieldDeclarationMap?
 (that was just a TODO: I realize I worded the git message like I'd done it :3)
+
+- [ ] When the autocomplete scrollHeight gets smaller you still need to update the tracked scrollTop variable.
+     - [ ] something like this I'm not really sure what happened but I scrolled down far then did ctrl+space again and it bugged out
