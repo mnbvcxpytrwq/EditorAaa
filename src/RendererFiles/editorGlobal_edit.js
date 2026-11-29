@@ -5375,10 +5375,8 @@ function EDI_render_do_Scroll() {
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     
-    let original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
+    const original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
     let vertical = original_vertical;
-
-    const new_loopLimit = new_lowerBound + diff;
 
     const ctxGutter = editor.gutter_canvas.getContext('2d');
     ctxGutter.clearRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height);
@@ -5392,7 +5390,7 @@ function EDI_render_do_Scroll() {
     
     const editorLastReadNumberOffsetWidth = editor.lastReadNumber_offsetWidth;
     
-    new_decodeLineTokens(new_lowerBound, new_loopLimit, view_startLineIndex);
+    new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
 
     let ringBufferIndex = editor.ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
@@ -5403,13 +5401,11 @@ function EDI_render_do_Scroll() {
         }
 
         const lineSpans = cache[ringBufferIndex];
-
         const yCoord = vertical + topPadding;
 
         ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, yCoord);
 
         let currentX = -EDI_lastReadNumber_scrollLeft;
-
         const lineSpansLength = lineSpans.length;
 
         for (let j = 0; j < lineSpansLength; j++) {
