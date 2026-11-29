@@ -5365,16 +5365,6 @@ function EDI_render_do_Scroll() {
         diff = 0;
     }
 
-    const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
-    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
-
-    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= editor.lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
-    let new_lineStart = 0;
-    let new_lineEnd = -1;
-    if (new_lowerBound < local_EDI_lineEndPositionList_count && new_lowerBound !== 0) {
-        new_lineEnd = local_EDI_lineEndPositionList_data[new_lowerBound - 1];
-    }
-
     const ctxText = editor.text_canvas.getContext('2d');
     
     const view_startLineIndex = editor.virtualIndexLine;
@@ -5402,12 +5392,7 @@ function EDI_render_do_Scroll() {
     
     const editorLastReadNumberOffsetWidth = editor.lastReadNumber_offsetWidth;
     
-    new_decodeLineTokens(
-        new_lowerBound,
-        new_loopLimit,
-        new_lineStart,
-        new_lineEnd,
-        view_startLineIndex);
+    new_decodeLineTokens(new_lowerBound, new_loopLimit, view_startLineIndex);
 
     let ringBufferIndex = editor.ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
@@ -5462,20 +5447,23 @@ function EDI_render_do_Scroll() {
     }
 }
 
-function new_decodeLineTokens(
-        new_lowerBound,
-        loopLimit_argument,
-        new_lineStart,
-        new_lineEnd,
-        view_startLineIndex) {
+function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLineIndex) {
 
+    const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
+    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+            
+    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= editor.lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
+    let new_lineStart = 0;
+    let new_lineEnd = -1;
+    if (new_lowerBound < local_EDI_lineEndPositionList_count && new_lowerBound !== 0) {
+        new_lineEnd = local_EDI_lineEndPositionList_data[new_lowerBound - 1];
+    }
+            
     const new_loopLimit = loopLimit_argument;
             
     const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
     const cache = EDI_lineStringCache;
-    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
-    const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
     const local_EDI_tokenColors = f.EDI_tokenColors;
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
