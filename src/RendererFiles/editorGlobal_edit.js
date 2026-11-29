@@ -5541,11 +5541,15 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                             charBuffer[bufIdx++] = 32;
                             if (bufIdx >= limit - 1) {
                                 //outStr += this._flushBuffer(bufIdx);
-                                let chunkStr = '';
-                                for (let j = 0; j < bufIdx; j++) {
-                                    chunkStr += String.fromCharCode(charBuffer[j]);
+                                //let chunkStr = '';
+                                //for (let j = 0; j < bufIdx; j++) {
+                                //    chunkStr += String.fromCharCode(charBuffer[j]);
+                                //}
+                                if (bufIdx === 1) {
+                                    outStr += String.fromCharCode(charBuffer[0]);
+                                } else if (bufIdx > 1) {
+                                    outStr += String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
                                 }
-                                outStr += chunkStr;
                                 // ^
                                 bufIdx = 0;
                             }
@@ -5587,11 +5591,11 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
 
                     if (bufIdx >= limit - 1) {
                         //outStr += this._flushBuffer(bufIdx);
-                        let chunkStr = '';
-                        for (let j = 0; j < bufIdx; j++) {
-                            chunkStr += String.fromCharCode(charBuffer[j]);
+                        if (bufIdx === 1) {
+                            outStr += String.fromCharCode(charBuffer[0]);
+                        } else if (bufIdx > 1) {
+                            outStr += String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
                         }
-                        outStr += chunkStr;
                         // ^
                         bufIdx = 0;
                     }
@@ -5600,11 +5604,11 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                 // Flush remaining data for this token
                 if (bufIdx > 0) {
                     // outStr += this._flushBuffer(bufIdx);
-                    let chunkStr = '';
-                    for (let j = 0; j < bufIdx; j++) {
-                        chunkStr += String.fromCharCode(charBuffer[j]);
+                    if (bufIdx === 1) {
+                        outStr += String.fromCharCode(charBuffer[0]);
+                    } else if (bufIdx > 1) {
+                        outStr += String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
                     }
-                    outStr += chunkStr;
                     // ^
                 }
 
