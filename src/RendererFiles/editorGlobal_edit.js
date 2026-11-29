@@ -5126,7 +5126,7 @@ function EDI_render_do_Scroll() {
             const span = lineSpans[j];
             ctxText.fillStyle = span.color;
             ctxText.fillText(span.text, currentX, yCoord);
-            currentX += span.text.length * EDI_characterWidth;
+            currentX += span.text.length * EDI_characterWidth; // TODO: Float Precision Drift
 
             if (currentX > editorLastReadNumberOffsetWidth) {
                 break;
