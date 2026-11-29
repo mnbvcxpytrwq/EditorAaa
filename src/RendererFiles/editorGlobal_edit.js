@@ -1658,7 +1658,6 @@ export function EDI_editEvent(editKind, event) {
             shouldFinalizeAllCursors = EDI_NOTcanBatch_backspace();
             break;
         case 5 /*EditKind.Tab: 5*/:
-            // yeah "aaaa\t" all as one "edit" crashed the app
             shouldFinalizeAllCursors = EDI_editEvent_checkFor_NOTcanBatch_Tab(event);
             break;
         case 6 /*EditKind.IndentMore: 6*/:
