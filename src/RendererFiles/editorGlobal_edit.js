@@ -5400,13 +5400,24 @@ function EDI_render_do_Scroll() {
             ringBufferIndex = 0;
         }
 
+        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, vertical + topPadding);
+        vertical += local_lineHeight;
+    }
+
+    vertical = original_vertical;
+    ringBufferIndex = editor.ringBuffer_indexZero - 1;
+    for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
+        // (faster than modulo given this context)
+        ringBufferIndex++;
+        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+            ringBufferIndex = 0;
+        }
+
         const lineSpans = cache[ringBufferIndex];
-        const yCoord = vertical + topPadding;
-
-        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, yCoord);
-
-        let currentX = -EDI_lastReadNumber_scrollLeft;
         const lineSpansLength = lineSpans.length;
+        
+        const yCoord = vertical + topPadding;
+        let currentX = -EDI_lastReadNumber_scrollLeft;
 
         for (let j = 0; j < lineSpansLength; j++) {
             const span = lineSpans[j];
