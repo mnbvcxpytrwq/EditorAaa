@@ -5328,20 +5328,23 @@ for (let j = 0; j < lineSpans.length; j++) {
 }
 
 function EDI_render_do_Scroll() {
-    const local_lineHeight = editor.lineHeight;
-    editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
 
-    const local_prevVli = editor.ONSCROLLvirtualIndexLine;
-    const local_currVli = editor.virtualIndexLine;
-    editor.ONSCROLLvirtualIndexLine = local_currVli;
+    const local_editor = editor;
 
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    const local_lineHeight = local_editor.lineHeight;
+    local_editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
+
+    const local_prevVli = local_editor.ONSCROLLvirtualIndexLine;
+    const local_currVli = local_editor.virtualIndexLine;
+    local_editor.ONSCROLLvirtualIndexLine = local_currVli;
+
+    if (local_editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
 
     let diff = local_currVli - local_prevVli;
 
-    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    const local_ArrayFrom_textElement_children_length = local_editor.ArrayFrom_textElement_children_length;
     let new_lowerBound = 0;
 
     if (diff !== 0) {
@@ -5351,12 +5354,12 @@ function EDI_render_do_Scroll() {
         }
         else if (diff > 0) {
             new_lowerBound = local_prevVli + local_ArrayFrom_textElement_children_length;
-            editor.ringBuffer_indexZero = (editor.ringBuffer_indexZero + diff) % local_ArrayFrom_textElement_children_length;
+            local_editor.ringBuffer_indexZero = (local_editor.ringBuffer_indexZero + diff) % local_ArrayFrom_textElement_children_length;
         }
         else {
             new_lowerBound = local_currVli;
             diff *= -1;
-            editor.ringBuffer_indexZero = (editor.ringBuffer_indexZero - diff + local_ArrayFrom_textElement_children_length) % local_ArrayFrom_textElement_children_length;
+            local_editor.ringBuffer_indexZero = (local_editor.ringBuffer_indexZero - diff + local_ArrayFrom_textElement_children_length) % local_ArrayFrom_textElement_children_length;
         }
     }
     else {
@@ -5365,12 +5368,12 @@ function EDI_render_do_Scroll() {
         diff = 0;
     }
 
-    const ctxText = editor.text_canvas.getContext('2d');
+    const ctxText = local_editor.text_canvas.getContext('2d');
     
-    const view_startLineIndex = editor.virtualIndexLine;
-    const view_upperLineIndexExclusive = view_startLineIndex + editor.virtualCount;
+    const view_startLineIndex = local_editor.virtualIndexLine;
+    const view_upperLineIndexExclusive = view_startLineIndex + local_editor.virtualCount;
 
-    const topPadding = editor.textTopPadding;
+    const topPadding = local_editor.textTopPadding;
 
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
@@ -5378,21 +5381,21 @@ function EDI_render_do_Scroll() {
     const original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
     let vertical = original_vertical;
 
-    const ctxGutter = editor.gutter_canvas.getContext('2d');
-    ctxGutter.clearRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height);
+    const ctxGutter = local_editor.gutter_canvas.getContext('2d');
+    ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
-    ctxGutter.fillRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height); 
+    ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
     ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
 
-    ctxText.clearRect(0, 0, editor.text_canvas.width, editor.text_canvas.height);
+    ctxText.clearRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
     
     const rightEdgeX = 60/*gutterLogicalWidth*/ - 10/*rightPadding*/;
     
-    const editorLastReadNumberOffsetWidth = editor.lastReadNumber_offsetWidth;
+    const editorLastReadNumberOffsetWidth = local_editor.lastReadNumber_offsetWidth;
     
     new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
 
-    let ringBufferIndex = editor.ringBuffer_indexZero - 1;
+    let ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -5406,8 +5409,10 @@ function EDI_render_do_Scroll() {
 
     const local_EDI_lastReadNumber_scrollLeft = EDI_lastReadNumber_scrollLeft;
 
+    // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works and not "alternating" back and forth.
+
     vertical = original_vertical;
-    ringBufferIndex = editor.ringBuffer_indexZero - 1;
+    ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -5435,7 +5440,7 @@ function EDI_render_do_Scroll() {
         vertical += local_lineHeight;
     }
 
-    const cursorCanvas = editor.cursor_canvas;
+    const cursorCanvas = local_editor.cursor_canvas;
     const ctx = cursorCanvas.getContext('2d');
     ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
@@ -5444,11 +5449,11 @@ function EDI_render_do_Scroll() {
         EDI_createStyleForSelection(ctx, original_vertical, local_lineHeight, view_startLineIndex);
     }
 
-    const cursorLine = editor.cursor_indexLine;
+    const cursorLine = local_editor.cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
         ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
 
-        const cursorX = (editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
+        const cursorX = (local_editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
