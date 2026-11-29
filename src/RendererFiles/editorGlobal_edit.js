@@ -5409,7 +5409,7 @@ function EDI_render_do_Scroll() {
 
     const local_EDI_lastReadNumber_scrollLeft = EDI_lastReadNumber_scrollLeft;
 
-    // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works and not "alternating" back and forth.
+    // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works (i.e.: not "alternating" back and forth between two separate canvas contexts).
 
     vertical = original_vertical;
     ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
@@ -5640,6 +5640,18 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
         }
     }
 }
+
+/*
+Google AI:
+==========
+- If you draw your canvas starting at y = 0 (without subtracting scrollTop % lineHeight inside fillText), you can move the entire canvas smoothly on every sub-line scroll frame with
+zero canvas drawing:
+```js
+const subPixelY = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
+editor.text_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
+editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
+```
+*/
 
 /*function EDI_render_Gutter(ringBufferIndex) {
     const local_lineHeight = editor.lineHeight;
