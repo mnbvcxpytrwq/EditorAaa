@@ -5497,22 +5497,22 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
             /** @type {number} spanIndex - The span index to write to */
             let spanIndex = 0;
 
-            let i = new_lineStart;
+            let innerI = new_lineStart;
             let col = 0; // Completely local counter now, no object tracking property needed!
 
-            while (i < new_lineEnd) {
+            while (innerI < new_lineEnd) {
                 let outStr = '';
                 let bufIdx = 0;
 
-                const initialStyleId = local_styles[i];
+                const initialStyleId = local_styles[innerI];
 
                 // Inner token consumption loop: runs entirely inside local registers
-                while (i < new_lineEnd) {
-                    if (local_styles[i] !== initialStyleId) {
+                while (innerI < new_lineEnd) {
+                    if (local_styles[innerI] !== initialStyleId) {
                         break; // Hit a token boundary, drop out to push this span
                     }
 
-                    let codePoint = local_bytes[i++];
+                    let codePoint = local_bytes[innerI++];
 
                     // FAST PATH: Horizontal tab (ASCII 9)
                     if (codePoint === 0x09) {
@@ -5538,21 +5538,21 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                     // Multi-byte UTF-8 parsing
                     if ((codePoint & 0x80) !== 0) {
                         if ((codePoint & 0xE0) === 0xC0) {
-                            if (i < new_lineEnd) codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[i++] & 0x3F);
+                            if (innerI < new_lineEnd) codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[innerI++] & 0x3F);
                         }
                         else if ((codePoint & 0xF0) === 0xE0) {
-                            if (i + 1 < new_lineEnd) {
+                            if (innerI + 1 < new_lineEnd) {
                                 codePoint = ((codePoint & 0x0F) << 12) |
-                                    ((local_bytes[i++] & 0x3F) << 6) |
-                                    (local_bytes[i++] & 0x3F);
+                                    ((local_bytes[innerI++] & 0x3F) << 6) |
+                                    (local_bytes[innerI++] & 0x3F);
                             }
                         }
                         else if ((codePoint & 0xF8) === 0xF0) {
-                            if (i + 2 < new_lineEnd) {
+                            if (innerI + 2 < new_lineEnd) {
                                 codePoint = ((codePoint & 0x07) << 18) |
-                                    ((local_bytes[i++] & 0x3F) << 12) |
-                                    ((local_bytes[i++] & 0x3F) << 6) |
-                                    (local_bytes[i++] & 0x3F);
+                                    ((local_bytes[innerI++] & 0x3F) << 12) |
+                                    ((local_bytes[innerI++] & 0x3F) << 6) |
+                                    (local_bytes[innerI++] & 0x3F);
                             }
                         }
                     }
