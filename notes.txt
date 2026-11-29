@@ -112,3 +112,6 @@ I guess there's 5 things or so that I think about:
 - [ ] hygiene
 
 idk but "code" isn't on the list I guess is the point
+
+TODO: Node enumerator because you have function arguments in the body and it bothers me...
+...but then if you move it somewhere that also is annoying.
