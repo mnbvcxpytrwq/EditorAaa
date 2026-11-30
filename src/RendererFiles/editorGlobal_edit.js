@@ -1348,7 +1348,7 @@ function EDI_removeSelection() {
     EDI_render_request(9 /*RenderKind.RemoveSelection: 9*/);
 }
 
-function EDI_state_do_Delete(event) {
+function EDI_state_do_Delete(eventCommonData) {
     if (EDI_cursor_hasSelection()) {
         EDI_removeSelection();
         return;
@@ -1393,7 +1393,7 @@ function EDI_state_do_Delete(event) {
         // You gotta look into every detail of this cause you don't fully remember all the details.
         // I do think there is something problematic with delete key but maybe you can solve it without a "RESET" due to the movement being left to right.
 
-        if (event.ctrlKey) {
+        if (eventCommonData.ctrlKey) {
             // editor.cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
             let tempIndexColumn = editor.cursor_indexColumn;
             let tempPosition = editor.cursor_editPosition;
@@ -1466,14 +1466,14 @@ function EDI_state_do_Delete(event) {
 }
 
 /**
- * @param {*} event 
+ * @param {*} eventCommonData 
  * @returns 
  */
-function EDI_deleteDo(event) {
-    EDI_state_do_Delete(event);
+function EDI_deleteDo(eventCommonData) {
+    EDI_state_do_Delete(eventCommonData);
 }
 
-function EDI_state_do_Backspace(event) {
+function EDI_state_do_Backspace(eventCommonData) {
     if (EDI_cursor_hasSelection()) {
         EDI_removeSelection();
         return;
@@ -1502,7 +1502,7 @@ function EDI_state_do_Backspace(event) {
         }
     }
     else {
-        if (event.ctrlKey) {
+        if (eventCommonData.ctrlKey) {
             // editor.cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
             let originalCharacterKind = EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[editor.cursor_editPosition - 1]));
             editor.cursor_editPosition--;
@@ -1565,11 +1565,11 @@ function EDI_state_do_Backspace(event) {
 }
 
 /**
- * @param {*} event 
+ * @param {*} eventCommonData 
  * @returns 
  */
-function EDI_backspaceDo(event) {
-    EDI_state_do_Backspace(event);
+function EDI_backspaceDo(eventCommonData) {
+    EDI_state_do_Backspace(eventCommonData);
 
     // EDI_render_request(RenderKind.BackspaceRtl);
     //
@@ -1597,7 +1597,7 @@ function EDI_insertDo(character) {
 /**
  * @param {*} clipboardContent This is a temporary hack to help in transitioning paste to an edit.
  */
-export function EDI_editEvent(editKind, event) {
+export function EDI_editEvent(editKind, eventCommonData) {
     // check for pending => selection
     // if so then finalize all current pending
     // ...this actually is checking for selection, then presuming at least 1 cursor has a pending...
@@ -1612,7 +1612,7 @@ export function EDI_editEvent(editKind, event) {
         shouldFinalizeAllCursors = false;
 
         if ((editKind === 5 /*EditKind.Tab: 5*/ && editor.cursor_editKind === 6 /*EditKind.IndentMore: 6*/) ||
-            (editKind === 5 /*EditKind.Tab: 5*/ && editor.cursor_editKind === 7 /*EditKind.IndentLess: 7*/ && event.shiftKey)) {
+            (editKind === 5 /*EditKind.Tab: 5*/ && editor.cursor_editKind === 7 /*EditKind.IndentLess: 7*/ && eventCommonData.shiftKey)) {
 
             // TODO: IndentLess when no selection however shiftTab then it does indentLess even still but I haven't gone out of the way to handle that hack...
             // ...maybe it'll be covered maybe it won't.
@@ -1668,7 +1668,7 @@ export function EDI_editEvent(editKind, event) {
             shouldFinalizeAllCursors = EDI_NOTcanBatch_backspace();
             break;
         case 5 /*EditKind.Tab: 5*/:
-            shouldFinalizeAllCursors = EDI_editEvent_checkFor_NOTcanBatch_Tab(event);
+            shouldFinalizeAllCursors = EDI_editEvent_checkFor_NOTcanBatch_Tab(eventCommonData);
             break;
         case 6 /*EditKind.IndentMore: 6*/:
             shouldFinalizeAllCursors = EDI_editEvent_checkFor_NOTcanBatch_IndentMore();
@@ -1696,19 +1696,19 @@ export function EDI_editEvent(editKind, event) {
     // start/continue edit... I don't want the switch in the for loop
     switch (editKind) {
         case 1 /*EditKind.InsertLtr: 1*/:
-            EDI_editEvent_theEditIself_InsertLtr(event);
+            EDI_editEvent_theEditIself_InsertLtr(eventCommonData);
             break;
         case 2 /*EditKind.DeleteLtr: 2*/:
-            EDI_editEvent_theEditIself_DeleteLtr(event);
+            EDI_editEvent_theEditIself_DeleteLtr(eventCommonData);
             break;
         case 3 /*EditKind.BackspaceRtl: 3*/:
-            EDI_editEvent_theEditIself_BackspaceRtl(event);
+            EDI_editEvent_theEditIself_BackspaceRtl(eventCommonData);
             break;
         case 5 /*EditKind.Tab: 5*/:
-            EDI_editEvent_theEditIself_Tab(event);
+            EDI_editEvent_theEditIself_Tab(eventCommonData);
             break;
         case 8 /*EditKind.Enter: 8*/:
-            EDI_editEvent_theEditIself_Enter(event);
+            EDI_editEvent_theEditIself_Enter(eventCommonData);
             break;
         case 9 /*EditKind.Paste: 9*/:
             EDI_editEvent_theEditIself_Paste();
@@ -1721,19 +1721,19 @@ export function EDI_editEvent(editKind, event) {
     }
 }
 
-function EDI_editEvent_theEditIself_InsertLtr(event) {
+function EDI_editEvent_theEditIself_InsertLtr(eventCommonData) {
     // You can do this because the function 'EDI_NOTcanBatch_insert' was already checked for all the cursors, if it is possible to batch, the editKind will stay InsertLtr otherwise it is finalized and set to None.
     // TODO: Use if === EditKind.None for copy and paste safety / it might just even be more readable
     if (editor.cursor_editKind !== 1 /*EditKind.InsertLtr: 1*/) {
         EDI_startEdit(1 /*EditKind.InsertLtr: 1*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
     }
-    EDI_insertDo(event.key);
+    EDI_insertDo(eventCommonData.key);
     editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     EDI_render_request(3 /*RenderKind.InsertLtr: 3*/);
 }
 
-function EDI_editEvent_theEditIself_DeleteLtr(event) {
+function EDI_editEvent_theEditIself_DeleteLtr(eventCommonData) {
     if (EDI_cursor_hasSelection()) {
         EDI_removeSelection();
     }
@@ -1741,12 +1741,12 @@ function EDI_editEvent_theEditIself_DeleteLtr(event) {
         if (editor.cursor_editKind !== 2 /*EditKind.DeleteLtr: 2*/) {
             EDI_startEdit(2 /*EditKind.DeleteLtr: 2*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
         }
-        EDI_deleteDo(event);
+        EDI_deleteDo(eventCommonData);
     }
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
-function EDI_editEvent_theEditIself_BackspaceRtl(event) {
+function EDI_editEvent_theEditIself_BackspaceRtl(eventCommonData) {
     if (EDI_cursor_hasSelection()) {
         EDI_removeSelection();
     }
@@ -1754,15 +1754,15 @@ function EDI_editEvent_theEditIself_BackspaceRtl(event) {
         if (editor.cursor_editKind !== 3 /*EditKind.BackspaceRtl: 3*/) {
             EDI_startEdit(3 /*EditKind.BackspaceRtl: 3*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
         }
-        EDI_backspaceDo(event);
+        EDI_backspaceDo(eventCommonData);
         editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
     }
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
-function EDI_editEvent_theEditIself_Tab(event) {
+function EDI_editEvent_theEditIself_Tab(eventCommonData) {
     if (EDI_cursor_hasSelection()) {
-        if (event.shiftKey) {
+        if (eventCommonData.shiftKey) {
             if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
                 EDI_startEdit(7 /*EditKind.IndentLess: 7*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
             }
@@ -1776,7 +1776,7 @@ function EDI_editEvent_theEditIself_Tab(event) {
         }
     }
     else {
-        if (event.shiftKey) {
+        if (eventCommonData.shiftKey) {
             EDI_onMouseDownDetailRankThree(0, false, editor.cursor_indexLine, editor.cursor_indexColumn);
             if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
                 EDI_startEdit(7 /*EditKind.IndentLess: 7*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
@@ -1793,17 +1793,17 @@ function EDI_editEvent_theEditIself_Tab(event) {
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
-function EDI_editEvent_theEditIself_Enter(event) {
+function EDI_editEvent_theEditIself_Enter(eventCommonData) {
     const originalIndexLine = editor.cursor_indexLine;
     const originalIndexColumn = editor.cursor_indexColumn;
 
     if (editor.cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
-        if (event.ctrlKey) {
+        if (eventCommonData.ctrlKey) {
             if (editor.cursor_indexColumn !== 0) {
                 editor.cursor_indexColumn = 0;
             }
         }
-        else if (event.shiftKey) {
+        else if (eventCommonData.shiftKey) {
             const lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
             if (editor.cursor_indexColumn !== lastValidIndexColumn) {
                 editor.cursor_indexColumn = lastValidIndexColumn;
@@ -1812,7 +1812,7 @@ function EDI_editEvent_theEditIself_Enter(event) {
         EDI_startEdit(8 /*EditKind.Enter: 8*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
     }
 
-    EDI_EnterKey(event.ctrlKey, originalIndexLine, originalIndexColumn);
+    EDI_EnterKey(eventCommonData.ctrlKey, originalIndexLine, originalIndexColumn);
     editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
@@ -1880,16 +1880,16 @@ function EDI_NOTcanBatch_delete() {
 }
 
 /** @returns {boolean} 'shouldFinalizeAllCursors' */
-function EDI_editEvent_checkFor_NOTcanBatch_Tab(event) {
-    if (EDI_cursor_hasSelection() && !event.shiftKey) {
+function EDI_editEvent_checkFor_NOTcanBatch_Tab(eventCommonData) {
+    if (EDI_cursor_hasSelection() && !eventCommonData.shiftKey) {
         return EDI_editEvent_checkFor_NOTcanBatch_IndentMore();
     }
-    else if (EDI_cursor_hasSelection() && event.shiftKey) {
+    else if (EDI_cursor_hasSelection() && eventCommonData.shiftKey) {
         // TODO: write 'if (EDI_cursor_hasSelection())' then nest these in the same wrapping if statement.
         return EDI_editEvent_checkFor_NOTcanBatch_IndentLess();
     }
     else if (!EDI_cursor_hasSelection()) {
-        if (event.shiftKey) {
+        if (eventCommonData.shiftKey) {
             return EDI_editEvent_checkFor_NOTcanBatch_IndentLess();
         }
         else {
@@ -3842,7 +3842,7 @@ function EDI_onpaste_doPreventDefault(event) {
 function EDI_registerHandlers() {
     EDI_scroll_viewport.addEventListener('scroll', EDI_scrollViewport_scroll, { passive: true });
     // TODO: text area to capture all the languages
-    editor.imeInput.addEventListener('input', EDI_onKeyDown);
+    editor.imeInput.addEventListener('input', EDI_onInput);
     editor.imeInput.addEventListener('keydown', EDI_onKeyDown);
     editor.imeInput.addEventListener('paste', EDI_onpaste_doPreventDefault);
     editor.imeInput.addEventListener('focus', EDI_onfocus);
@@ -8775,10 +8775,38 @@ function EDI_onInput(event) {
     // 4. Immediately wipe the textarea so nothing ever accumulates
     editor.imeInput.value = '';
 
+    // TODO: Insert chunks of text rather than 1 character at a time. Maybe more specifically I'm saying "rather than one UTF8 character at a time" or "rather than one byte at a time". (I'm not sure)
     if (text.length > 0) {
         // 3. Insert into your own editor buffer
         //insertTextIntoBuffer(text);
-        EDI_editEvent(1 /*EditKind.InsertLtr: 1*/, event);
+
+        const textLength = text.length;
+
+        EDI_common_event_data.ctrlKey = false;
+        EDI_common_event_data.shiftKey = false;
+
+        for (let i = 0; i < textLength; i++) {
+            const character = text[i];
+            if (character !== '\r' && character !== '\n') {
+                EDI_common_event_data.key = character;
+                EDI_editEvent(1 /*EditKind.InsertLtr: 1*/, EDI_common_event_data);
+            }
+            else if (character === '\n') { // From what I'm reading this is possible i.e.: like text dictation / etc...?
+                EDI_common_event_data.key = character;
+                EDI_editEvent(8 /*EditKind.Enter: 8*/, EDI_common_event_data);
+            }
+            else if (character === '\t') {
+                EDI_common_event_data.key = character;
+                EDI_editEvent(5 /*EditKind.Tab: 5*/, EDI_common_event_data);
+            }
+            else if (character === '\r') { // I'm not sure if this possible
+                if (i + 1 < textLength && text[i + 1] === '\n') {
+                    i++;
+                }
+                EDI_common_event_data.key = '\n';
+                EDI_editEvent(8 /*EditKind.Enter: 8*/, EDI_common_event_data);
+            }
+        }
     }
 }
 
@@ -8829,10 +8857,16 @@ function EDI_onKeyDown(event) {
             EDI_onKeyDown_PageUp(event);
             break;
         case 'Delete':
-            EDI_editEvent(2 /*EditKind.DeleteLtr: 2*/, event);
+            EDI_common_event_data.ctrlKey = false;
+            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.key = 'Delete';
+            EDI_editEvent(2 /*EditKind.DeleteLtr: 2*/, EDI_common_event_data);
             break;
         case 'Backspace':
-            EDI_editEvent(3 /*EditKind.BackspaceRtl: 3*/, event);
+            EDI_common_event_data.ctrlKey = false;
+            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.key = 'Backspace';
+            EDI_editEvent(3 /*EditKind.BackspaceRtl: 3*/, EDI_common_event_data);
             break;
         case 'Escape':
             EDI_finalizeEdit();
@@ -8840,12 +8874,18 @@ function EDI_onKeyDown(event) {
             break;
         case 'Tab':
             event.preventDefault();
-            EDI_editEvent(5 /*EditKind.Tab: 5*/, event);
+            EDI_common_event_data.ctrlKey = false;
+            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.key = 'Tab';
+            EDI_editEvent(5 /*EditKind.Tab: 5*/, EDI_common_event_data);
             break;
         case 'Enter':
             // Enter key relies on cached data that would be cleared, pattern doesn't match on purpose
             event.preventDefault(); // Stops '\n' from entering imeInput.value or firing 'input'
-            EDI_editEvent(8 /*EditKind.Enter: 8*/, event); // Your line-ending and line-array splitting logic
+            EDI_common_event_data.ctrlKey = false;
+            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.key = 'Enter';
+            EDI_editEvent(8 /*EditKind.Enter: 8*/, EDI_common_event_data); // Your line-ending and line-array splitting logic
             break;
         case 'F12':
             EDI_doEditorGoToDefinitionRequest(event.ctrlKey);
@@ -9270,14 +9310,20 @@ async function EDI_onKeyDown_keyLengthEqualsOne_ctrlKey(event) {
             event.stopPropagation();
 
             await EDI_read_clipboard();
-            EDI_editEvent(9 /*EditKind.Paste: 9*/, event);
+            EDI_common_event_data.ctrlKey = false;
+            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.key = 'v';
+            EDI_editEvent(9 /*EditKind.Paste: 9*/, EDI_common_event_data);
             break;
         case 'd':
 
             event.preventDefault();
             event.stopPropagation();
 
-            EDI_editEvent(10 /*EditKind.Duplicate: 10*/, event);
+            EDI_common_event_data.ctrlKey = false;
+            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.key = 'd';
+            EDI_editEvent(10 /*EditKind.Duplicate: 10*/, EDI_common_event_data);
             break;
         case 'r':
 
