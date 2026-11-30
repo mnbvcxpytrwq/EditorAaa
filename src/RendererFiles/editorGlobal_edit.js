@@ -346,10 +346,13 @@ class TextEditor {
         this.gutter = this.baseElement.children[1].children[0];
         this.gutter_canvas = this.baseElement.children[1].children[0].children[0];
         this.text = this.baseElement.children[1].children[1];
-        this.text_canvas = this.baseElement.children[1].children[1].children[0];
-        this.cursor_canvas = this.baseElement.children[1].children[1].children[1];
+        this.imeInput = this.baseElement.children[1].children[1].children[0];
+        this.text_canvas = this.baseElement.children[1].children[1].children[1];
+        this.cursor_canvas = this.baseElement.children[1].children[1].children[2];
 
         this.textTopPadding = 3;
+
+        this.isComposing = false;
     }
 }
 
@@ -809,6 +812,13 @@ class EDI_CustomDecoder {
 export const EDI_encoder = new TextEncoder();
 const EDI_decoder = new TextDecoder();
 export const EDI_decoder_CUSTOM = new EDI_CustomDecoder();
+
+/** If an event needs more data than what is currently here, add an initial value so the hidden class doesn't change suddenly. */
+const EDI_common_event_data = {
+    key: '',
+    ctrlKey: false,
+    shiftKey: false,
+};
 
 //// Find-All for "EDI_debug_optimization" to find all the commented out logic that was related to this.
 // let EDI_debug_optimization_has_logged_disassembleFunction = false;
@@ -3771,6 +3781,11 @@ function EDI_onfocus() {
 function EDI_onblur() {
     editor.editorHasFocus = 0;
     editor.clipboard_may_have_changed = 1;
+
+    // TODO: Consider: onblur => `editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);`?
+    // TODO: Consider: `editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);` be put on window?
+    // TODO: Google AI: "Are you attaching your drag-selection mousemove and mouseup listeners to window or document so selection keeps working smoothly if the user drags outside the editor boundaries?"
+    //       ^is this to say that mouseup listeners on window might solve the issue of having to check whether they mouseup off of the Editor UI? If so does this always work? Are there any edge cases where it still gets missed?
 }
 
 /**
@@ -3813,21 +3828,35 @@ export function EDI_toExtensionKind(extensionWithPeriod) {
     }
 }
 
+/**
+ * Google AI:
+ * "call e.preventDefault() so the browser doesn't also dump the pasted text into imeInput.value and trigger a duplicate input event."
+ * 
+ * You also I think can read `e.clipboardData.getData('text')` but I want to keep the current code as is for now.
+ * And then I'll think about using this event (rather than listening for ctrl+v keydown) some other time.
+ */
+function EDI_onpaste_doPreventDefault(event) {
+    event.preventDefault();
+}
+
 function EDI_registerHandlers() {
     EDI_scroll_viewport.addEventListener('scroll', EDI_scrollViewport_scroll, { passive: true });
     // TODO: text area to capture all the languages
-    editor.baseElement.addEventListener('keydown', EDI_onKeyDown);
+    editor.imeInput.addEventListener('input', EDI_onKeyDown);
+    editor.imeInput.addEventListener('keydown', EDI_onKeyDown);
+    editor.imeInput.addEventListener('paste', EDI_onpaste_doPreventDefault);
+    editor.imeInput.addEventListener('focus', EDI_onfocus);
+    editor.imeInput.addEventListener('blur', EDI_onblur);
 
     editor.baseElement.addEventListener('mousedown', EDI_onMouseDown);
 
     //editor.baseElement.addEventListener('contextmenu', EDI_onContextMenu);
-    window.addEventListener('resize', EDI_onResize);
-
     //editor.baseElement.addEventListener('mouseover', EDI_mouseOver);
     //editor.baseElement.addEventListener('mouseleave', EDI_mouseLeave);
 
-    editor.baseElement.addEventListener('focus', EDI_onfocus);
-    editor.baseElement.addEventListener('blur', EDI_onblur);
+    window.addEventListener('resize', EDI_onResize);
+
+    // NOTE: This handler is conditionally added and removed on the fly: `editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);`
 }
 //#endregion
 
@@ -8050,7 +8079,14 @@ function EDI_onResize_startThrottleTimeout_aaa() {
     editor.onResize_timer = 0;
 }
 
-export function EDI_onMouseDown(event) {
+function EDI_onMouseDown(event) {
+
+    event.preventDefault(); // avoid the imeInput losing focus
+
+    // Whenever the user clicks your canvas, redirect focus to the textarea
+    // Use preventScroll so the browser doesn't jump if the textarea is off-screen
+    editor.imeInput.focus({ preventScroll: true });
+
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
     if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
@@ -8728,6 +8764,24 @@ function EDI_postKeyboardMovementSelectionLogic(shiftKey) {
     }
 }
 
+function EDI_onInput(event) {
+    // 1. Wait until the user finishes picking characters if an IME is active
+    if (editor.isComposing || event.isComposing) {
+        return;
+    }
+
+    // 2. Grab whatever text just arrived (single char, fast typing burst, or paste)
+    const text = editor.imeInput.value;
+    // 4. Immediately wipe the textarea so nothing ever accumulates
+    editor.imeInput.value = '';
+
+    if (text.length > 0) {
+        // 3. Insert into your own editor buffer
+        //insertTextIntoBuffer(text);
+        EDI_editEvent(1 /*EditKind.InsertLtr: 1*/, event);
+    }
+}
+
 //#region keydown
 /**
  * < The browser's event listener engine ignores the return value of event handlers.
@@ -8735,7 +8789,12 @@ function EDI_postKeyboardMovementSelectionLogic(shiftKey) {
  * 
  * TODO: timing issue of async paste and copy
  */
-export function EDI_onKeyDown(event) {
+function EDI_onKeyDown(event) {
+    // 1. Let the IME handle Enter if the user is actively composing
+    if (editor.isComposing || event.isComposing || event.keyCode === 229) {
+        return;
+    }
+
     switch (event.key) {
         case 'ArrowLeft':
             EDI_onKeyDown_ArrowLeft(event);
@@ -8785,7 +8844,8 @@ export function EDI_onKeyDown(event) {
             break;
         case 'Enter':
             // Enter key relies on cached data that would be cleared, pattern doesn't match on purpose
-            EDI_editEvent(8 /*EditKind.Enter: 8*/, event);
+            event.preventDefault(); // Stops '\n' from entering imeInput.value or firing 'input'
+            EDI_editEvent(8 /*EditKind.Enter: 8*/, event); // Your line-ending and line-array splitting logic
             break;
         case 'F12':
             EDI_doEditorGoToDefinitionRequest(event.ctrlKey);
@@ -8799,10 +8859,10 @@ export function EDI_onKeyDown(event) {
                 else if (event.altKey) {
                     EDI_onKeyDown_keyLengthEqualsOne_altKey(event);
                 }
-                else {
-                    event.preventDefault();
-                    EDI_editEvent(1 /*EditKind.InsertLtr: 1*/, event);
-                }
+                //else { // OBSOLETE: imeInput now is being used, delete this commented out code
+                //    event.preventDefault();
+                //    EDI_editEvent(1 /*EditKind.InsertLtr: 1*/, event);
+                //}
             }
             break;
     }

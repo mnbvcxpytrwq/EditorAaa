@@ -222,6 +222,20 @@ body {
   will-change: transform;
 }
 
+.EDI_imeInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  width: 1px;
+  height: 20px; /* TODO: Match your editor's line-height */
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: 'hidden';
+}
+
 #DIALOG {
   position: fixed;
   width: 60vw;

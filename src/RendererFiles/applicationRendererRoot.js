@@ -503,7 +503,7 @@ function documentBody_onKeyDown(event) {
             if (!event.ctrlKey) return;
             DIALOG_show(1 /*DialogKind.FindAll: 1*/, FindAll_dialog_was_resized_or_moved, null);
         case 'Escape':
-            const editor = document.getElementById('EDITOR_inner_container');
+            const editor = document.getElementById('EDI_imeInput');
             if (editor) {
                 editor.focus();
             }
@@ -519,7 +519,7 @@ function documentBody_onKeyDown(event) {
             return;
         case 'E':
             if (event.altKey && event.shiftKey) {
-                const editor = document.getElementById('EDITOR_inner_container');
+                const editor = document.getElementById('EDI_imeInput');
                 if (editor) {
                     editor.focus();
                     EXPLORER_setShow(false);

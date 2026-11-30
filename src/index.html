@@ -27,8 +27,10 @@
 
         <!-- THE ROOT WRAPPER: Matches your exact view size (e.g., 589px × 526px) -->
         <div id="EDITOR_anchor">
-          <div id="EDITOR_inner_container" tabindex="0">
+          <div id="EDITOR_inner_container">
             <!-- IMPORTANT: All child nodes are referenced by hardcoded numbers and cached from within 'EDI_init'. If you modify the children you need to update these hardcoded numbers respectively. -->
+
+            <!-- TODO: event bubbling distance optimizations?, reduce the amount of times the event bubbles. -->
 
             <!-- LAYER 1: The Native Scroll Container. This element is purely an invisible frame that hosts your native scrollbars. -->
             <div id="EDI_scroll_viewport" style="position: absolute; inset: 0; overflow: scroll; z-index: 3;">
@@ -47,6 +49,8 @@
               <!-- SUB-LAYER 2B: The Moving Text Wrapper (Moves on X and Y axes during scroll) -->
               <!-- Added left: 60px to offset it cleanly past the gutter width -->
               <div id="EDI_text" style="position: absolute; left: 60px; top: 0; right: 0; height: 100%; z-index: 1;">
+
+                <textarea class="EDI_imeInput" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
 
                 <!-- The Text Canvas Layer -->
                 <canvas id="EDI_text_canvas"></canvas>

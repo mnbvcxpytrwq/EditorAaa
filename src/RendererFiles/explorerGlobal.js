@@ -563,7 +563,7 @@ export async function EXPLORER_openInEditor(absolutePath, shouldFocus) {
         itHasBom.lineEndCount);
 
     if (shouldFocus) {
-        let editor = document.getElementById('EDITOR_inner_container');
+        let editor = document.getElementById('EDI_imeInput');
         if (editor) {
             editor.focus();
         }
