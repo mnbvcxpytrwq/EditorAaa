@@ -322,3 +322,53 @@ While isComposing is true, compositionText should not be committed to your actua
 • Shift Subsequent Text: Temporarily offset the remaining characters on that line to the right by the pixel width of compositionText until compositionend fires.
 
 Would you like to look into how to handle multi-byte UTF-8 offsets in your byte array buffer when inserting Chinese characters, or how to calculate cursor column positions with full-width glyphs?
+
+
+
+
+>
+I think I have the previous features all working but now through the imeInput.
+Nothing related to composition-events has been done yet, just recreation of how the Editor previously worked but now with the imeInput.
+
+How can I test typing nihao myself?
+
+
+
+
+<
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
