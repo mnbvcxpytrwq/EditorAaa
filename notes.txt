@@ -121,3 +121,8 @@ TODO: maybe you can get `this.` then ctrl+space to at least populate the autocom
 
 - [ ] When the autocomplete scrollHeight gets smaller you still need to update the tracked scrollTop variable.
      - [ ] something like this I'm not really sure what happened but I scrolled down far then did ctrl+space again and it bugged out
+
+=========
+
+# How do you type Chinese?
+(I don't know)
