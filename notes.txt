@@ -126,3 +126,199 @@ TODO: maybe you can get `this.` then ctrl+space to at least populate the autocom
 
 # How do you type Chinese?
 (I don't know)
+
+Google AI:
+
+
+
+
+>
+I'm making a text editor as an Electron app. It is an es6 module. Vanilla JS. Canvas API. This is just context so do not respond.
+
+
+
+
+<
+Got it. Ready when you are.
+
+Please go ahead and share your question or code whenever you're ready!
+
+
+
+
+>
+I have an immense amount of code written. I'm also making a language server with C# that uses a custom protocol and adds support for JavaScript language features.
+This is just context do not respond.
+
+
+
+
+<
+Understood. Ready whenever you want to dive in.
+
+Please go ahead and share your question or code whenever you're ready!
+
+
+
+
+>
+How do you type Chinese? (I'm not even sure if saying "type Chinese" makes any sense). But hopefully you see what I'm asking.
+
+
+
+
+<
+Saying "type Chinese" makes complete sense. Since there are tens of thousands of Chinese characters, you cannot fit them all onto a standard keyboard.
+Instead, people use an Input Method Editor (IME) to type using a standard QWERTY keyboard.
+
+Because you are building a custom Canvas-based text editor in Electron, understanding how IMEs work at the OS and browser level is super relevant—standard keydown events alone will not
+catch this type of text input.
+
+# How Users Type Chinese
+Most people type Chinese phonetically using Pinyin (the official romanization system for Mandarin):
+• Phonetic Spelling: You type the English letters for how the word sounds on a standard keyboard. For example, typing nihao spells out the sounds for "hello."
+• Candidate Window: As you type, the OS pops up a small floating menu (the candidate list) showing matching Chinese characters, ranked by frequency and context (e.g., 1. 你好, 2. 拟好).
+• Selection: You press the Spacebar (to pick the first default option) or a number key (1–9) to commit the chosen characters into the document.
+• Shape-Based Systems (Alternative): Some users use structural methods like Wubi or Cangjie, which map specific character strokes and radicals to keyboard keys.
+
+How Your Canvas Text Editor Handles It
+
+If your custom editor only listens to keydown events and manually maps e.key to your gap buffer, typing Chinese (or Japanese/Korean) will break or just insert raw English letters.
+Because a <canvas> element cannot natively receive OS-level IME focus, editors like VS Code and Monaco use a specific workaround:
+• The Hidden Input Trick: You place a hidden <textarea> or <input> element over the exact pixel coordinates of your canvas cursor.
+  When the user types, the OS anchors the floating candidate window right next to that hidden element.
+• Composition Events: Instead of relying on keydown, you listen to three specific DOM events on that hidden input:
+	• compositionstart: Fires when the user begins typing Pinyin (e.g., typing n).
+	• compositionupdate: Fires as the Pinyin string changes (e.g., ni -> niha -> nihao). You usually render this temporary "uncommitted" text on your canvas with an underline.
+	• compositionend: Fires when the user presses Space or a number to pick the Chinese characters. e.data gives you the final UTF-16 string (e.g., "你好"), which you then insert into your buffer.
+• Multi-Byte UTF-8 & Rendering Considerations: Since a single Chinese character takes 3 bytes in UTF-8 (or 1–2 code units in UTF-16) and is visually wider than a standard ASCII character
+  ("full-width," usually taking up 2 monospace columns), your text buffer byte offsets and canvas glyph width measurements have to account for them.
+
+Would you like to look at how to wire up the hidden textarea and composition events to your canvas cursor, or how to handle full-width character rendering and UTF-8 byte offsets in your editor?
+
+
+
+
+>
+"how to wire up the hidden textarea and composition events to your canvas cursor"
+
+
+
+
+<
+To support Chinese (and other IME languages) in your Canvas editor, you need a hidden <textarea> that captures OS-level text focus, stays synced with your cursor's pixel coordinates,
+and translates DOM composition events into state updates for your text buffer.
+
+1. The Hidden Textarea Setup
+
+You cannot use display: none or visibility: hidden because the browser will refuse to give the element focus or open the OS IME window.
+Instead, make it transparent and 1x1 pixel (or match your line height) and position it directly over your canvas cursor.
+
+```js
+// Create and style the hidden input
+const imeInput = document.createElement('textarea');
+imeInput.style.position = 'absolute';
+imeInput.style.opacity = '0';
+imeInput.style.pointerEvents = 'none';
+imeInput.style.zIndex = '-1';
+imeInput.style.width = '1px';
+imeInput.style.height = '20px'; // Match your editor's line-height
+imeInput.style.padding = '0';
+imeInput.style.border = 'none';
+imeInput.style.outline = 'none';
+imeInput.style.resize = 'none';
+imeInput.style.overflow = 'hidden';
+
+// Prevent browser spellcheck/autocorrect interference
+imeInput.setAttribute('autocorrect', 'off');
+imeInput.setAttribute('autocapitalize', 'off');
+imeInput.setAttribute('spellcheck', 'false');
+
+editorContainer.appendChild(imeInput);
+
+// Whenever the user clicks your canvas, redirect focus to the textarea
+canvas.addEventListener('mousedown', () => {
+  // Use preventScroll so the browser doesn't jump if the textarea is off-screen
+  imeInput.focus({ preventScroll: true });
+});
+```
+
+2. Syncing the Cursor Position
+
+Every time your cursor moves (via arrow keys, mouse click, or typing), update the hidden textarea's CSS transform or left/top coordinates.
+The OS reads the bounding box of this focused element to decide where to draw the floating Pinyin candidate menu.
+
+```js
+function syncImePosition(cursorPixelX, cursorPixelY) {
+  // Position relative to your editor container
+  imeInput.style.transform = `translate3d(${cursorPixelX}px, ${cursorPixelY}px, 0)`;
+}
+```
+
+3. Handling Composition Events & keydown Conflicts
+
+When an IME is active, pressing keys like Backspace, Enter, or ArrowLeft interacts with the IME candidate popup rather than your document.
+You must track an isComposing flag so your normal keydown navigation/deletion handlers ignore those keys until the user finishes picking their characters.
+
+```js
+let isComposing = false;
+let compositionText = '';
+
+imeInput.addEventListener('compositionstart', () => {
+  isComposing = true;
+  compositionText = '';
+});
+
+imeInput.addEventListener('compositionupdate', (e) => {
+  // e.data holds the active Pinyin string (e.g., "nihao")
+  compositionText = e.data;
+  
+  // Trigger a canvas redraw so you can render `compositionText` 
+  // at the cursor with an underline as a visual preview
+  requestRender();
+});
+
+imeInput.addEventListener('compositionend', (e) => {
+  isComposing = false;
+  compositionText = '';
+  
+  // e.data holds the final committed Chinese characters (e.g., "你好")
+  if (e.data) {
+    insertTextIntoBuffer(e.data);
+  }
+  
+  // Clear the textarea so it doesn't accumulate text or fire duplicate input events
+  imeInput.value = '';
+  requestRender();
+});
+
+// Guard your standard keydown listener
+imeInput.addEventListener('keydown', (e) => {
+  // e.isComposing or keyCode 229 indicates the IME is handling this keystroke
+  if (isComposing || e.isComposing || e.keyCode === 229) {
+    return;
+  }
+  
+  // Handle normal Enter, Backspace, Arrow keys, Ctrl+C, etc.
+  handleEditorKeyDown(e);
+});
+
+// Handle standard ASCII typing (when NOT using an IME)
+imeInput.addEventListener('input', (e) => {
+  if (isComposing) return;
+  
+  if (imeInput.value) {
+    insertTextIntoBuffer(imeInput.value);
+    imeInput.value = '';
+  }
+});
+```
+
+4. Rendering the Active Composition Preview
+
+While isComposing is true, compositionText should not be committed to your actual UTF-8 byte buffer yet. Instead, during your canvas render loop:
+• Draw Before Cursor: Draw compositionText right at the current cursor X/Y position.
+• Underline It: Draw a 1px solid or dotted line underneath the width of compositionText (ctx.measureText(compositionText).width) to show the user it is still uncommitted.
+• Shift Subsequent Text: Temporarily offset the remaining characters on that line to the right by the pixel width of compositionText until compositionend fires.
+
+Would you like to look into how to handle multi-byte UTF-8 offsets in your byte array buffer when inserting Chinese characters, or how to calculate cursor column positions with full-width glyphs?
