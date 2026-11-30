@@ -3847,6 +3847,9 @@ function EDI_registerHandlers() {
     editor.imeInput.addEventListener('paste', EDI_onpaste_doPreventDefault);
     editor.imeInput.addEventListener('focus', EDI_onfocus);
     editor.imeInput.addEventListener('blur', EDI_onblur);
+    editor.imeInput.addEventListener('compositionstart', EDI_onCompositionStart);
+    editor.imeInput.addEventListener('compositionupdate', EDI_onCompositionUpdate);
+    editor.imeInput.addEventListener('compositionend', EDI_onCompositionEnd);
 
     editor.baseElement.addEventListener('mousedown', EDI_onMouseDown);
 
@@ -8762,6 +8765,18 @@ function EDI_postKeyboardMovementSelectionLogic(shiftKey) {
         editor.cursor_selectionIndexEndColumn = editor.cursor_indexColumn;
         editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
     }
+}
+
+function EDI_onCompositionStart(event) {
+    let aaa = 2;
+}
+
+function EDI_onCompositionUpdate(event) {
+    let aaa = 2;
+}
+
+function EDI_onCompositionEnd(event) {
+    let aaa = 2;
 }
 
 function EDI_onInput(event) {
