@@ -336,19 +336,47 @@ How can I test typing nihao myself?
 
 
 <
+You can test typing nihao right now by enabling the Chinese (Simplified) Pinyin keyboard layout in your OS settings,
+switching to it while your Electron app is focused, and typing nihao followed by Space.
 
+1. Enable Chinese Input on Your OS
+• Windows 10 / 11:
+	• Open Settings > Time & language > Language & region.
+	• Click Add a language, search for Chinese (Simplified, China), and click Next > Install (you only need the basic typing pack, not speech or handwriting).
+	• Switch keyboards anytime using Win + Space (or click ENG in the bottom-right taskbar).
+• macOS:
+	• Open System Settings > Keyboard > Text Input > Edit....
+	• Click the + button, select Chinese, Simplified, choose Pinyin - Simplified, and click Add.
+	• Switch keyboards anytime using Ctrl + Space or Globe / Fn (or the menu bar icon in the top-right).
+• Linux (Ubuntu / GNOME):
+	• Open Settings > Keyboard > Input Sources > +, add Chinese (Intelligent Pinyin) (via ibus-libpinyin or fcitx5), and switch with Super + Space.
 
+2. What to Expect When You Test nihao
 
+Because you haven't wired up compositionstart, compositionupdate, or compositionend yet,
+testing right now will give you a clear baseline of what already works and what breaks:
+1. Focus your editor and press Win + Space (or Ctrl + Space) to switch to Chinese Pinyin.
+2. Type nihao:
+	• You should see the OS Pinyin candidate popup appear near your imeInput coordinates showing 1. 你好.
+	• Note: Because compositionupdate isn't hooked up yet, you won't see the underlined nihao preview drawn on your canvas yet,
+       and your input event might fire early with raw nihao characters depending on the OS/Chromium version.
+3. Press Space (or 1):
+	• The OS commits "你好" into imeInput.value and fires compositionend followed by (or alongside) input.
+	• If your input handler catches it, "你好" will be passed into your insertTextIntoBuffer function—letting you immediately see how your buffer,
+       byte offsets, and canvas font rendering react to 3-byte UTF-8 Chinese characters!
 
+Quick Tip for Debugging the Event Sequence
 
+While testing, add a temporary console.log for compositionstart, compositionupdate, compositionend, input, and keydown on imeInput.
+Watching the exact order those fire in Electron's DevTools console when you type nihao + Space makes wiring up the composition handlers straightforward.
 
+Which operating system are you developing on, and would you like a quick console-logging snippet to inspect the exact Chromium event order when you test nihao?
 
+========
 
+The download just finished but while I waited I was thinking...
 
-
-
-
-
+I'm gonna go get a gym membership right now
 
 
 
