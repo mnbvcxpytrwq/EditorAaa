@@ -5419,32 +5419,27 @@ function EDI_render_do_IndentLess() {
     while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
         editor.cursor_edit_eventCount_drawn++;
 
-        /////////////////////// P_1
-        let textSelectionDiv;
-        if (editor.cursor_selectionDivExists === 1) {
-            for (var i = 0; i < EDI_selection.children.length; i++) {
-                if (EDI_selection.children[i].id === CONST_EDI_cursor_htmlId) {
-                    textSelectionDiv = EDI_selection.children[i];
-                    break;
-                }
+        let lineI = editor.virtualIndexLine - 1;
+        let ringBufferIndex = editor.ringBuffer_indexZero - 1;
+        const ringBufferLength = editor.virtualCount;
+        for (let ringBufferCounter = 0; ringBufferCounter < ringBufferLength; ringBufferCounter++) {
+            lineI++;
+            ringBufferIndex++;
+            if (ringBufferIndex >= ringBufferLength) {
+                ringBufferIndex = 0;
             }
-        }
-        else {
-            // TODO: Silent error confusing bad idea
-        }
-        let lesstraWidth_1 = 1 * EDI_characterWidth;
-        let lesstraWidth_2 = 2 * EDI_characterWidth;
-        let lesstraWidth_3 = 3 * EDI_characterWidth;
-        let lesstraWidth_4 = 4 * EDI_characterWidth;
-        /////////////////////// P_1
 
-        let selectionLineDivIndex = 0;
-        if (textSelectionDiv) {
-            selectionLineDivIndex = textSelectionDiv.children.length - 1;
-        }
+            //let innerRemoveCount = 0;
+            //let seenSpace = false;
+            //const firstSpan = lineSpans[0]; // TODO: You should make it so there is always at minimum an empty string in lineSpans.
+                                              // TODO: Editing this way makes horizontal virtualization a pain, unless maybe you store the horizontal scroll position at time of caching but then you'd have to constantly recalculate the cache as you scroll horizontally, idk.
+                                              // TODO: I'm gonna assume that lineSpans[0] is the only candidate because any contiguous whitespace would be grouped, and this function only cares about whitespace that starts a line.
 
-        for (var lineI = startingIndex; lineI >= SMALL_lineAndColumnIndices_indexLine; lineI--) {
-            let innerRemoveCount = 0;
+            //const firstSpanText = firstSpan.text;
+            //const firstSpanLength = firstSpanText.length;
+
+            //outer: for (let i = 0; i < firstSpanLength; i++) {
+            let visualInnerRemoveCount = 0;
             EDI_ret_getLineBoundaryPositions_raw(lineI);
             const line_start = editor.ret_getLineBoundaryPositions_start;
             let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(lineI);
@@ -5456,19 +5451,23 @@ function EDI_render_do_IndentLess() {
                 upperLimitIndexColumn = lastValidIndexColumn;
             }
             let seenSpace = false;
+
             outer: for (var i = 0; i < upperLimitIndexColumn; i++) {
                 // It's wrong cause the UI needs to display spaces for visual width purposes so the lines that in view don't actually have a tab they have 1-4 space characters instead.
                 // also this only needs to loop the lines that are in view.
                 // I gotta be somewhere at 12 idk I feel tired. maybe I'll type this maybe I won't
-                let c = String.fromCharCode(EDI_textByteList_bytes[line_start + i]); // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
-                switch (c) {
-                    case ' ':
+                //
+                // If this doesn't loop the in view lines does IndentMore also not do it?
+                //
+                const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
+                switch (byte) {
+                    case CONST_EDI_ASCII_SPACE:
                         seenSpace = true;
-                        innerRemoveCount++;
+                        visualInnerRemoveCount++;
                         break;
-                    case '\t':
+                    case CONST_EDI_ASCII_TAB:
                         if (!seenSpace) {
-                            innerRemoveCount++;
+                            visualInnerRemoveCount += (4 - (visualInnerRemoveCount % 4));
                         }
                         break outer;
                     default:
@@ -5476,50 +5475,22 @@ function EDI_render_do_IndentLess() {
                 }
             }
 
-            /////////////////////// P_2
-            // TODO: This is not entirely correct. Presumably most specifically I am referring to the first line that is selected.
-            if (textSelectionDiv && innerRemoveCount >= 1 && innerRemoveCount <= 4) {
-                let lineSelectionDiv = textSelectionDiv.children[selectionLineDivIndex--];
-                // TODO: precalculate 'widthNumberValue' outside of this loop.
-                let widthNumberValue = parseFloat(lineSelectionDiv.style.width, 10);
-                let lesstraWidth;
-                switch (innerRemoveCount) {
-                    case 1:
-                        lesstraWidth = lesstraWidth_1;
-                        break;
-                    case 2:
-                        lesstraWidth = lesstraWidth_2;
-                        break;
-                    case 3:
-                        lesstraWidth = lesstraWidth_3;
-                        break;
-                    case 4:
-                        lesstraWidth = lesstraWidth_4;
-                        break;
-                }
-                widthNumberValue -= lesstraWidth;
-                lineSelectionDiv.style.width = widthNumberValue + 'px';
-            }
-            /////////////////////// P_2
+            const lineSpans = EDI_lineStringCache[ringBufferIndex];
+            //const firstSpan = lineSpans[0]; // TODO: You should make it so there is always at minimum an empty string in lineSpans.
+                                              // TODO: Editing this way makes horizontal virtualization a pain, unless maybe you store the horizontal scroll position at time of caching but then you'd have to constantly recalculate the cache as you scroll horizontally, idk.
+                                              // TODO: I'm gonna assume that lineSpans[0] is the only candidate because any contiguous whitespace would be grouped, and this function only cares about whitespace that starts a line.
+
+            //const firstSpanText = firstSpan.text;
+            //const firstSpanLength = firstSpanText.length;
 
             let targetSpanIndex = 0;
             let runningColumnIdx = 0;
             let targetSpan = null;
             let relativeIndex = 0;
-            let remainingCharacterRemovals = innerRemoveCount;
+            let remainingCharacterRemovals = visualInnerRemoveCount;
 
             // 1. Target the specific line row index where the typing is taking place
             const activeLine = lineI;
-
-            // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-            let ringBufferIndex = activeLine - editor.virtualIndexLine;
-            if (ringBufferIndex >= editor.ArrayFrom_textElement_children_length || ringBufferIndex < 0) ringBufferIndex = -1;
-            else ringBufferIndex = (ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
-            if (ringBufferIndex < 0) {
-                continue;
-            }
-
-            let lineSpans = EDI_lineStringCache[ringBufferIndex];
 
             // 2. Determine the column position where the *first character of this edit burst* began
             const editStartColumn = 0;
