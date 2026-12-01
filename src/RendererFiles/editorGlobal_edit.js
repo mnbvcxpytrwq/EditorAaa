@@ -1034,6 +1034,7 @@ function EDI_indentMore() {
     editor.cursor_indexColumn += EDI_on_tab_bytes.length;
     editor.cursorVisualColumnIndex += 4;
 
+    editor.indent_smallSelectionOffset += 4;
     editor.indent_largeSelectionOffset += 4;
 
     editor.cursor_edit_eventCount_occurred++;
@@ -5716,6 +5717,9 @@ function EDI_render_do_IndentLess() {
             } // is an if if
             if (lineI === SMALL_lineAndColumnIndices_indexLine) {
                 editor.indent_smallSelectionOffset -= visualInnerRemoveCount;
+            } // is an if if if
+            if (lineI === editor.cursor_indexLine) {
+                editor.cursorVisualColumnIndex -= visualInnerRemoveCount;
             }
 
             indent_less_remember_column_indices[ringBufferIndex] = i;
@@ -7953,8 +7957,8 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         EDI_ret_getLineBoundaryPositions_raw(startLine);
         let lineVisualWidth = EDI_getEntireLineVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
         
-        const selStartCol = start_visualColumnStart;
-        const selEndCol = lineVisualWidth;
+        const selStartCol = start_visualColumnStart + editor.indent_smallSelectionOffset;
+        const selEndCol = lineVisualWidth + editor.indent_smallSelectionOffset;
         //
         // Fast Monospace Layout Math: Multiply columns directly by character width!
         const x = selStartCol * EDI_characterWidth;
