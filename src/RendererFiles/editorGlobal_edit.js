@@ -5469,6 +5469,9 @@ function EDI_render_do_IndentLess() {
                         if (!seenSpace) {
                             visualInnerRemoveCount += (4 - (visualInnerRemoveCount % 4));
                         }
+                        else {
+                            visualInnerRemoveCount = 0; // This code currently only handles one IndentLess event at a time. So if you ever see spaces not filling out to a tab stop and then a tab comes after the spaces to reach the tab stop, the tab will just expand.
+                        }
                         break outer;
                     default:
                         break outer;
