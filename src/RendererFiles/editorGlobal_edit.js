@@ -2777,7 +2777,9 @@ function EDI_finalizeEdit_ClearEditState() {
         //EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
     }
 
-    editor.indent_less_remember_column_indices = null;
+    if (editor.cursor_editKind === 7 /*EditKind.IndentLess: 7*/) {
+        editor.indent_less_remember_column_indices = null;
+    }
 
     editor.cursor_editKind = 0 /*EditKind.None: 0*/;
     editor.cursor_editLength_characters = 0;
