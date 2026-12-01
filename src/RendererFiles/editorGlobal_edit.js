@@ -5458,6 +5458,7 @@ function EDI_render_do_IndentLess() {
                 // you see the rank is 2 so you need to skip the first of either a grouping of space characters up to 4, or a single tab character.
                 // and that's the thing I'm calling a rank I don't know the terminology for that
                 //
+                // (the problem being: the cache doesn't tell you whether it was a space or a tab. So you need to check `EDI_textByteList_bytes` to know whether after removing a space character whether there is a tab within that tab-stop "position" that will just end up expanding for the amount of spaces you remove causing no change to occur on that event)
                 //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (byte) {
