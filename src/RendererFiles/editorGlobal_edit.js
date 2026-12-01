@@ -5459,23 +5459,7 @@ function EDI_render_do_IndentLess() {
             let seenSpace = false;
 
             outer: for (var i = 0; i < upperLimitIndexColumn; i++) {
-                // It's wrong cause the UI needs to display spaces for visual width purposes so the lines that in view don't actually have a tab they have 1-4 space characters instead.
-                // also this only needs to loop the lines that are in view.
-                // I gotta be somewhere at 12 idk I feel tired. maybe I'll type this maybe I won't
-                //
-                // If this doesn't loop the in view lines does IndentMore also not do it?
-                //
-                // TODO: This is wrong... cause you need to be able to batch the indent less events. And thus, EDI_textByteList_bytes won't reflect the actual UI after the first event.
-                //
-                // one way I can think of that would probably work is to recalculate the "rank".
-                // i.e.: the target "rank" is the editor.cursor_edit_eventCount_drawn or something.
-                // so if you have to draw the second one.
-                // you see the rank is 2 so you need to skip the first of either a grouping of space characters up to 4, or a single tab character.
-                // and that's the thing I'm calling a rank I don't know the terminology for that
-                //
-                // (the problem being: the cache doesn't tell you whether it was a space or a tab. So you need to check `EDI_textByteList_bytes` to know whether after removing a space character whether there is a tab within that tab-stop "position" that will just end up expanding for the amount of spaces you remove causing no change to occur on that event)
-                //
-                // gonna fix this real quick
+                // it only works cause it isn't batching...
                 //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (byte) {
