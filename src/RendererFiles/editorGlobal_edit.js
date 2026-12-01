@@ -5382,20 +5382,17 @@ function EDI_render_do_IndentMore() {
     // TODO: create 'EDI_on_tab_string' based on the amount of remaining eventCount to be drawn.
     while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
         editor.cursor_edit_eventCount_drawn++;
-        // TODO: For a large viewport you're iterations checking lines that aren't even in view i.e.: consider ctrl+a
-        for (var lineI = startingIndex; lineI >= SMALL_lineAndColumnIndices_indexLine; lineI--) {
-
-            // Draw the line to reflect the edit, if it is being currently shown on screen.
-            // TODO: Use NEXT if the lines are one after another?
-            
-            // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-            let ringBufferIndex = lineI - editor.virtualIndexLine;
-            if (ringBufferIndex >= editor.ArrayFrom_textElement_children_length || ringBufferIndex < 0) ringBufferIndex = -1;
-            else ringBufferIndex = (ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
-
-            if (ringBufferIndex >= 0) {
-                EDI_lineStringCache[ringBufferIndex].unshift({ text: EDI_on_tab_string, color: f.EDI_tokenColors[0] });
+        
+        let lineI = editor.virtualIndexLine - 1;
+        let ringBufferIndex = editor.ringBuffer_indexZero - 1;
+        const ringBufferLength = editor.virtualCount;
+        for (let ringBufferCounter = 0; ringBufferCounter < ringBufferLength; ringBufferCounter++) {
+            lineI++;
+            ringBufferIndex++;
+            if (ringBufferIndex >= ringBufferLength) {
+                ringBufferIndex = 0;
             }
+            EDI_lineStringCache[ringBufferIndex].unshift({ text: EDI_on_tab_string, color: f.EDI_tokenColors[0] });
         }
 
         // # Draw the cursor
