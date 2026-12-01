@@ -2374,6 +2374,30 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
         EDI_lineEndPositionList_data[lineI] += ORIGINAL_incrementBy;
     }
 
+    // Change large
+    if (editor.cursor_selectionEnd > editor.cursor_selectionAnchor) {
+        editor.cursor_selectionEnd += ORIGINAL_incrementBy;
+        editor.cursor_selectionIndexEndColumn += bytesLength;
+        editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    }
+    else if (editor.cursor_selectionAnchor > editor.cursor_selectionEnd) {
+        editor.cursor_selectionAnchor += ORIGINAL_incrementBy;
+        editor.cursor_selectionIndexAnchorColumn += bytesLength;
+        editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    }
+
+    //// Change small
+    //if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
+    //    editor.cursor_selectionEnd += ORIGINAL_incrementBy;
+    //    editor.cursor_selectionIndexEndColumn += bytesLength;
+    //    editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    //}
+    //else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
+    //    editor.cursor_selectionAnchor += ORIGINAL_incrementBy;
+    //    editor.cursor_selectionIndexAnchorColumn += bytesLength;
+    //    editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    //}
+
     // 'startingIndex' is the larger index, the loop that this variable comes from goes in reverse.
     // This information doesn't matter much here but I'm ensuring an understanding incase the future necessitates it.
     //
@@ -2463,6 +2487,12 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
     let decrementBy = ORIGINAL_decrementBy;
 
     let mostRecent_decrementedVisualWidthAbsolute = 0;
+    
+    let largeLineByteDiff = 0;
+    let largeLineByteDiffVisual = 0;
+
+    let smallLineByteDiff = 0;
+    let smallLineByteDiffVisual = 0;
 
     for (var lineI = startingIndex; lineI >= SMALL_lineAndColumnIndices_indexLine; lineI--) {
         mostRecent_decrementedVisualWidthAbsolute = 0;
@@ -2527,10 +2557,43 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
         EDI_lineEndPositionList_data[lineI] -= decrementBy;
 
         decrementBy -= innerRemoveCount;
+
+        if (lineI === startingIndex) {
+            largeLineByteDiff = innerRemoveCount;
+            largeLineByteDiffVisual = mostRecent_decrementedVisualWidthAbsolute;
+        }
+        else if (lineI === SMALL_lineAndColumnIndices_indexLine) {
+            smallLineByteDiff = innerRemoveCount;
+            smallLineByteDiffVisual = mostRecent_decrementedVisualWidthAbsolute;
+        }
     }
 
     for (var lineI = startingIndex + 1; lineI < editor.lineEndPositionList_count; lineI++) {
         EDI_lineEndPositionList_data[lineI] -= ORIGINAL_decrementBy;
+    }
+
+    // Change large
+    if (editor.cursor_selectionEnd > editor.cursor_selectionAnchor) {
+        editor.cursor_selectionEnd -= ORIGINAL_decrementBy;
+        editor.cursor_selectionIndexEndColumn -= largeLineByteDiff;
+        editor.cursor_selectionIndexEndColumnVISUAL -= largeLineByteDiffVisual;
+    }
+    else if (editor.cursor_selectionAnchor > editor.cursor_selectionEnd) {
+        editor.cursor_selectionAnchor -= ORIGINAL_decrementBy;
+        editor.cursor_selectionIndexAnchorColumn -= largeLineByteDiff;
+        editor.cursor_selectionIndexAnchorColumnVISUAL -= largeLineByteDiffVisual;
+    }
+
+    // Change small
+    if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
+        editor.cursor_selectionEnd -= largeLineByteDiff;
+        editor.cursor_selectionIndexEndColumn -= largeLineByteDiff;
+        editor.cursor_selectionIndexEndColumnVISUAL -= largeLineByteDiffVisual;
+    }
+    else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
+        editor.cursor_selectionAnchor -= largeLineByteDiff;
+        editor.cursor_selectionIndexAnchorColumn -= largeLineByteDiff;
+        editor.cursor_selectionIndexAnchorColumnVISUAL -= largeLineByteDiffVisual;
     }
 
     // 'startingIndex' is the larger index, the loop that this variable comes from goes in reverse.
