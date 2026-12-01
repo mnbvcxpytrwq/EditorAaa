@@ -2424,9 +2424,9 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
             // (TODO: maybe I should believe in tab stops.)
 
             // TODO: Why are you getting the text from the bytes here rather than using the bytes?
-            let c = String.fromCharCode(EDI_textByteList_bytes[line_start + i]);
-            switch (c) {
-                case ' ':
+            const byte = EDI_textByteList_bytes[line_start + i];
+            switch (byte) {
+                case CONST_EDI_ASCII_SPACE:
                     seenSpaceCount++;
                     DETERMINE_decrementBy++;
                     if (seenSpaceCount % 4 === 0) {
@@ -2436,7 +2436,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
                         rank++;
                     }
                     break;
-                case '\t':
+                case CONST_EDI_ASCII_TAB:
                     if (seenSpaceCount > 0) {
                         rank++;
                         seenSpaceCount = 0;
@@ -2481,9 +2481,9 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
             // rank is just a means of short circuiting any weird combinations of spaces and tabs.
             // (TODO: maybe I should believe in tab stops.)
 
-            let c = String.fromCharCode(EDI_textByteList_bytes[line_start + i]);
-            switch (c) {
-                case ' ':
+            const byte = EDI_textByteList_bytes[line_start + i];
+            switch (byte) {
+                case CONST_EDI_ASCII_SPACE:
                     seenSpaceCount++;
                     innerRemoveCount++;
                     mostRecent_decrementedVisualWidthAbsolute++;
@@ -2494,7 +2494,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
                         rank++;
                     }
                     break;
-                case '\t':
+                case CONST_EDI_ASCII_TAB:
                     if (seenSpaceCount > 0) {
                         rank++;
                         seenSpaceCount = 0;
