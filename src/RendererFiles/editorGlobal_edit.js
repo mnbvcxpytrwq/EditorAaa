@@ -5372,6 +5372,9 @@ function EDI_render_do_IndentMore() {
         return;
     }
 
+    const startingIndex = editor.indent_startingIndex; // startingIndex is the larger index
+    const SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
+
     // TODO: Consider having this string available rather than making it everytime this function is invoked.
     //let EDI_on_tab_string = EDI_decoder.decode(EDI_on_tab_bytes);
     let EDI_on_tab_string = '    '; // you need spaces for the UI to render correctly, regardless of if user has tabs or spaces
@@ -5389,6 +5392,11 @@ function EDI_render_do_IndentMore() {
             if (ringBufferIndex >= ringBufferLength) {
                 ringBufferIndex = 0;
             }
+
+            if (lineI < SMALL_lineAndColumnIndices_indexLine || lineI > startingIndex) {
+                continue;
+            }
+
             EDI_lineStringCache[ringBufferIndex].unshift({ text: EDI_on_tab_string, color: f.EDI_tokenColors[0] });
         }
 
@@ -5407,6 +5415,9 @@ function EDI_render_do_IndentLess() {
         return;
     }
 
+    const startingIndex = editor.indent_startingIndex; // startingIndex is the larger index
+    const SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
+
     while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
         editor.cursor_edit_eventCount_drawn++;
 
@@ -5418,6 +5429,10 @@ function EDI_render_do_IndentLess() {
             ringBufferIndex++;
             if (ringBufferIndex >= ringBufferLength) {
                 ringBufferIndex = 0;
+            }
+
+            if (lineI < SMALL_lineAndColumnIndices_indexLine || lineI > startingIndex) {
+                continue;
             }
 
             //let innerRemoveCount = 0;
