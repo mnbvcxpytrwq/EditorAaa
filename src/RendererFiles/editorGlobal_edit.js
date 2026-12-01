@@ -2019,9 +2019,6 @@ function EDI_editEvent_checkFor_NOTcanBatch_IndentLess() {
  * i.e.: I don't see this happen myself unless I'm messing with new code and running the code that I am in progress of writing. But I don't have a try catch so if an error were to occur it'd completely softlock things.
  */
 function EDI_finalizeEdit() {
-
-    console.log(`finalize: ${editor.cursor_editKind}`);
-
     /**
      * Later code needs to know the line index that the removal occurred on.
      * In a naive approach, presume every edit only spans a single line.
