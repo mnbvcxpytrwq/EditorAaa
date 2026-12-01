@@ -5452,6 +5452,13 @@ function EDI_render_do_IndentLess() {
                 //
                 // TODO: This is wrong... cause you need to be able to batch the indent less events. And thus, EDI_textByteList_bytes won't reflect the actual UI after the first event.
                 //
+                // one way I can think of that would probably work is to recalculate the "rank".
+                // i.e.: the target "rank" is the editor.cursor_edit_eventCount_drawn or something.
+                // so if you have to draw the second one.
+                // you see the rank is 2 so you need to skip the first of either a grouping of space characters up to 4, or a single tab character.
+                // and that's the thing I'm calling a rank I don't know the terminology for that
+                //
+                //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (byte) {
                     case CONST_EDI_ASCII_SPACE:
