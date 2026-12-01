@@ -199,6 +199,9 @@ class TextEditor {
         this.cursor_END_editIndexColumn = 0;
         this.cursor_textInsertionBufferCount = 0;
 
+        this.indent_smallSelectionOffset = 0;
+        this.indent_largeSelectionOffset = 0;
+
         /**
          * TODO: probably is sensible to use this for the enter key too but I'm firstly adding it for the sake of backspace so
          * I don't have to waste time looping over the removed text to find the line end positions that are being removed.
@@ -1029,7 +1032,9 @@ function EDI_indentMore() {
 
     // # Update the cursor's indexColumn to reflect the inserted text
     editor.cursor_indexColumn += EDI_on_tab_bytes.length;
-    editor.cursorVisualColumnIndex += EDI_on_tab_bytes.length;
+    editor.cursorVisualColumnIndex += 4;
+
+    editor.indent_largeSelectionOffset += 4;
 
     editor.cursor_edit_eventCount_occurred++;
     EDI_render_request(5 /*RenderKind.IndentMore: 5*/);
@@ -2777,8 +2782,15 @@ function EDI_finalizeEdit_ClearEditState() {
         //EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
     }
 
+    if (editor.cursor_editKind === 6 /*EditKind.IndentMore: 6*/) {
+        editor.indent_largeSelectionOffset = 0;
+        editor.indent_smallSelectionOffset = 0;
+    }
+    
     if (editor.cursor_editKind === 7 /*EditKind.IndentLess: 7*/) {
         editor.indent_less_remember_column_indices = null;
+        editor.indent_largeSelectionOffset = 0;
+        editor.indent_smallSelectionOffset = 0;
     }
 
     editor.cursor_editKind = 0 /*EditKind.None: 0*/;
@@ -7909,9 +7921,18 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         //lineSelectionDiv.style.transform = `translate(0px, ${editor.lineHeight * INCLUSIVEendLine}px)`;
         //lineSelectionDiv.style.width = end_visualColumnStart * EDI_characterWidth + 'px';
 
+        let selEndCol = end_visualColumnStart;
+
+        if (end !== editor.ret_getLineBoundaryPositions_start) {
+            selEndCol += editor.indent_largeSelectionOffset;
+
+            // - [ ] amount of insertion increase large by
+            // - [ ] if small line index track amount diff'd and then sub or add
+        }
+
 
         const selStartCol = 0;
-        const selEndCol = end_visualColumnStart;
+        
         //
         // Fast Monospace Layout Math: Multiply columns directly by character width!
         const x = selStartCol * EDI_characterWidth;
