@@ -353,6 +353,8 @@ class TextEditor {
         this.textTopPadding = 3;
 
         this.isComposing = false;
+
+        this.indent_less_remember_column_indices = null; // array of numbers
     }
 }
 
@@ -2774,6 +2776,8 @@ function EDI_finalizeEdit_ClearEditState() {
         EDI_cursor_EDI_duplication_arrayLineVisualLengths = null;
         //EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
     }
+
+    editor.indent_less_remember_column_indices = null;
 
     editor.cursor_editKind = 0 /*EditKind.None: 0*/;
     editor.cursor_editLength_characters = 0;
@@ -5549,6 +5553,17 @@ function EDI_render_do_IndentLess() {
     const startingIndex = editor.indent_startingIndex; // startingIndex is the larger index
     const SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
 
+    if (editor.cursor_edit_eventCount_drawn === 0) {
+        const virtualCount = editor.virtualCount;
+        const indent_less_remember_column_indices = new Array(virtualCount);
+        for (let i = 0; i < virtualCount; i++) {
+            indent_less_remember_column_indices[i] = 0;
+        }
+        editor.indent_less_remember_column_indices = indent_less_remember_column_indices;
+    }
+
+    const indent_less_remember_column_indices = editor.indent_less_remember_column_indices;
+
     while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
         editor.cursor_edit_eventCount_drawn++;
 
@@ -5589,7 +5604,9 @@ function EDI_render_do_IndentLess() {
             }
             let seenSpace = false;
 
-            outer: for (var i = 0; i < upperLimitIndexColumn; i++) {
+            let i = indent_less_remember_column_indices[ringBufferIndex];
+
+            outer: for (; i < upperLimitIndexColumn; i++) {
                 // it only works cause it isn't batching...
                 //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
@@ -5601,6 +5618,7 @@ function EDI_render_do_IndentLess() {
                     case CONST_EDI_ASCII_TAB:
                         if (!seenSpace) {
                             visualInnerRemoveCount += (4 - (visualInnerRemoveCount % 4));
+                            i++; /// the break outer won't increment need to consume this one
                         }
                         else {
                             visualInnerRemoveCount = 0; // This code currently only handles one IndentLess event at a time. So if you ever see spaces not filling out to a tab stop and then a tab comes after the spaces to reach the tab stop, the tab will just expand.
@@ -5611,6 +5629,8 @@ function EDI_render_do_IndentLess() {
                         break outer;
                 }
             }
+
+            indent_less_remember_column_indices[ringBufferIndex] = i;
 
             const lineSpans = EDI_lineStringCache[ringBufferIndex];
             //const firstSpan = lineSpans[0]; // TODO: You should make it so there is always at minimum an empty string in lineSpans.
