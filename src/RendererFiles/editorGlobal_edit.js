@@ -5457,6 +5457,9 @@ function EDI_render_do_IndentLess() {
             }
             let seenSpace = false;
             outer: for (var i = 0; i < upperLimitIndexColumn; i++) {
+                // It's wrong cause the UI needs to display spaces for visual width purposes so the lines that in view don't actually have a tab they have 1-4 space characters instead.
+                // also this only needs to loop the lines that are in view.
+                // I gotta be somewhere at 12 idk I feel tired. maybe I'll type this maybe I won't
                 let c = String.fromCharCode(EDI_textByteList_bytes[line_start + i]); // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (c) {
                     case ' ':
