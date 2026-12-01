@@ -396,7 +396,6 @@ editor.ontab_visualWidth_perCharacter = 4;
  */
 const EDI_lineEndPositionList_PENDING = new UInt32List(128);
 
-
 /** Be wary to the possibility of pending edits causing this to not be up to date. */
 let EDI_lineEndPositionList_data = new Uint32Array(editor.lineEndPositionList_capacity);
 
@@ -474,7 +473,6 @@ let EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS = null;
  * !!!! The first index of this has to be visual lengthed relative to the column index that you insert at as it cannot be known ahead of time, after the first tab or upon hitting a tab stop.
  */
 let EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = null;
-
 
 // see: 'const editor.duplication_may_have_changed' in fieldBuffer.js
 /**
@@ -865,8 +863,6 @@ function EDI_state_clear(trackingUint32MaxHeap_initialCapacity) {
 
     // TODO: This placement is slightly odd because the styleBuffer is made asynchronously and whether there could be a race condition that clears the styleBuffer you just received is uncertain (I just have not checked recently maybe I did when I first wrote it, it just looks odd though, need to check this).
     editor.styleBuffer_count = 0;
-
-    //EDI_lineStringCache = new Array(trackingUint32MaxHeap_initialCapacity);
 }
 
 function EDI_clear() {
@@ -906,7 +902,6 @@ export function EDI_state_setText_byteArray(paddedUint8Array, textByteLength, fi
     const local_EDI_textByteList_bytes = EDI_textByteList_bytes;
     editor.textByteList_count = textByteLength;
     const local_EDI_textByteList_count = editor.textByteList_count;
-
 
     EDI_lineEndPositionList_ensureCapacityForInsertion(0, necessaryCapacity);
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
@@ -8872,14 +8867,14 @@ function EDI_onKeyDown(event) {
             EDI_onKeyDown_PageUp(event);
             break;
         case 'Delete':
-            EDI_common_event_data.ctrlKey = false;
-            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.ctrlKey = event.ctrlKey;
+            EDI_common_event_data.shiftKey = event.shiftKey;
             EDI_common_event_data.key = 'Delete';
             EDI_editEvent(2 /*EditKind.DeleteLtr: 2*/, EDI_common_event_data);
             break;
         case 'Backspace':
-            EDI_common_event_data.ctrlKey = false;
-            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.ctrlKey = event.ctrlKey;
+            EDI_common_event_data.shiftKey = event.shiftKey;
             EDI_common_event_data.key = 'Backspace';
             EDI_editEvent(3 /*EditKind.BackspaceRtl: 3*/, EDI_common_event_data);
             break;
@@ -8889,16 +8884,16 @@ function EDI_onKeyDown(event) {
             break;
         case 'Tab':
             event.preventDefault();
-            EDI_common_event_data.ctrlKey = false;
-            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.ctrlKey = event.ctrlKey;
+            EDI_common_event_data.shiftKey = event.shiftKey;
             EDI_common_event_data.key = 'Tab';
             EDI_editEvent(5 /*EditKind.Tab: 5*/, EDI_common_event_data);
             break;
         case 'Enter':
             // Enter key relies on cached data that would be cleared, pattern doesn't match on purpose
             event.preventDefault(); // Stops '\n' from entering imeInput.value or firing 'input'
-            EDI_common_event_data.ctrlKey = false;
-            EDI_common_event_data.shiftKey = false;
+            EDI_common_event_data.ctrlKey = event.ctrlKey;
+            EDI_common_event_data.shiftKey = event.shiftKey;
             EDI_common_event_data.key = 'Enter';
             EDI_editEvent(8 /*EditKind.Enter: 8*/, EDI_common_event_data); // Your line-ending and line-array splitting logic
             break;
