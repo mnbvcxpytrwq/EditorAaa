@@ -5372,9 +5372,6 @@ function EDI_render_do_IndentMore() {
         return;
     }
 
-    let startingIndex = editor.indent_startingIndex;
-    let SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
-
     // TODO: Consider having this string available rather than making it everytime this function is invoked.
     //let EDI_on_tab_string = EDI_decoder.decode(EDI_on_tab_bytes);
     let EDI_on_tab_string = '    '; // you need spaces for the UI to render correctly, regardless of if user has tabs or spaces
@@ -5406,9 +5403,6 @@ function EDI_render_do_IndentMore() {
 }
 
 function EDI_render_do_IndentLess() {
-    let startingIndex = editor.indent_startingIndex;
-    let SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
-
     if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
         return;
     }
