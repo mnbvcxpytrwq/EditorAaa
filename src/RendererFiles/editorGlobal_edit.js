@@ -5460,6 +5460,8 @@ function EDI_render_do_IndentLess() {
                 //
                 // (the problem being: the cache doesn't tell you whether it was a space or a tab. So you need to check `EDI_textByteList_bytes` to know whether after removing a space character whether there is a tab within that tab-stop "position" that will just end up expanding for the amount of spaces you remove causing no change to occur on that event)
                 //
+                // gonna fix this real quick
+                //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (byte) {
                     case CONST_EDI_ASCII_SPACE:
