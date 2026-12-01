@@ -5450,6 +5450,8 @@ function EDI_render_do_IndentLess() {
                 //
                 // If this doesn't loop the in view lines does IndentMore also not do it?
                 //
+                // TODO: This is wrong... cause you need to be able to batch the indent less events. And thus, EDI_textByteList_bytes won't reflect the actual UI after the first event.
+                //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (byte) {
                     case CONST_EDI_ASCII_SPACE:
