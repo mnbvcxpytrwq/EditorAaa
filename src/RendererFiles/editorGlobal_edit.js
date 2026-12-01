@@ -5605,6 +5605,10 @@ function EDI_render_do_IndentLess() {
             let seenSpace = false;
 
             let i = indent_less_remember_column_indices[ringBufferIndex];
+            upperLimitIndexColumn += i;
+            if (upperLimitIndexColumn > lastValidIndexColumn) {
+                lastValidIndexColumn = upperLimitIndexColumn;
+            }
 
             outer: for (; i < upperLimitIndexColumn; i++) {
                 // it only works cause it isn't batching...
