@@ -2561,8 +2561,8 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
         if (lineI === startingIndex) {
             largeLineByteDiff = innerRemoveCount;
             largeLineByteDiffVisual = mostRecent_decrementedVisualWidthAbsolute;
-        }
-        else if (lineI === SMALL_lineAndColumnIndices_indexLine) {
+        } // is an if if
+        if (lineI === SMALL_lineAndColumnIndices_indexLine) {
             smallLineByteDiff = innerRemoveCount;
             smallLineByteDiffVisual = mostRecent_decrementedVisualWidthAbsolute;
         }
@@ -2586,14 +2586,14 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
 
     // Change small
     if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
-        editor.cursor_selectionEnd -= largeLineByteDiff;
-        editor.cursor_selectionIndexEndColumn -= largeLineByteDiff;
-        editor.cursor_selectionIndexEndColumnVISUAL -= largeLineByteDiffVisual;
+        editor.cursor_selectionEnd -= smallLineByteDiff;
+        editor.cursor_selectionIndexEndColumn -= smallLineByteDiff;
+        editor.cursor_selectionIndexEndColumnVISUAL -= smallLineByteDiffVisual;
     }
     else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        editor.cursor_selectionAnchor -= largeLineByteDiff;
-        editor.cursor_selectionIndexAnchorColumn -= largeLineByteDiff;
-        editor.cursor_selectionIndexAnchorColumnVISUAL -= largeLineByteDiffVisual;
+        editor.cursor_selectionAnchor -= smallLineByteDiff;
+        editor.cursor_selectionIndexAnchorColumn -= smallLineByteDiff;
+        editor.cursor_selectionIndexAnchorColumnVISUAL -= smallLineByteDiffVisual;
     }
 
     // 'startingIndex' is the larger index, the loop that this variable comes from goes in reverse.
@@ -5710,6 +5710,13 @@ function EDI_render_do_IndentLess() {
                         break outer;
                 }
             }
+// write code to trigger finalize redraw to test that the finalize sets the selection correctly.
+            if (lineI === startingIndex) {
+                editor.indent_largeSelectionOffset -= visualInnerRemoveCount;
+            } // is an if if
+            if (lineI === SMALL_lineAndColumnIndices_indexLine) {
+                editor.indent_smallSelectionOffset -= visualInnerRemoveCount;
+            }
 
             indent_less_remember_column_indices[ringBufferIndex] = i;
 
@@ -7922,8 +7929,11 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         //lineSelectionDiv.style.width = (end_visualColumnStart - start_visualColumnStart) * EDI_characterWidth + 'px';
 
 
-        const selStartCol = start_visualColumnStart;
-        const selEndCol = end_visualColumnStart;
+        let selStartCol = start_visualColumnStart + editor.indent_smallSelectionOffset;
+        let selEndCol = end_visualColumnStart + editor.indent_largeSelectionOffset;
+
+        
+
         //
         // Fast Monospace Layout Math: Multiply columns directly by character width!
         const x = selStartCol * EDI_characterWidth;
@@ -7986,7 +7996,7 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
 
         let selEndCol = end_visualColumnStart;
 
-        if (end !== editor.ret_getLineBoundaryPositions_start) {
+        if (end !== editor.ret_getLineBoundaryPositions_start) { // you don't need this cause the offset would just be 0?
             selEndCol += editor.indent_largeSelectionOffset;
 
             // - [ ] amount of insertion increase large by
