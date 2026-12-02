@@ -4709,7 +4709,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
             lineSpans.length = 1;
         }
     }
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
 }
 
 function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedCount, availableRingBufferNodesVisuallyAfterCollapsedOne, recycled_ringBufferIndex, fakeLineIndices) {
@@ -4786,7 +4786,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
             lineSpans.length = 1;
         }
     }
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
 }
 
 /**
@@ -4939,7 +4939,7 @@ function EDI_render_do_Scroll() {
     }
 }
 
-function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
+function EDI_render_do_RedrawCacheAsIs() {
 
     const local_editor = editor;
 
@@ -5473,7 +5473,7 @@ function EDI_render_do_IndentMore() {
     }
 
     //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
 }
@@ -5681,7 +5681,7 @@ function EDI_render_do_IndentLess() {
     }
 
     // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
 }
@@ -5785,7 +5785,7 @@ function EDI_render_do_DuplicateOrPaste() {
         const final_ringBufferIndexItem = get_final_ringBufferIndex();
 
         // This case doesn't make sense, it means the virtualCount === 0
-        if (final_ringBufferIndexItem < 0) { EDI_render_force_fullscreen_redraw_BUT_DO_NOT_FINALIZE_EDIT(); return; }
+        if (final_ringBufferIndexItem < 0) { EDI_render_force_fullscreen_redraw_RedrawCacheAsIs(); return; }
         // you can just "do nothing" so to speak (you need to "update the scrollbar" still / etc...) and you've already "update the scrollbar"ed so you just return.
         if (ringBufferIndex === final_ringBufferIndexItem) { return; }
 
@@ -5826,7 +5826,7 @@ function EDI_render_do_DuplicateOrPaste() {
                         n_ringBufferIndex -= editor.virtualCount;
                     }
                 }
-                EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+                EDI_render_do_RedrawCacheAsIs();
                 //EDI_render_specific_recache_INSERTION(activeLine + 1, insertionCount, availableRingBufferNodesVisuallyAfterExpandedOne, next_ringBufferIndex, false);
             }
             //return;
@@ -6011,7 +6011,7 @@ function EDI_render_do_DuplicateOrPaste() {
     editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
 
     //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
 }
@@ -6185,7 +6185,7 @@ function EDI_render_do_TabKey() {
         editor.cursor_edit_eventCount_drawingStateContinuationValue = editor.cursor_editLength_characters;
 
         // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-        EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+        EDI_render_do_RedrawCacheAsIs();
         //EDI_render_TextContent();
         //EDI_render_Cursor();
     }
@@ -6445,7 +6445,7 @@ function EDI_render_do_EnterKey() {
     EDI_drawGutter_Width(editor.cursor_edit_eventCount_drawn + editor.lineEndPositionList_count);
 
     // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
 }
@@ -7043,7 +7043,7 @@ function EDI_render_do_RemoveSelection() {
 
     if (!shouldSkipSpecificRecache) {
         // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-        EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+        EDI_render_do_RedrawCacheAsIs();
         //EDI_render_TextContent();
         //EDI_render_Cursor();
     }
@@ -7304,7 +7304,7 @@ function EDI_render_do_Delete() {
     }
 
     // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
 }
@@ -7475,7 +7475,7 @@ function EDI_render_do_Backspace() {
     }
 
     // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+    EDI_render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
 }
@@ -7543,7 +7543,7 @@ function EDI_render_do_InsertLtr() {
         editor.cursor_edit_eventCount_drawingStateContinuationValue = editor.cursor_editLength_characters;
 
         //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-        EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+        EDI_render_do_RedrawCacheAsIs();
         //EDI_render_TextContent();
         //EDI_render_Cursor();
     }
@@ -7572,10 +7572,8 @@ function EDI_render_force_fullscreen_redraw() {
     EDI_render_do_Scroll();
 }
 
-function EDI_render_force_fullscreen_redraw_BUT_DO_NOT_FINALIZE_EDIT() {
-    editor.virtualIndexLine = (EDI_lastReadNumber_scrollTop / editor.lineHeight) | 0; // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
-    editor.ONSCROLLvirtualIndexLine = editor.virtualIndexLine + editor.virtualCount;
-    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
+function EDI_render_force_fullscreen_redraw_RedrawCacheAsIs() {
+    EDI_render_do_RedrawCacheAsIs();
 }
 
 /**
