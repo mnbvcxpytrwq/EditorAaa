@@ -4894,6 +4894,12 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
  * TODO: I think you can draw the gutter using the same canvas. Although you still need two separate loops because you need to draw the text first...
  * ...Unless you perfectly determine the text to show but that might involve only showing some of a character because it overlaps with the gutter, and that would likely limit everything due to the assumed complexity of achieving such a thing.
  * ...Are you drawing the cursor on a separate canvas? What's the point of these separate canvases?
+ * 
+ * I understand that the cursor being on a separate canvas lets you move the cursor without redrawing the text.
+ * 
+ * But, there are inflection points involved.
+ * Is it possible that the overhead of maintaining a separate cursor canvas results in enough overhead in scenarios where both the cursor and the text needs to be redrawn
+ * that you'd be better off just combining the canvases?
  */
 function EDI_render_do_Scroll() {
 
