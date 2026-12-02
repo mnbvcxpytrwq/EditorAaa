@@ -356,6 +356,10 @@ class TextEditor {
         this.isComposing = false;
 
         this.indent_less_remember_column_indices = null; // array of numbers
+
+        this.gutter_canvasCtx = null;
+        this.text_canvasCtx = null;
+        this.cursor_canvasCtx = null;
     }
 }
 
@@ -4534,7 +4538,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     }
 
     // --- 4. CONFIG DIGEST FOR CURSOR CANVAS ---
-    const cursorCanvas = document.getElementById('EDI_cursor_canvas');
+    const cursorCanvas = editor.cursor_canvas;
     cursorCanvas.style.width = textLayoutWidth + 'px';
     cursorCanvas.width = Math.round(textLayoutWidth * dpr);
     if (!heightIsUnchanged) {
@@ -4545,6 +4549,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     // --- 5. SCALE & RESTORE DRAWING CONTEXTS ---
     // Changing canvas.width resets all context states (scale, font, baseline, fillStyle)
     const ctxGutter = gutterCanvas.getContext('2d');
+    editor.gutter_canvasCtx = ctxGutter;
     ctxGutter.scale(dpr, dpr);
     ctxGutter.font = '14px monospace';
     ctxGutter.textBaseline = 'top';
@@ -4554,12 +4559,14 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     ctxGutter.fillStyle = '#858585';
 
     const ctxText = textCanvas.getContext('2d');
+    editor.text_canvasCtx = ctxText;
     ctxText.scale(dpr, dpr);
     ctxText.font = '14px monospace';
     ctxText.textBaseline = 'top';
     ctxText.fillStyle = '#ffffff';
 
     const ctxCursor = cursorCanvas.getContext('2d');
+    editor.cursor_canvasCtx = ctxCursor;
     ctxCursor.scale(dpr, dpr);
     //ctxCursor.fillStyle = '#528bff';
     ctxCursor.fillStyle = '#f2a72f'; // Solid cursor accent color
@@ -4853,7 +4860,7 @@ function EDI_render_do_Scroll() {
         diff = 0;
     }
 
-    const ctxText = local_editor.text_canvas.getContext('2d');
+    const ctxText = local_editor.text_canvasCtx;
     
     const view_startLineIndex = local_editor.virtualIndexLine;
     const view_upperLineIndexExclusive = view_startLineIndex + local_editor.virtualCount;
@@ -4866,7 +4873,7 @@ function EDI_render_do_Scroll() {
     const original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
     let vertical = original_vertical;
 
-    const ctxGutter = local_editor.gutter_canvas.getContext('2d');
+    const ctxGutter = local_editor.gutter_canvasCtx;
     ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
@@ -4926,7 +4933,7 @@ function EDI_render_do_Scroll() {
     }
 
     const cursorCanvas = local_editor.cursor_canvas;
-    const ctxCursor = cursorCanvas.getContext('2d');
+    const ctxCursor = local_editor.cursor_canvasCtx;
     ctxCursor.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     if (EDI_cursor_hasSelection()) {
@@ -4952,7 +4959,7 @@ function EDI_render_do_RedrawCacheAsIs() {
 
     const local_virtualCount = local_editor.virtualCount;
 
-    const ctxText = local_editor.text_canvas.getContext('2d');
+    const ctxText = local_editor.text_canvasCtx;
     
     const view_startLineIndex = local_editor.virtualIndexLine;
     const view_upperLineIndexExclusive = view_startLineIndex + local_editor.virtualCount;
@@ -4965,7 +4972,7 @@ function EDI_render_do_RedrawCacheAsIs() {
     const original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
     let vertical = original_vertical;
 
-    const ctxGutter = local_editor.gutter_canvas.getContext('2d');
+    const ctxGutter = local_editor.gutter_canvasCtx;
     ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
@@ -5025,7 +5032,7 @@ function EDI_render_do_RedrawCacheAsIs() {
     }
 
     const cursorCanvas = local_editor.cursor_canvas;
-    const ctx = cursorCanvas.getContext('2d');
+    const ctx = local_editor.cursor_canvasCtx;
     ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     if (EDI_cursor_hasSelection()) {
@@ -7638,7 +7645,7 @@ function EDI_render_SelectionAndCursor() {
     // I'm just experimenting because tons of variables are shared.
     //EDI_render_SelectionAndCursor();
     const cursorCanvas = editor.cursor_canvas;
-    const ctx = cursorCanvas.getContext('2d');
+    const ctx = editor.cursor_canvasCtx;
     ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     // --- STEP 1: RENDER SELECTION BOX BACKGROUND SPANS ---
