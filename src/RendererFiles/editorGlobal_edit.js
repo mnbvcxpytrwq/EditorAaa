@@ -4556,7 +4556,8 @@ function EDI_resizeCanvases(heightIsUnchanged) {
 
     const ctxCursor = cursorCanvas.getContext('2d');
     ctxCursor.scale(dpr, dpr);
-    ctxCursor.fillStyle = '#528bff';
+    //ctxCursor.fillStyle = '#528bff';
+    ctxCursor.fillStyle = '#f2a72f'; // Solid cursor accent color
 
     // --- 6. MEASURE FONT & UPDATE VIEWPORT METRICS ---
     const metrics = ctxGutter.measureText('M');
@@ -4930,8 +4931,6 @@ function EDI_render_do_Scroll() {
 
     const cursorLine = local_editor.cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
-        ctxCursor.fillStyle = '#f2a72f'; // Solid cursor accent color
-
         const cursorX = (local_editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
@@ -7685,7 +7684,6 @@ function EDI_render_SelectionAndCursor() {
     }
 
     // --- STEP 2: RENDER ACTIVE SOLID CURSOR LINE ---
-    ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
     const cursorLine = editor.cursor_indexLine;
     if (cursorLine >= startLineIndex && cursorLine < upperLineIndexExclusive) {
         const cursorX = (editor.cursorVisualColumnIndex * EDI_characterWidth) - EDI_lastReadNumber_scrollLeft;
@@ -7857,6 +7855,8 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         viewportY += local_lineHeight;
         }
     }
+
+    ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
 }
 
 /*
