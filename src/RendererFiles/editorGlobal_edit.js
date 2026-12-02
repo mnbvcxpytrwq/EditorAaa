@@ -4569,109 +4569,87 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     const viewWidth = viewportRect.width;
     const viewHeight = viewportRect.height;
 
-    // Define a fixed layout width for your gutter
+    // Define layout widths
     const gutterLayoutWidth = editor.gutterWidthTotal;
+    const textLayoutWidth = Math.max(0, viewWidth - gutterLayoutWidth);
+
+    // Sync the HTML wrapper elements so there is no hardcoded 60px gap
+    editor.gutter.style.width = gutterLayoutWidth + 'px';
+    editor.text.style.left = gutterLayoutWidth + 'px';
 
     // --- 2. CONFIG DIGEST FOR GUTTER CANVAS ---
     const gutterCanvas = editor.gutter_canvas;
-    // Set the CSS display size (how much room it occupies on screen)
     gutterCanvas.style.width = gutterLayoutWidth + 'px';
-    gutterCanvas.style.height = viewHeight + 'px';
-    // Set the internal hardware drawing resolution (multiplied by DPR)
-    gutterCanvas.width = gutterLayoutWidth * dpr;
-    gutterCanvas.height = viewHeight * dpr;
+    gutterCanvas.width = Math.round(gutterLayoutWidth * dpr);
+    if (!heightIsUnchanged) {
+        gutterCanvas.style.height = viewHeight + 'px';
+        gutterCanvas.height = Math.round(viewHeight * dpr);
+    }
 
     // --- 3. CONFIG DIGEST FOR TEXT CANVAS ---
     const textCanvas = editor.text_canvas;
-    const textLayoutWidth = viewWidth - gutterLayoutWidth;
     textCanvas.style.width = textLayoutWidth + 'px';
-    textCanvas.style.height = viewHeight + 'px';
-    textCanvas.width = textLayoutWidth * dpr;
-    textCanvas.height = viewHeight * dpr;
+    textCanvas.width = Math.round(textLayoutWidth * dpr);
+    if (!heightIsUnchanged) {
+        textCanvas.style.height = viewHeight + 'px';
+        textCanvas.height = Math.round(viewHeight * dpr);
+    }
 
-    // --- 4. SCALE THE DRAWING CONTEXTS ---
-    // This step ensures your drawing coordinates (like fillText X/Y) 
-    // remain working in standard layout pixels, while the engine handles the high-DPI pixel math
+    // --- 4. CONFIG DIGEST FOR CURSOR CANVAS ---
+    const cursorCanvas = document.getElementById('EDI_cursor_canvas');
+    cursorCanvas.style.width = textLayoutWidth + 'px';
+    cursorCanvas.width = Math.round(textLayoutWidth * dpr);
+    if (!heightIsUnchanged) {
+        cursorCanvas.style.height = viewHeight + 'px';
+        cursorCanvas.height = Math.round(viewHeight * dpr);
+    }
+
+    // --- 5. SCALE & RESTORE DRAWING CONTEXTS ---
+    // Changing canvas.width resets all context states (scale, font, baseline, fillStyle)
     const ctxGutter = gutterCanvas.getContext('2d');
     ctxGutter.scale(dpr, dpr);
-    // Re-apply your styles here since changing width/height resets canvas states!
     ctxGutter.font = '14px monospace';
     ctxGutter.textBaseline = 'top';
-    ctxGutter.textAlign = 'right'; // 1. Set alignment once before your line-drawing loop
+    ctxGutter.textAlign = 'right';
     ctxGutter.fillStyle = '#007036';
-    ctxGutter.fillRect(0, 0, gutterCanvas.width, gutterCanvas.height); 
+    ctxGutter.fillRect(0, 0, gutterLayoutWidth, viewHeight);
     ctxGutter.fillStyle = '#858585';
-    //ctxGutter.;
 
     const ctxText = textCanvas.getContext('2d');
     ctxText.scale(dpr, dpr);
     ctxText.font = '14px monospace';
     ctxText.textBaseline = 'top';
     ctxText.fillStyle = '#ffffff';
-    
-
-
-    const metrics = ctxGutter.measureText('M'); // 'M' or '1' are great standard height references
-    const textHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-
-    //console.log('The exact height of the text is:', textHeight);
-
-    const fontHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-    const linePadding = 6; // Total padding between lines
-    editor.lineHeight = fontHeight + linePadding;
-
-
-
-    // The exact pixel width of every single character in a monospace font
-    const charWidth = ctxText.measureText('M').width;
-    EDI_characterWidth = charWidth;
-
-    // Run once during setup / font configuration
-    //ctx.font = '14px monospace';
-
-    //const metrics = ctx.measureText('M');
-    const fontActualHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-
-    // If local_lineHeight is 24px and fontActualHeight is 14px, your vertical midpoint padding is 12px
-
-    editor.lastReadNumber_offsetWidth = Math.floor(editor.text.offsetWidth);
-    editor.lastReadNumber_offsetHeight = Math.floor(editor.text.offsetHeight);
-
-    editor.virtualCount = Math.ceil(editor.lastReadNumber_offsetHeight / editor.lineHeight);
-
-    //EDI_character_count_that_fits_view = Math.ceil(editor.lastReadNumber_offsetWidth / EDI_characterWidth);
-
-
-
-    // --- CONFIG DIGEST FOR CURSOR CANVAS ---
-    const cursorCanvas = document.getElementById('EDI_cursor_canvas');
-    cursorCanvas.style.width = textLayoutWidth + 'px';
-    cursorCanvas.style.height = viewHeight + 'px';
-    cursorCanvas.width = textLayoutWidth * dpr;
-    cursorCanvas.height = viewHeight * dpr;
 
     const ctxCursor = cursorCanvas.getContext('2d');
     ctxCursor.scale(dpr, dpr);
-    
-    // Set your editor's cursor color profile
-    ctxCursor.fillStyle = '#528bff'; // A nice modern blue cursor, or white (#ffffff)
+    ctxCursor.fillStyle = '#528bff';
+
+    // --- 6. MEASURE FONT & UPDATE VIEWPORT METRICS ---
+    const metrics = ctxGutter.measureText('M');
+    const fontHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+    const linePadding = 6;
+    editor.lineHeight = fontHeight + linePadding;
+    EDI_characterWidth = ctxText.measureText('M').width;
+
+    editor.lastReadNumber_offsetWidth = Math.floor(editor.text.offsetWidth);
+    editor.lastReadNumber_offsetHeight = Math.floor(editor.text.offsetHeight);
+    editor.virtualCount = Math.ceil(editor.lastReadNumber_offsetHeight / editor.lineHeight);
 
     if (!heightIsUnchanged) {
         EDI_lineStringCache = new Array(editor.virtualCount);
         EDI_line_NUMBER_StringCache = new Array(editor.virtualCount);
         editor.ArrayFrom_textElement_children_length = editor.virtualCount;
-    
+
         const local_EDI_tokenColors = f.EDI_tokenColors;
-    
         const local_virtualCount = editor.virtualCount;
         for (let i = 0; i < local_virtualCount; i++) {
             const lineSpans = [];
-            lineSpans.push({ text: '', color:  local_EDI_tokenColors[0] });
+            lineSpans.push({ text: '', color: local_EDI_tokenColors[0] });
             EDI_lineStringCache[i] = lineSpans;
-            //EDI_line_NUMBER_StringCache[i] = 0;
         }
     }
-    
+
     EDI_render_force_fullscreen_redraw();
 }
 
@@ -5089,7 +5067,7 @@ function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
 
     ctxText.clearRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
     
-    const rightEdgeX = 60/*gutterLogicalWidth*/ - 10/*rightPadding*/;
+    const rightEdgeX = editor.gutterWidthTotal - EDI_gutterPaddingRight;
     
     const editorLastReadNumberOffsetWidth = local_editor.lastReadNumber_offsetWidth;
     
@@ -6557,6 +6535,8 @@ function EDI_render_do_EnterKey() {
         }
     }
 
+    EDI_drawGutter_Width(editor.cursor_edit_eventCount_drawn + editor.lineEndPositionList_count);
+
     // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
     EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
     //EDI_render_TextContent();
@@ -7707,30 +7687,13 @@ function EDI_render_force_fullscreen_redraw_BUT_DO_NOT_FINALIZE_EDIT() {
  * The confusion, if there is any, comes from the dependent UI in some scenarios being required independently of whether drawGutter changes. And at other times they're solely dependent on whether drawGutter changes.
  */
 function EDI_drawGutter_Width(lineCount) {
-    let digitCountOfLargestLineNumber = positiveNumbersOnly_countDigitsLoop(lineCount);
+    const digitCountOfLargestLineNumber = positiveNumbersOnly_countDigitsLoop(lineCount);
     if (editor.drawn_count_of_digits_longest_line_number === digitCountOfLargestLineNumber) return false;
 
     editor.drawn_count_of_digits_longest_line_number = digitCountOfLargestLineNumber;
     editor.gutterWidthTotal = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth) + EDI_gutterPaddingLeft + EDI_gutterPaddingRight;
 
-    EDI_resizeCanvases(true /*heightIsUnchanged*/);
-
-    //const gutterCanvas = editor.gutter_canvas;
-    //const gutterLayoutWidth = editor.gutterWidthTotal;
-    //const textCanvas = editor.text_canvas;
-    //const viewportRect = editor.viewport.getBoundingClientRect(); // TODO: Use the existing width measurements? there probably is one?
-    //const viewWidth = viewportRect.width;
-    //const dpr = window.devicePixelRatio || 1;
-    //gutterCanvas.style.width = gutterLayoutWidth + 'px';
-    //gutterCanvas.width = gutterLayoutWidth * dpr;
-    //const textLayoutWidth = viewWidth - gutterLayoutWidth;
-    //textCanvas.style.width = textLayoutWidth + 'px';
-    //textCanvas.width = textLayoutWidth * dpr;
-    //const ctxGutter = gutterCanvas.getContext('2d');
-    //const ctxText = textCanvas.getContext('2d');
-    //ctxGutter.scale(dpr, dpr);
-    //ctxText.scale(dpr, dpr);
-
+    EDI_resizeCanvases(true);
     return true;
 }
 
