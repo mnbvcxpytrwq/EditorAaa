@@ -34,6 +34,8 @@ const APP_colors_dark = {
     cursor_hasFocus_backgroundColor: '#528bff',
     gutterBackgroundColor: 'rgb(30, 45, 45)',
     gutterForegroundColor: '#858585',
+    editorBackgroundColor: 'rgb(30, 30, 30)',
+    //editorForegroundColor: 'rgb(212, 212, 212)',
 };
 
 const APP_colors_light = Object.freeze({
@@ -42,8 +44,11 @@ const APP_colors_light = Object.freeze({
     cursor_hasFocus_backgroundColor: '#98d6f1',
     gutterBackgroundColor: 'rgb(255, 246, 220)',
     gutterForegroundColor: 'black',
+    editorBackgroundColor: 'white',
+    //editorForegroundColor: 'black',
 });
 
+/** 'APP_colors.gutterBackgroundColor' and 'APP_colors.editorBackgroundColor' must not be transparent. */
 export let APP_colors = APP_colors_dark;
 
 export function set_colors_to_dark() {

@@ -4548,7 +4548,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
 
     // --- 5. SCALE & RESTORE DRAWING CONTEXTS ---
     // Changing canvas.width resets all context states (scale, font, baseline, fillStyle)
-    const ctxGutter = gutterCanvas.getContext('2d');
+    const ctxGutter = gutterCanvas.getContext('2d', { alpha: false });
     editor.gutter_canvasCtx = ctxGutter;
     ctxGutter.scale(dpr, dpr);
     ctxGutter.font = '14px monospace';
@@ -4558,11 +4558,13 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     ctxGutter.fillRect(0, 0, gutterLayoutWidth, viewHeight);
     ctxGutter.fillStyle = '#858585';
 
-    const ctxText = textCanvas.getContext('2d');
+    const ctxText = textCanvas.getContext('2d', { alpha: false });
     editor.text_canvasCtx = ctxText;
     ctxText.scale(dpr, dpr);
     ctxText.font = '14px monospace';
     ctxText.textBaseline = 'top';
+    ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
+    ctxText.fillRect(0, 0, textCanvas.width, textCanvas.height);
     ctxText.fillStyle = '#ffffff';
 
     const ctxCursor = cursorCanvas.getContext('2d');
@@ -4874,12 +4876,13 @@ function EDI_render_do_Scroll() {
     let vertical = original_vertical;
 
     const ctxGutter = local_editor.gutter_canvasCtx;
-    ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
+    //ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
     ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
 
-    ctxText.clearRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
+    ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
+    ctxText.fillRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
     
     const rightEdgeX = editor.gutterWidthTotal - EDI_gutterPaddingRight;
     
@@ -4973,12 +4976,13 @@ function EDI_render_do_RedrawCacheAsIs() {
     let vertical = original_vertical;
 
     const ctxGutter = local_editor.gutter_canvasCtx;
-    ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
+    //ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
     ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
 
-    ctxText.clearRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
+    ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
+    ctxText.fillRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
     
     const rightEdgeX = editor.gutterWidthTotal - EDI_gutterPaddingRight;
     
