@@ -4944,38 +4944,8 @@ function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
     const local_editor = editor;
 
     const local_lineHeight = local_editor.lineHeight;
-    local_editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
-
-    const local_prevVli = local_editor.ONSCROLLvirtualIndexLine;
-    const local_currVli = local_editor.virtualIndexLine;
-    local_editor.ONSCROLLvirtualIndexLine = local_currVli;
-
-    let diff = local_currVli - local_prevVli;
 
     const local_virtualCount = local_editor.virtualCount;
-    let new_lowerBound = 0;
-
-    //if (diff !== 0) {
-    //    if (diff >= local_ArrayFrom_textElement_children_length || diff <= -local_ArrayFrom_textElement_children_length) {
-    //        new_lowerBound = local_currVli;
-    //        diff = local_ArrayFrom_textElement_children_length; // Bound the loop run to the size of your screen viewport
-    //    }
-    //    else if (diff > 0) {
-    //        new_lowerBound = local_prevVli + local_ArrayFrom_textElement_children_length;
-    //        local_editor.ringBuffer_indexZero = (local_editor.ringBuffer_indexZero + diff) % local_ArrayFrom_textElement_children_length;
-    //    }
-    //    else {
-    //        new_lowerBound = local_currVli;
-    //        diff *= -1;
-    //        local_editor.ringBuffer_indexZero = (local_editor.ringBuffer_indexZero - diff + local_ArrayFrom_textElement_children_length) % local_ArrayFrom_textElement_children_length;
-    //    }
-    //}
-    //else {
-    //    // If diff is 0 (like a pure horizontal scroll), no newly visible lines need decoding
-    //    new_lowerBound = 0;
-    //    diff = 0;
-    //}
-    diff = 0;
 
     const ctxText = local_editor.text_canvas.getContext('2d');
     
@@ -5060,8 +5030,6 @@ function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
 
     const cursorLine = local_editor.cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
-        ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
-
         const cursorX = (local_editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
