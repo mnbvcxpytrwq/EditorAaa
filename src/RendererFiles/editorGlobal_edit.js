@@ -6310,7 +6310,7 @@ function EDI_render_do_EnterKey() {
         if (tilde_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || tilde_ringBufferIndex < 0) tilde_ringBufferIndex = -1;
         else tilde_ringBufferIndex = (tilde_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (tilde_ringBufferIndex > 0) {
-            EDI_line_NUMBER_StringCache[tilde_ringBufferIndex] = local_EDI_lineEndPositionList_count + 1;
+            EDI_line_NUMBER_StringCache[tilde_ringBufferIndex] = '' + (local_EDI_lineEndPositionList_count + 1);
         }
 
         
