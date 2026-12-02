@@ -520,4 +520,5 @@ Anyone who lifts is prob thinking I mad weak but I'm just humble ya feel me
 
 =====
 
-- [ ] Guarantee that every cached line has at least one span of an empty string
+- [x] Guarantee that every cached line has at least one span of an empty string
+- [ ] dynamic width gutter

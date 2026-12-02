@@ -77,7 +77,7 @@ class TextEditor {
         this.cursor_editKind = 0;
 
         /** TODO: Rename to 'fEDI_ringBuffer_length' */
-        this.ArrayFrom_textElement_children_length = 0;
+        this.ArrayFrom_textElement_children_length = 0; // Obsolete: use virtualCount
 
         // And this -1
         this.ringBuffer_indexZero = 0;
@@ -377,6 +377,9 @@ let EDI_findOverlay_searchResultPositionList = null;
 
 let EDI_textByteList_bytes = new Uint8Array(editor.textByteList_capacity);
 
+/**
+ * Each entry needs to have at least 1 "span" with a text value of at least an empty string (i.e.: length must be at least 1).
+ */
 let EDI_lineStringCache = [];
 
 let EDI_line_NUMBER_StringCache = [];
@@ -4671,9 +4674,13 @@ function EDI_resizeCanvases() {
     EDI_line_NUMBER_StringCache = new Array(editor.virtualCount);
     editor.ArrayFrom_textElement_children_length = editor.virtualCount;
 
-    const aaa = editor.virtualCount;
-    for (let i = 0; i < aaa; i++) {
-        EDI_lineStringCache[i] = [];
+    const local_EDI_tokenColors = f.EDI_tokenColors;
+
+    const local_virtualCount = editor.virtualCount;
+    for (let i = 0; i < local_virtualCount; i++) {
+        const lineSpans = [];
+        lineSpans.push({ text: '', color:  local_EDI_tokenColors[0] });
+        EDI_lineStringCache[i] = lineSpans;
         //EDI_line_NUMBER_StringCache[i] = 0;
     }
     
@@ -4797,18 +4804,10 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
         }
         // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
         else {
-            if (lineSpans.length > 0) {
-                const existingSpan = lineSpans[0];
-                existingSpan.text = '';
-                existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
-                lineSpans.length = 1;
-            }
-            else {
-                lineSpans.push({
-                    text: '',
-                    color: local_EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
-                });
-            }
+            const existingSpan = lineSpans[0];
+            existingSpan.text = '';
+            existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+            lineSpans.length = 1;
         }
     }
     EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
@@ -4882,18 +4881,10 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
         }
         // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
         else {
-            if (lineSpans.length > 0) {
-                const existingSpan = lineSpans[0];
-                existingSpan.text = '';
-                existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
-                lineSpans.length = 1;
-            }
-            else {
-                lineSpans.push({
-                    text: '',
-                    color: local_EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
-                });
-            }
+            const existingSpan = lineSpans[0];
+            existingSpan.text = '';
+            existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+            lineSpans.length = 1;
         }
     }
     EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
@@ -5329,21 +5320,16 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                 }
             }
 
+            //if (spanIndex === 0) { // TODO: This probably isn't needed? (if `if (new_lineStart !== new_lineEnd)` then at least one "span" would have to have been made)
+            //    spanIndex = 1;
+            //}
             lineSpans.length = spanIndex;
         }
         else { // IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
-            if (lineSpans.length > 0) {
-                const existingSpan = lineSpans[0];
-                existingSpan.text = '';
-                existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
-                lineSpans.length = 1;
-            }
-            else {
-                lineSpans.push({
-                    text: '',
-                    color: local_EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
-                });
-            }
+            const existingSpan = lineSpans[0];
+            existingSpan.text = '';
+            existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+            lineSpans.length = 1;
         }
     }
 }
@@ -6831,18 +6817,10 @@ function EDI_render_do_RemoveSelection() {
             }
             // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
             else {
-                if (lineSpans.length > 0) {
-                    const existingSpan = lineSpans[0];
-                    existingSpan.text = '';
-                    existingSpan.color = f.EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
-                    lineSpans.length = 1;
-                }
-                else {
-                    lineSpans.push({
-                        text: '',
-                        color: f.EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
-                    });
-                }
+                const existingSpan = lineSpans[0];
+                existingSpan.text = '';
+                existingSpan.color = f.EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+                lineSpans.length = 1;
             }
 
             largeLineSpans = lineSpans;
@@ -9607,10 +9585,6 @@ function EDI_onKeyDown_keyLengthEqualsOne_altKey(event) {
 //#endregion
 
 function EDI_render_do_ResetSyntaxHighlighting() {
-    const EDI_lineStringCache_length = EDI_lineStringCache.length;
-    for (let i = 0; i < EDI_lineStringCache_length; i++) {
-        EDI_lineStringCache[i].length = 0;
-    }
     EDI_render_force_fullscreen_redraw();
 }
 
