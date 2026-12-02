@@ -7354,7 +7354,7 @@ function EDI_render_do_Delete() {
                         srcLineSpansRingBufferIndex -= editor.ArrayFrom_textElement_children_length;
                     }
 
-                    lineSpans[current_ringBufferIndex] = lineSpans[srcLineSpansRingBufferIndex];
+                    EDI_lineStringCache[current_ringBufferIndex] = EDI_lineStringCache[srcLineSpansRingBufferIndex];
 
                     current_ringBufferIndex = srcLineSpansRingBufferIndex;
                 }
