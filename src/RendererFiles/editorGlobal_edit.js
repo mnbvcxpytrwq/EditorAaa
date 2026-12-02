@@ -94,9 +94,6 @@ class TextEditor {
          */
         this.cursor_editKind = 0;
 
-        /** TODO: Rename to 'fEDI_ringBuffer_length' */
-        this.ArrayFrom_textElement_children_length = 0; // Obsolete: use virtualCount
-
         // And this -1
         this.ringBuffer_indexZero = 0;
 
@@ -4575,7 +4572,6 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     if (!heightIsUnchanged) {
         EDI_lineStringCache = new Array(editor.virtualCount);
         EDI_line_NUMBER_StringCache = new Array(editor.virtualCount);
-        editor.ArrayFrom_textElement_children_length = editor.virtualCount;
 
         const local_EDI_tokenColors = f.EDI_tokenColors;
         const local_virtualCount = editor.virtualCount;
@@ -4642,7 +4638,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
     let ringBufferIndex = recycled_ringBufferIndex - 1;
     let lineIndex = recycled_itemIndex + linesRemovedCount;
 
-    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
 
@@ -4719,7 +4715,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
     let ringBufferIndex = recycled_ringBufferIndex - 1;
     let lineIndex = recycled_itemIndex + linesRemovedCount;
 
-    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
 
@@ -5089,7 +5085,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
             
     const new_loopLimit = loopLimit_argument;
             
-    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     const local_EDI_tokenColors = f.EDI_tokenColors;
@@ -5289,7 +5285,7 @@ editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
     const local_EDI_textTopPadding = editor.textTopPadding;
 
     //const original_ringBufferIndex = ringBufferIndex;
-    //const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    //const local_ArrayFrom_textElement_children_length = editor.virtualCount;
 
     // Render pure line numbers
     for (let i = lineIndex; i < splitIndex; i++) {
@@ -5337,7 +5333,7 @@ editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
     let virtualIndex = -1;
 
     const original_ringBufferIndex = ringBufferIndex;
-    const local_ArrayFrom_textElement_children_length = editor.ArrayFrom_textElement_children_length;
+    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
 
     // calculate the text of the newly scrolled into view lines
     const local_loopLimit = loopLimit;
@@ -5759,7 +5755,7 @@ function EDI_render_do_DuplicateOrPaste() {
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
         let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-        if (activeLine_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+        if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
         else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
 
@@ -5809,7 +5805,7 @@ function EDI_render_do_DuplicateOrPaste() {
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
         let ringBufferIndex = activeLine - editor.virtualIndexLine;
-        if (ringBufferIndex >= editor.ArrayFrom_textElement_children_length || ringBufferIndex < 0) ringBufferIndex = -1;
+        if (ringBufferIndex >= editor.virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
         else ringBufferIndex = (ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (ringBufferIndex < 0) { return; } // line is not in viewport
 
@@ -5832,8 +5828,8 @@ function EDI_render_do_DuplicateOrPaste() {
         for (let n_index = ringBufferIndex;;) {
             availableRingBufferNodesVisuallyAfterExpandedOne++;
             n_index = n_index + 1;
-            if (n_index >= editor.ArrayFrom_textElement_children_length) {
-                n_index -= editor.ArrayFrom_textElement_children_length;
+            if (n_index >= editor.virtualCount) {
+                n_index -= editor.virtualCount;
             }
             if (n_index === final_ringBufferIndexItem) {
                 break;
@@ -5841,8 +5837,8 @@ function EDI_render_do_DuplicateOrPaste() {
         }
 
         const next_ringBufferIndex = ringBufferIndex + 1;
-        if (next_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-            next_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+        if (next_ringBufferIndex >= editor.virtualCount) {
+            next_ringBufferIndex -= editor.virtualCount;
         }
 
         if (insertionCount > 0) {
@@ -5859,8 +5855,8 @@ function EDI_render_do_DuplicateOrPaste() {
                     EDI_lineStringCache[n_ringBufferIndex].length = 1;
                     EDI_lineStringCache[n_ringBufferIndex][0].text = '';
                     n_ringBufferIndex = n_ringBufferIndex + 1;
-                    if (n_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                        n_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                    if (n_ringBufferIndex >= editor.virtualCount) {
+                        n_ringBufferIndex -= editor.virtualCount;
                     }
                 }
                 EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
@@ -5948,7 +5944,7 @@ function EDI_render_do_DuplicateOrPaste() {
 
                     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
                     let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-                    if (activeLine_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+                    if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
                     else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
                     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
 
@@ -6165,7 +6161,7 @@ function EDI_render_do_TabKey() {
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
         let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-        if (activeLine_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+        if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
         else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
@@ -6243,7 +6239,7 @@ function EDI_render_do_EnterKey() {
         const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count + editor.cursor_edit_eventCount_drawn - 1;
         // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
         let tilde_ringBufferIndex = local_EDI_lineEndPositionList_count - editor.virtualIndexLine;
-        if (tilde_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || tilde_ringBufferIndex < 0) tilde_ringBufferIndex = -1;
+        if (tilde_ringBufferIndex >= editor.virtualCount || tilde_ringBufferIndex < 0) tilde_ringBufferIndex = -1;
         else tilde_ringBufferIndex = (tilde_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (tilde_ringBufferIndex > 0) {
             EDI_line_NUMBER_StringCache[tilde_ringBufferIndex] = '' + (local_EDI_lineEndPositionList_count + 1);
@@ -6275,13 +6271,13 @@ function EDI_render_do_EnterKey() {
 
         // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
         let current_ringBufferIndex = editor.cursor_editIndexLine - editor.virtualIndexLine;
-        if (current_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || current_ringBufferIndex < 0) current_ringBufferIndex = -1;
+        if (current_ringBufferIndex >= editor.virtualCount || current_ringBufferIndex < 0) current_ringBufferIndex = -1;
         else current_ringBufferIndex = (current_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (current_ringBufferIndex < 0) { return; } // TODO: line is not in viewport (for enter key it still needs to be handled maybe probably)
 
         // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-        let final_ringBufferIndex = editor.ArrayFrom_textElement_children_length - 1;
-        if (final_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
+        let final_ringBufferIndex = editor.virtualCount - 1;
+        if (final_ringBufferIndex >= editor.virtualCount || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
         else final_ringBufferIndex = (final_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (final_ringBufferIndex < 0) { return; } // ???
 
@@ -6303,7 +6299,7 @@ function EDI_render_do_EnterKey() {
             while (true) {
                 let previous_ringBufferIndex = loop_ringBufferIndex - 1;
                 if (previous_ringBufferIndex < 0) {
-                    previous_ringBufferIndex = editor.ArrayFrom_textElement_children_length - 1;
+                    previous_ringBufferIndex = editor.virtualCount - 1;
                 }
 
                 EDI_lineStringCache[loop_ringBufferIndex] = EDI_lineStringCache[previous_ringBufferIndex];
@@ -6337,14 +6333,14 @@ function EDI_render_do_EnterKey() {
                 let final_lineSpans = EDI_lineStringCache[final_ringBufferIndex];
 
                 let next_ringBufferIndex = current_ringBufferIndex + 1;
-                if (next_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                    next_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                if (next_ringBufferIndex >= editor.virtualCount) {
+                    next_ringBufferIndex -= editor.virtualCount;
                 }
 
                 while (loop_ringBufferIndex !== next_ringBufferIndex) {
                     let previous_ringBufferIndex = loop_ringBufferIndex - 1;
                     if (previous_ringBufferIndex < 0) {
-                        previous_ringBufferIndex = editor.ArrayFrom_textElement_children_length - 1;
+                        previous_ringBufferIndex = editor.virtualCount - 1;
                     }
 
                     EDI_lineStringCache[loop_ringBufferIndex] = EDI_lineStringCache[previous_ringBufferIndex];
@@ -6425,8 +6421,8 @@ function EDI_render_do_EnterKey() {
                 }
 
                 let next_ringBufferIndex = current_ringBufferIndex + 1;
-                if (next_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                    next_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                if (next_ringBufferIndex >= editor.virtualCount) {
+                    next_ringBufferIndex -= editor.virtualCount;
                 }
 
                 let final_lineSpans = EDI_lineStringCache[final_ringBufferIndex];
@@ -6436,7 +6432,7 @@ function EDI_render_do_EnterKey() {
                 while (loop_ringBufferIndex !== next_ringBufferIndex) {
                     let previous_ringBufferIndex = loop_ringBufferIndex - 1;
                     if (previous_ringBufferIndex < 0) {
-                        previous_ringBufferIndex = editor.ArrayFrom_textElement_children_length - 1;
+                        previous_ringBufferIndex = editor.virtualCount - 1;
                     }
 
                     EDI_lineStringCache[loop_ringBufferIndex] = EDI_lineStringCache[previous_ringBufferIndex];
@@ -6600,7 +6596,7 @@ function EDI_render_do_RemoveSelection() {
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
         smallLineSpans_RINGBUFFERINDEX = activeLine - editor.virtualIndexLine;
-        if (smallLineSpans_RINGBUFFERINDEX >= editor.ArrayFrom_textElement_children_length || smallLineSpans_RINGBUFFERINDEX < 0) smallLineSpans_RINGBUFFERINDEX = -1;
+        if (smallLineSpans_RINGBUFFERINDEX >= editor.virtualCount || smallLineSpans_RINGBUFFERINDEX < 0) smallLineSpans_RINGBUFFERINDEX = -1;
         else smallLineSpans_RINGBUFFERINDEX = (smallLineSpans_RINGBUFFERINDEX + editor.ringBuffer_indexZero) % editor.virtualCount;
         //if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
@@ -6713,7 +6709,7 @@ function EDI_render_do_RemoveSelection() {
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
         largeLineSpans_RINGBUFFERINDEX = activeLine - editor.virtualIndexLine;
-        if (largeLineSpans_RINGBUFFERINDEX >= editor.ArrayFrom_textElement_children_length || largeLineSpans_RINGBUFFERINDEX < 0) largeLineSpans_RINGBUFFERINDEX = -1;
+        if (largeLineSpans_RINGBUFFERINDEX >= editor.virtualCount || largeLineSpans_RINGBUFFERINDEX < 0) largeLineSpans_RINGBUFFERINDEX = -1;
         else largeLineSpans_RINGBUFFERINDEX = (largeLineSpans_RINGBUFFERINDEX + editor.ringBuffer_indexZero) % editor.virtualCount;
         //if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
@@ -7003,8 +6999,8 @@ function EDI_render_do_RemoveSelection() {
         for (let n_index = smallLineSpans_RINGBUFFERINDEX;;) {
             availableRingBufferNodesVisuallyAfterCollapsedOne++;
             n_index = n_index + 1;
-            if (n_index >= editor.ArrayFrom_textElement_children_length) {
-                n_index -= editor.ArrayFrom_textElement_children_length;
+            if (n_index >= editor.virtualCount) {
+                n_index -= editor.virtualCount;
             }
             if (n_index === final_ringBufferIndex) {
                 break;
@@ -7013,8 +7009,8 @@ function EDI_render_do_RemoveSelection() {
 
         if (linesRemovedCount >= availableRingBufferNodesVisuallyAfterCollapsedOne) {
             const next_ringBufferIndex = smallLineSpans_RINGBUFFERINDEX + 1;
-            if (next_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                next_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+            if (next_ringBufferIndex >= editor.virtualCount) {
+                next_ringBufferIndex -= editor.virtualCount;
             }
 
             // This is going to be slightly different then because you haven't finalized yet whereas the explorer did
@@ -7039,8 +7035,8 @@ function EDI_render_do_RemoveSelection() {
             for (let i = 0; i < (displaced_count + 1); i++) {
                 recycled_itemIndex++;
                 recycled_ringBufferIndex++;
-                if (recycled_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                    recycled_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                if (recycled_ringBufferIndex >= editor.virtualCount) {
+                    recycled_ringBufferIndex -= editor.virtualCount;
                 }
             }
 
@@ -7101,23 +7097,23 @@ function EDI_reverseBufferSegment(start, end) {
 
         if (left === right) break;
         left++;
-        if (left >= editor.ArrayFrom_textElement_children_length) {
-            left -= editor.ArrayFrom_textElement_children_length
+        if (left >= editor.virtualCount) {
+            left -= editor.virtualCount
         }
 
         if (left === right) break;
         right--;
         if (right < 0) {
-            right = editor.ArrayFrom_textElement_children_length - 1;
+            right = editor.virtualCount - 1;
         }
     }
 }
 
 function get_final_ringBufferIndex() {
     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-    let final_ringBufferIndex = editor.ArrayFrom_textElement_children_length - 1;
-    if (final_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
-    else final_ringBufferIndex = (final_ringBufferIndex + editor.ringBuffer_indexZero) % editor.ArrayFrom_textElement_children_length;
+    let final_ringBufferIndex = editor.virtualCount - 1;
+    if (final_ringBufferIndex >= editor.virtualCount || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
+    else final_ringBufferIndex = (final_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
     if (final_ringBufferIndex < 0) { return -1; }
 
     return final_ringBufferIndex;
@@ -7130,15 +7126,15 @@ function EDI_handleRingBufferNodesThatAreOffscreen_RemoveSelection(final_ringBuf
     for (let i = 0; i < (recycleCount + 1); i++) {
         displaced_itemIndex++;
         displaced_ringBufferIndex++;
-        if (displaced_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-            displaced_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+        if (displaced_ringBufferIndex >= editor.virtualCount) {
+            displaced_ringBufferIndex -= editor.virtualCount;
         }
     }
 
     let recycle_itemIndex = indexItem_of_collapsed_node + 1;
     let recycle_ringBufferIndex = ringBufferIndex_of_collapsed_node + 1;
-    if (recycle_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-        recycle_ringBufferIndex -= editor.ArrayFrom_textElement_children_length
+    if (recycle_ringBufferIndex >= editor.virtualCount) {
+        recycle_ringBufferIndex -= editor.virtualCount
     }
 
     // 3. Perform a block rotation via triple-reversal 
@@ -7148,7 +7144,7 @@ function EDI_handleRingBufferNodesThatAreOffscreen_RemoveSelection(final_ringBuf
 
     let end_of_recycle_block = displaced_ringBufferIndex - 1;
     if (end_of_recycle_block < 0) {
-        end_of_recycle_block = editor.ArrayFrom_textElement_children_length - 1;
+        end_of_recycle_block = editor.virtualCount - 1;
     }
 
     const endOfDisplacedBlock = final_ringBufferIndex;
@@ -7168,8 +7164,8 @@ function EDI_handleRingBufferNodesThatAreOffscreen_RemoveSelection(final_ringBuf
         displaced_itemIndex++;
 
         displaced_ringBufferIndex++;
-        if (displaced_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-            displaced_ringBufferIndex -= editor.ArrayFrom_textElement_children_length
+        if (displaced_ringBufferIndex >= editor.virtualCount) {
+            displaced_ringBufferIndex -= editor.virtualCount
         }
     }
 }
@@ -7195,7 +7191,7 @@ function EDI_render_do_Delete() {
 
     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
     let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-    if (activeLine_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+    if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
     else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
     let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
@@ -7250,8 +7246,8 @@ function EDI_render_do_Delete() {
             if (activeLine < editor.lineEndPositionList_count) {
                 // append 'next line' to 'current line'
                 const NEXT_ringBufferIndex = activeLine_ringBufferIndex + 1;
-                if (NEXT_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                    NEXT_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                if (NEXT_ringBufferIndex >= editor.virtualCount) {
+                    NEXT_ringBufferIndex -= editor.virtualCount;
                 }
 
                 const NEXT_lineSpans = EDI_lineStringCache[NEXT_ringBufferIndex];
@@ -7277,17 +7273,17 @@ function EDI_render_do_Delete() {
                 }
 
                 // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-                let final_ringBufferIndexItem = editor.ArrayFrom_textElement_children_length - 1;
-                if (final_ringBufferIndexItem >= editor.ArrayFrom_textElement_children_length || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
-                else final_ringBufferIndexItem = (final_ringBufferIndexItem + editor.ringBuffer_indexZero) % editor.ArrayFrom_textElement_children_length;
+                let final_ringBufferIndexItem = editor.virtualCount - 1;
+                if (final_ringBufferIndexItem >= editor.virtualCount || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
+                else final_ringBufferIndexItem = (final_ringBufferIndexItem + editor.ringBuffer_indexZero) % editor.virtualCount;
                 if (final_ringBufferIndexItem < 0) { return; }
 
                 let current_ringBufferIndex = NEXT_ringBufferIndex;
                 
                 while (current_ringBufferIndex !== final_ringBufferIndexItem) {
                     let srcLineSpansRingBufferIndex = current_ringBufferIndex + 1;
-                    if (srcLineSpansRingBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                        srcLineSpansRingBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                    if (srcLineSpansRingBufferIndex >= editor.virtualCount) {
+                        srcLineSpansRingBufferIndex -= editor.virtualCount;
                     }
 
                     EDI_lineStringCache[current_ringBufferIndex] = EDI_lineStringCache[srcLineSpansRingBufferIndex];
@@ -7366,7 +7362,7 @@ function EDI_render_do_Backspace() {
 
     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
     let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-    if (activeLine_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+    if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
     else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
     let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
@@ -7421,8 +7417,8 @@ function EDI_render_do_Backspace() {
             if (activeLine < editor.lineEndPositionList_count) {
                 // append 'next line' to 'current line'
                 const NEXT_ringBufferIndex = activeLine_ringBufferIndex + 1;
-                if (NEXT_ringBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                    NEXT_ringBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                if (NEXT_ringBufferIndex >= editor.virtualCount) {
+                    NEXT_ringBufferIndex -= editor.virtualCount;
                 }
 
                 const NEXT_lineSpans = EDI_lineStringCache[NEXT_ringBufferIndex];
@@ -7448,17 +7444,17 @@ function EDI_render_do_Backspace() {
                 }
 
                 // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-                let final_ringBufferIndexItem = editor.ArrayFrom_textElement_children_length - 1;
-                if (final_ringBufferIndexItem >= editor.ArrayFrom_textElement_children_length || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
-                else final_ringBufferIndexItem = (final_ringBufferIndexItem + editor.ringBuffer_indexZero) % editor.ArrayFrom_textElement_children_length;
+                let final_ringBufferIndexItem = editor.virtualCount - 1;
+                if (final_ringBufferIndexItem >= editor.virtualCount || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
+                else final_ringBufferIndexItem = (final_ringBufferIndexItem + editor.ringBuffer_indexZero) % editor.virtualCount;
                 if (final_ringBufferIndexItem < 0) { return; }
 
                 let current_ringBufferIndex = NEXT_ringBufferIndex;
                 
                 while (current_ringBufferIndex !== final_ringBufferIndexItem) {
                     let srcLineSpansRingBufferIndex = current_ringBufferIndex + 1;
-                    if (srcLineSpansRingBufferIndex >= editor.ArrayFrom_textElement_children_length) {
-                        srcLineSpansRingBufferIndex -= editor.ArrayFrom_textElement_children_length;
+                    if (srcLineSpansRingBufferIndex >= editor.virtualCount) {
+                        srcLineSpansRingBufferIndex -= editor.virtualCount;
                     }
 
                     EDI_lineStringCache[current_ringBufferIndex] = EDI_lineStringCache[srcLineSpansRingBufferIndex];
@@ -7526,7 +7522,7 @@ function EDI_render_do_InsertLtr() {
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
         let ringBufferIndex = editor.cursor_indexLine - editor.virtualIndexLine;
-        if (ringBufferIndex >= editor.ArrayFrom_textElement_children_length || ringBufferIndex < 0) ringBufferIndex = -1;
+        if (ringBufferIndex >= editor.virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
         else ringBufferIndex = (ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
         if (ringBufferIndex < 0) { return; } // line is not in viewport
         let lineSpans = EDI_lineStringCache[ringBufferIndex];
