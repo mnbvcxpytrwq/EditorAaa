@@ -4900,6 +4900,13 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
  * But, there are inflection points involved.
  * Is it possible that the overhead of maintaining a separate cursor canvas results in enough overhead in scenarios where both the cursor and the text needs to be redrawn
  * that you'd be better off just combining the canvases?
+ * 
+ * Google AI:
+ * ==========
+ * ...
+ * Your current 3-canvas architecture (gutter, text, cursor) is actually the optimal setup for high-performance rendering, and combining them would likely hurt frame times.
+ * While the overhead of managing three canvases feels redundant, browsers composite separate canvas layers on the GPU far cheaper than they re-rasterize text on the CPU.
+ * ...
  */
 function EDI_render_do_Scroll() {
 
