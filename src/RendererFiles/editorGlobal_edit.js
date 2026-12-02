@@ -19,6 +19,30 @@ const CONST_EDI_cursor_htmlId = "EDI_cursor-1";
  */
 const CONST_EDI_cursor_GAP_BUFFER_CAPACITY = 32;
 
+// 1 = Whitespace, 2 = Punctuation, 3 = LetterOrDigit
+const CHAR_KIND_TABLE = new Uint8Array(256);
+
+// Default everything to 2 (Punctuation)
+CHAR_KIND_TABLE.fill(2);
+
+// Whitespace: ' ' (32), '\t' (9), '\n' (10), '\r' (13)
+CHAR_KIND_TABLE[9] = 1;
+CHAR_KIND_TABLE[10] = 1;
+CHAR_KIND_TABLE[13] = 1;
+CHAR_KIND_TABLE[32] = 1;
+
+// Digits: '0'-'9' (48-57)
+for (let i = 48; i <= 57; i++) CHAR_KIND_TABLE[i] = 3;
+
+// Uppercase: 'A'-'Z' (65-90)
+for (let i = 65; i <= 90; i++) CHAR_KIND_TABLE[i] = 3;
+
+// Underscore: '_' (95)
+CHAR_KIND_TABLE[95] = 3;
+
+// Lowercase: 'a'-'z' (97-122)
+for (let i = 97; i <= 122; i++) CHAR_KIND_TABLE[i] = 3;
+
 class TextEditor {
     constructor() {
         this.detailRank = 0;
@@ -1536,7 +1560,7 @@ function EDI_state_do_Delete(eventCommonData) {
 
             let originalCharacterKind;
             if (tempIndexColumn < lineEnd) {
-                originalCharacterKind = EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[tempPosition]));
+                originalCharacterKind = CHAR_KIND_TABLE[EDI_textByteList_bytes[tempPosition]];
             }
             else {
                 originalCharacterKind = 0 /*CharacterKind.None: 0*/;
@@ -1550,7 +1574,7 @@ function EDI_state_do_Delete(eventCommonData) {
 
             while (editor.cursor_indexColumn < lastValidIndexColumn) {
                 if (tempIndexColumn < lineEnd) {
-                    thisCharacterKind = EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[tempPosition]));
+                    thisCharacterKind = CHAR_KIND_TABLE[EDI_textByteList_bytes[tempPosition]];
                 }
                 else {
                     thisCharacterKind = 0 /*CharacterKind.None: 0*/;
@@ -1640,14 +1664,14 @@ function EDI_state_do_Backspace(eventCommonData) {
     else {
         if (eventCommonData.ctrlKey) {
             // editor.cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
-            let originalCharacterKind = EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[editor.cursor_editPosition - 1]));
+            let originalCharacterKind = CHAR_KIND_TABLE[EDI_textByteList_bytes[editor.cursor_editPosition - 1]];
             editor.cursor_editPosition--;
             editor.cursor_editIndexColumn--;
             editor.cursor_editLength_characters++;
             editor.cursor_indexColumn--;
 
             while (editor.cursor_indexColumn > 0) {
-                if (EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[editor.cursor_editPosition - 1])) !== originalCharacterKind) {
+                if (CHAR_KIND_TABLE[EDI_textByteList_bytes[editor.cursor_editPosition - 1]] !== originalCharacterKind) {
                     break;
                 }
                 editor.cursor_editPosition--;
@@ -3038,7 +3062,7 @@ function positiveNumbersOnly_countDigitsLoop(number) {
 
 function EDI_getCharacterPrevious_KIND(indexColumn, positionIndex) {
     if (indexColumn !== 0) {
-        return EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[positionIndex - 1]));
+        return CHAR_KIND_TABLE[EDI_textByteList_bytes[positionIndex - 1]];
     }
     else {
         return 0 /*CharacterKind.None: 0*/;
@@ -3047,7 +3071,7 @@ function EDI_getCharacterPrevious_KIND(indexColumn, positionIndex) {
 
 function EDI_getCharacterCurrent_KIND(indexColumn, positionIndex, lineEnd) {
     if (indexColumn < lineEnd) {
-        return EDI_getCharacterKind(String.fromCharCode(EDI_textByteList_bytes[positionIndex]));
+        return CHAR_KIND_TABLE[EDI_textByteList_bytes[positionIndex]];
     }
     else {
         return 0 /*CharacterKind.None: 0*/;
@@ -3384,7 +3408,7 @@ export function EDI_ret_getIndexFromX_sameLine_newRxIsLarger(goalRx, lineStart, 
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (String.fromCharCode(EDI_textByteList_bytes[positionIndex]) === '\t') {
+        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3428,7 +3452,7 @@ function EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(goalRx, lineStart, startC
     while (positionIndex >= lineStart && positionIndex > 0) {
         let charLength = 1;
 
-        if (String.fromCharCode(EDI_textByteList_bytes[positionIndex - 1]) === '\t') {
+        if (EDI_textByteList_bytes[positionIndex - 1] === CONST_EDI_ASCII_TAB) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3540,82 +3564,6 @@ function EDI_lineWasInsertedValidateGutter(lineCount) {
         // If true then you need to also draw the dependent UI
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
         EDI_drawHorizontalScrollbar();
-    }
-}
-
-function EDI_getCharacterKind(character) {
-    switch (character) {
-        case 'a':
-        case 'b':
-        case 'c':
-        case 'd':
-        case 'e':
-        case 'f':
-        case 'g':
-        case 'h':
-        case 'i':
-        case 'j':
-        case 'k':
-        case 'l':
-        case 'm':
-        case 'n':
-        case 'o':
-        case 'p':
-        case 'q':
-        case 'r':
-        case 's':
-        case 't':
-        case 'u':
-        case 'v':
-        case 'w':
-        case 'x':
-        case 'y':
-        case 'z':
-        case 'A':
-        case 'B':
-        case 'C':
-        case 'D':
-        case 'E':
-        case 'F':
-        case 'G':
-        case 'H':
-        case 'I':
-        case 'J':
-        case 'K':
-        case 'L':
-        case 'M':
-        case 'N':
-        case 'O':
-        case 'P':
-        case 'Q':
-        case 'R':
-        case 'S':
-        case 'T':
-        case 'U':
-        case 'V':
-        case 'W':
-        case 'X':
-        case 'Y':
-        case 'Z':
-        case '_':
-        case '0':
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-        case '5':
-        case '6':
-        case '7':
-        case '8':
-        case '9':
-            return 3 /*CharacterKind.LetterOrDigit: 3*/;
-        case ' ':
-        case '\t':
-        case '\r':
-        case '\n':
-            return 1 /*CharacterKind.Whitespace: 1*/;
-        default:
-            return 2 /*CharacterKind.Punctuation: 2*/;
     }
 }
 
@@ -9091,14 +9039,14 @@ function EDI_onKeyDown_ArrowLeft(event) {
             editor.cursor_indexColumn--;
             editor.cursorVisualColumnIndex--;
             let visualCorruption = false;
-            visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && String.fromCharCode(EDI_textByteList_bytes[indexPosition]) === '\t');
+            visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === CONST_EDI_ASCII_TAB);
             
             while (editor.cursor_indexColumn > 0) {
                 if (EDI_getCharacterPrevious_KIND(editor.cursor_indexColumn, indexPosition) === originalCharacterKind) {
                     indexPosition--;
                     editor.cursor_indexColumn--;
                     editor.cursorVisualColumnIndex--;
-                    visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && String.fromCharCode(EDI_textByteList_bytes[indexPosition]) === '\t');
+                    visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === CONST_EDI_ASCII_TAB);
                 }
                 else {
                     break;
@@ -9113,7 +9061,7 @@ function EDI_onKeyDown_ArrowLeft(event) {
         else {
             if (editor.cursor_indexColumn > 0) {
                 editor.cursor_indexColumn--;
-                if (String.fromCharCode(EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()]) === '\t') {
+                if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
                     //editor.cursorVisualColumnIndex -= (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
                     EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
                     EDI_ret_getIndexFromColumn_RESET(editor.cursor_indexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
@@ -9226,7 +9174,7 @@ function EDI_onKeyDown_ArrowRight(event) {
             const line_end = editor.ret_getLineBoundaryPositions_end;
             let indexPosition = editor.ret_getLineBoundaryPositions_start + editor.cursor_indexColumn;
             let originalCharacterKind = EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, indexPosition, line_end);
-            if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && String.fromCharCode(EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()]) === '\t') {
+            if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
                 editor.cursorVisualColumnIndex += (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
             }
             else {
@@ -9237,7 +9185,7 @@ function EDI_onKeyDown_ArrowRight(event) {
 
             while (editor.cursor_indexColumn < lastValidIndexColumn) {
                 if (EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, indexPosition, line_end) === originalCharacterKind) {
-                    if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && String.fromCharCode(EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()]) === '\t') {
+                    if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
                         editor.cursorVisualColumnIndex += (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
                     }
                     else {
@@ -9253,7 +9201,7 @@ function EDI_onKeyDown_ArrowRight(event) {
         }
         else {
             if (editor.cursor_indexColumn < lastValidIndexColumn) {
-                if (String.fromCharCode(EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()]) === '\t') {
+                if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
                     editor.cursorVisualColumnIndex += (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
                 }
                 else {
