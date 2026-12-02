@@ -650,3 +650,56 @@ So like if you did 32 you'd get 32 objects allocated immediately in the array en
   renderKind: 0,
   component: 0,
 }
+
+======
+
+
+
+
+>
+If I `import {TrackingUint32MaxHeap} from './editorMaxHeap.js'`
+
+vs
+
+
+
+
+<
+It looks like your message got cut off right after "vs"!
+
+...
+
+
+
+
+>
+const TrackingUint32MaxHeap = /*...*/;
+
+How do these compare in terms of accessing the variable `TrackingUint32MaxHeap`
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
