@@ -4920,23 +4920,23 @@ function EDI_render_do_Scroll() {
     }
 
     const cursorCanvas = local_editor.cursor_canvas;
-    const ctx = cursorCanvas.getContext('2d');
-    ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+    const ctxCursor = cursorCanvas.getContext('2d');
+    ctxCursor.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     if (EDI_cursor_hasSelection()) {
         // (Note: Make sure your EDI_createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
-        EDI_createStyleForSelection(ctx, original_vertical, local_lineHeight, view_startLineIndex);
+        EDI_createStyleForSelection(ctxCursor, original_vertical, local_lineHeight, view_startLineIndex);
     }
 
     const cursorLine = local_editor.cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
-        ctx.fillStyle = '#f2a72f'; // Solid cursor accent color
+        ctxCursor.fillStyle = '#f2a72f'; // Solid cursor accent color
 
         const cursorX = (local_editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
-        ctx.fillRect(cursorX, cursorY, 2, local_lineHeight);
+        ctxCursor.fillRect(cursorX, cursorY, 2, local_lineHeight);
     }
 }
 
