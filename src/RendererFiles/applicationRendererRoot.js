@@ -419,6 +419,8 @@ function APP_socket_onmessage(event) {
         
     if (typeof event.data === 'string' && event.data.length > 0) {
         if (mostRecent_kind === 3) {
+            editor.priorToLastJump_indexLine = editor.cursor_indexLine;
+            editor.priorToLastJump_indexColumn = editor.cursor_indexColumn;
             EDI_moveCursor_position(Number(event.data));
         }
         else if (mostRecent_kind === 4) {
