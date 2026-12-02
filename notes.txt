@@ -680,21 +680,38 @@ How do these compare in terms of accessing the variable `TrackingUint32MaxHeap`
 
 
 
+<
+In V8 (Electron), accessing TrackingUint32MaxHeap via a static ES6 import versus a local const in the same file has virtually zero difference in steady-state execution speed,
+though there is a minor difference during cold startup.
 
+Once V8's TurboFan optimizing compiler compiles your hot functions, both resolve to the exact same direct memory pointer and inline identically.
 
+1. Steady-State Runtime Access (Identical Speed)
+• How ES6 Imports Work Under the Hood: Static ES6 imports use live bindings stored in V8's SourceTextModule cell array. When a function reads TrackingUint32MaxHeap,
+  V8 performs a single LoadModuleVariable bytecode instruction (a direct pointer dereference).
+• How Local const Works: A top-level const in the same ES6 module is stored in V8's ScriptContext slot array.
+  Reading it performs a single LdaImmutableCurrentContextSlot bytecode instruction (also a single pointer dereference).
+• JIT Optimization (Maglev & TurboFan): Because neither binding is ever reassigned, V8 marks both as immutable constants during optimization.
+  TurboFan embeds the direct object reference into the machine code and inlines TrackingUint32MaxHeap methods across module boundaries just as aggressively as same-file functions.
 
+2. Cold Startup & Initialization Differences
+• Temporal Dead Zone (TDZ) Checks: Before V8 optimizes a function, unoptimized Ignition bytecode emits a ThrowReferenceErrorIfHole check on both module imports and
+  top-level const variables to ensure they have been initialized. Once the module finishes evaluating, V8's optimizer eliminates this check completely.
+• Module Graph Resolution: Importing from ./editorMaxHeap.js adds one extra file read and module-linking step during initial app boot (typically < 0.2ms from local disk in Electron).
+  Once loaded, there is zero ongoing module-lookup cost.
 
+3. When You Might Notice Any Difference
+• Circular Dependencies: If editorMaxHeap.js ever imports back from your main editor file,
+  accessing TrackingUint32MaxHeap during top-level module evaluation can hit a TDZ ReferenceError or prevent V8 from proving immutability early.
+  Keep editorMaxHeap.js a pure leaf dependency with no imports back to the editor.
+• Calling new TrackingUint32MaxHeap() vs. Calling Methods on an Instance: Instantiating the heap happens rarely (e.g., once per document).
+  Once you store the instance in editor.maxHeap or a local variable, every push() or pop() call goes directly through that object reference—the module binding isn't even touched during hot loops.
 
+Recommendation
 
+Keep TrackingUint32MaxHeap in ./editorMaxHeap.js as a clean, zero-dependency ES6 module. You get clean code separation with zero runtime penalty in V8.
 
-
-
-
-
-
-
-
-
+If you are using TrackingUint32MaxHeap to track the longest line width for your horizontal scrollbar, I can help review its push/pop/remove complexity or suggest an even faster bucketed/histogram approach if needed.
 
 
 
