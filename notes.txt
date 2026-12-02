@@ -105,7 +105,16 @@ However, if you apply this same pattern to your tight per-character or per-line 
 If you ever plan to support split-view / multiple editor tabs simultaneously, let me know—otherwise, moving hot singleton flags like queueHead, queueTail,
 and isRenderPending to module-level let variables (or a Uint32Array) is a clean, zero-overhead pattern.
 
+========
 
+I need to stop coding for the night cause I'm still super out of it.
+
+I'm thinking "
+thirteen - Mel falls asleep with tracy"
+
+and I am seeing the never should've said hello
+
+I feel like I'm being made fun of I don't know
 
 
 
