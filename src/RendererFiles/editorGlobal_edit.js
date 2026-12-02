@@ -5085,7 +5085,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
             
     const new_loopLimit = loopLimit_argument;
             
-    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
+    const local_virtualCount = editor.virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     const local_EDI_tokenColors = f.EDI_tokenColors;
@@ -5096,14 +5096,14 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const limit = 2048; // chunkSize
 
     let ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
-    if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
-        ringBufferIndex -= local_ArrayFrom_textElement_children_length;
+    if (ringBufferIndex >= local_virtualCount) {
+        ringBufferIndex -= local_virtualCount;
     }
 
     for (let i = new_lowerBound; i < new_loopLimit; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
-        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+        if (ringBufferIndex >= local_virtualCount) {
             ringBufferIndex = 0;
         }
 
