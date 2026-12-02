@@ -1751,7 +1751,7 @@ function EDI_insertDo(character) {
 /**
  * @param {*} clipboardContent This is a temporary hack to help in transitioning paste to an edit.
  */
-export function EDI_editEvent(editKind, eventCommonData) {
+function EDI_editEvent(editKind, eventCommonData) {
     // check for pending => selection
     // if so then finalize all current pending
     // ...this actually is checking for selection, then presuming at least 1 cursor has a pending...
@@ -3797,7 +3797,7 @@ function EDI_cursor_clear() {
     editor.editret_cursor_EDI_duplicate_length = 0;
 }
 
-export function EDI_cursorBlinkingTrailingEdge() {
+function EDI_cursorBlinkingTrailingEdge() {
     editor.isChecking_cursorBlinkTrailingEdge = 0;
     // TODO: does modifying animationPlayState benefit from rAF?
     //if (editor.editorHasFocus) {
@@ -8251,7 +8251,7 @@ function EDI_scrollCursorIntoView() {
     }
 }
 
-export function EDI_draw_cursor_debug() {
+function EDI_draw_cursor_debug() {
     // TODO: This logic has way too much overhead to be in this function.
     let text = '';
 
@@ -8278,7 +8278,7 @@ export function EDI_draw_cursor_debug() {
     textNode.replaceData(0, textNode.length, text);
 }
 
-export function EDI_render_do_Resize() {
+function EDI_render_do_Resize() {
     EDI_resizeCanvases();
     editor.recentBoundingClientRect_isNull = true;
     //EDI_render_do_Scroll();
@@ -8622,7 +8622,7 @@ function EDI_onMouseDownDetailRankThree(event_button, event_shiftKey, indexLineC
     }
 }
 
-export function EDI_onMouseMove_WRAPIT(event) {
+function EDI_onMouseMove_WRAPIT(event) {
     if ((event.buttons & 1) && !editor.recentBoundingClientRect_isNull) {
         // TODO: Consider short circuiting at via event.clientX and clientY by tracking the necessary thresholds for the cursor position to pass rather than the previous and current indices. (you can possibly thereby skip the calculation of the indices entirely for the redundant events).
         // TODO: Is it correct to use the cursor's indexLine and indexColumn directly as a means of determining redundancy? I worry about odd interactions, but I have no proof that such an odd interaction could exist.
