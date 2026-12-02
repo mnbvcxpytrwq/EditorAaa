@@ -141,7 +141,7 @@ function AUTOCOMPLETE_render_do_show() {
     else {
         autocomplete.rootElement = document.createElement('div');
         autocomplete.rootElement.id = 'AUTOCOMPLETE';
-        autocomplete.rootElement.style.left = (editor.recentBoundingClientRect_left + 60/*the currently hardcoded gutter width*/) + 'px';
+        autocomplete.rootElement.style.left = (editor.recentBoundingClientRect_left + editor.gutterWidthTotal) + 'px';
         autocomplete.rootElement.style.top = editor.recentBoundingClientRect_top + 'px';
         const newY = (editor.cursor_indexLine + 1) * editor.lineHeight;
         const newX = editor.cursorVisualColumnIndex * EDI_characterWidth;

@@ -101,18 +101,7 @@ class TextEditor {
         this.detailRank3OriginLine = 0;
 
         /**
-         * Pixels.
-         * 
-         * The gutter width changes far more frequently than the line height.
-         * That is why the gutter width is a JavaScript variable, and the styles are updated from JavaScript.
-         * 
-         * Whereas the line height is a css variable (and thus could cause layout for the entire application whenever it changes).
-         */
-        this.gutterWidthStyleValue = 32;
-
-        /**
-         * This is the sum of the 'EDI_gutterWidthStyleValue()' in addition to paddig
-         * consider 'gutterWidthTotal_withPxUnits'
+         * This is the sum of the (characterWidth * ) in addition to padding
          */
         this.gutterWidthTotal = 32;
 
@@ -834,9 +823,6 @@ const EDI_common_event_data = {
 
 /** invoked from requestAnimationFrame */
 export function EDI_init() {
-
-    editor.gutterWidthTotal = 60;
-
     EDI_state_setText_byteArray(new Uint8Array(16), /*textByteLength*/ 0, /*fileStartsWithBom*/ false, /*textSourceIdentifier*/ null, /*FORMATTED_textSourceIdentifier*/ null, /*extensionKind*/ 0, /*lineEndString*/ '\n', /*lineEndCount*/ 0);
     EDI_registerHandlers();
     EDI_render_do_Resize();
@@ -4575,7 +4561,7 @@ thus the same thing happens but now I can't just re-use that I'm virtual index f
 // ==========
 // ==========
 
-function EDI_resizeCanvases() {
+function EDI_resizeCanvases(heightIsUnchanged) {
     const dpr = window.devicePixelRatio || 1;
 
     // 1. Get the real bounding dimensions of your visible viewport frame
@@ -4584,7 +4570,7 @@ function EDI_resizeCanvases() {
     const viewHeight = viewportRect.height;
 
     // Define a fixed layout width for your gutter
-    const gutterLayoutWidth = 60;
+    const gutterLayoutWidth = editor.gutterWidthTotal;
 
     // --- 2. CONFIG DIGEST FOR GUTTER CANVAS ---
     const gutterCanvas = editor.gutter_canvas;
@@ -4596,7 +4582,7 @@ function EDI_resizeCanvases() {
     gutterCanvas.height = viewHeight * dpr;
 
     // --- 3. CONFIG DIGEST FOR TEXT CANVAS ---
-    const textCanvas = document.getElementById('EDI_text_canvas');
+    const textCanvas = editor.text_canvas;
     const textLayoutWidth = viewWidth - gutterLayoutWidth;
     textCanvas.style.width = textLayoutWidth + 'px';
     textCanvas.style.height = viewHeight + 'px';
@@ -4670,18 +4656,20 @@ function EDI_resizeCanvases() {
     // Set your editor's cursor color profile
     ctxCursor.fillStyle = '#528bff'; // A nice modern blue cursor, or white (#ffffff)
 
-    EDI_lineStringCache = new Array(editor.virtualCount);
-    EDI_line_NUMBER_StringCache = new Array(editor.virtualCount);
-    editor.ArrayFrom_textElement_children_length = editor.virtualCount;
-
-    const local_EDI_tokenColors = f.EDI_tokenColors;
-
-    const local_virtualCount = editor.virtualCount;
-    for (let i = 0; i < local_virtualCount; i++) {
-        const lineSpans = [];
-        lineSpans.push({ text: '', color:  local_EDI_tokenColors[0] });
-        EDI_lineStringCache[i] = lineSpans;
-        //EDI_line_NUMBER_StringCache[i] = 0;
+    if (!heightIsUnchanged) {
+        EDI_lineStringCache = new Array(editor.virtualCount);
+        EDI_line_NUMBER_StringCache = new Array(editor.virtualCount);
+        editor.ArrayFrom_textElement_children_length = editor.virtualCount;
+    
+        const local_EDI_tokenColors = f.EDI_tokenColors;
+    
+        const local_virtualCount = editor.virtualCount;
+        for (let i = 0; i < local_virtualCount; i++) {
+            const lineSpans = [];
+            lineSpans.push({ text: '', color:  local_EDI_tokenColors[0] });
+            EDI_lineStringCache[i] = lineSpans;
+            //EDI_line_NUMBER_StringCache[i] = 0;
+        }
     }
     
     EDI_render_force_fullscreen_redraw();
@@ -4970,7 +4958,7 @@ function EDI_render_do_Scroll() {
 
     ctxText.clearRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
     
-    const rightEdgeX = 60/*gutterLogicalWidth*/ - 10/*rightPadding*/;
+    const rightEdgeX = editor.gutterWidthTotal - EDI_gutterPaddingRight;
     
     const editorLastReadNumberOffsetWidth = local_editor.lastReadNumber_offsetWidth;
     
@@ -7674,17 +7662,6 @@ function EDI_render_do_InsertLtr() {
     }
 }
 
-
-function theNew_walkLineUntilIndexColumn() {
-    let lineSpans = EDI_lineStringCache[i];
-    if (lineSpans === undefined) {
-
-    }
-    //if () {
-//
-    //}
-}
-
 /**
  * You may want to update the vertical virtualization boundary prior to actually updating the EDI_lineEndPositionList_
  * Thus this function takes a 'lineCount' which defaults to editor.lineEndPositionList_count if falsey.
@@ -7711,7 +7688,7 @@ function EDI_render_force_fullscreen_redraw() {
 function EDI_render_force_fullscreen_redraw_BUT_DO_NOT_FINALIZE_EDIT() {
     editor.virtualIndexLine = (EDI_lastReadNumber_scrollTop / editor.lineHeight) | 0; // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
     editor.ONSCROLLvirtualIndexLine = editor.virtualIndexLine + editor.virtualCount;
-    EDI_render_do_Scroll();
+    EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
 }
 
 /**
@@ -7730,26 +7707,31 @@ function EDI_render_force_fullscreen_redraw_BUT_DO_NOT_FINALIZE_EDIT() {
  * The confusion, if there is any, comes from the dependent UI in some scenarios being required independently of whether drawGutter changes. And at other times they're solely dependent on whether drawGutter changes.
  */
 function EDI_drawGutter_Width(lineCount) {
-    //let digitCountOfLargestLineNumber = positiveNumbersOnly_countDigitsLoop(lineCount);
-    //if (editor.drawn_count_of_digits_longest_line_number === digitCountOfLargestLineNumber) return false;
-//
-    //editor.drawn_count_of_digits_longest_line_number = digitCountOfLargestLineNumber;
-//
-    //editor.gutterWidthStyleValue = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth);
-    //editor.gutterWidthTotal = editor.gutterWidthStyleValue + editor.gutterPaddingLeft + f.CONST_fEDI_gutterPaddingRight;
-    //gutterWidthTotal_withPxUnits = `${editor.gutterWidthTotal}px`;
-//
-    //let gutterWidth = editor.gutterWidthStyleValue + 'px';
-    //editor.gutter.style.width = gutterWidth;
-//
-    //editor.text.style.left = gutterWidthTotal_withPxUnits;
-    //EDI_scroll_viewport.style.left = gutterWidthTotal_withPxUnits;
-//
-    //for (let i = 0; i < editor.ArrayFrom_textElement_children_length/*a 'ArrayFrom_gutter_children_length' would always be equal to the textElement equivalent*/; i++) {
-    //    EDI_ringBuffer_gutter[i].style.width = gutterWidth;
-    //}
-//
-    //return true;
+    let digitCountOfLargestLineNumber = positiveNumbersOnly_countDigitsLoop(lineCount);
+    if (editor.drawn_count_of_digits_longest_line_number === digitCountOfLargestLineNumber) return false;
+
+    editor.drawn_count_of_digits_longest_line_number = digitCountOfLargestLineNumber;
+    editor.gutterWidthTotal = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth) + EDI_gutterPaddingLeft + EDI_gutterPaddingRight;
+
+    EDI_resizeCanvases(true /*heightIsUnchanged*/);
+
+    //const gutterCanvas = editor.gutter_canvas;
+    //const gutterLayoutWidth = editor.gutterWidthTotal;
+    //const textCanvas = editor.text_canvas;
+    //const viewportRect = editor.viewport.getBoundingClientRect(); // TODO: Use the existing width measurements? there probably is one?
+    //const viewWidth = viewportRect.width;
+    //const dpr = window.devicePixelRatio || 1;
+    //gutterCanvas.style.width = gutterLayoutWidth + 'px';
+    //gutterCanvas.width = gutterLayoutWidth * dpr;
+    //const textLayoutWidth = viewWidth - gutterLayoutWidth;
+    //textCanvas.style.width = textLayoutWidth + 'px';
+    //textCanvas.width = textLayoutWidth * dpr;
+    //const ctxGutter = gutterCanvas.getContext('2d');
+    //const ctxText = textCanvas.getContext('2d');
+    //ctxGutter.scale(dpr, dpr);
+    //ctxText.scale(dpr, dpr);
+
+    return true;
 }
 
 /**
@@ -7775,44 +7757,11 @@ function EDI_drawHorizontalScrollbar() {
 
         editor.virtualization_horizontal.style.width = virtualization_horizontal_style_width_attribute;
 
-        //for (let i = 0; i < editor.ArrayFrom_textElement_children_length; i++) {
-        //    EDI_ringBuffer_text[i].style.width = virtualization_horizontal_style_width_attribute;
-        //}
-
         //EDI_cursor_caretRow.style.width = virtualization_horizontal_style_width_attribute;
     }
 }
 
-/**
- * @returns 
- */
-function EDI_insertGapBufferSpan() {
-    walkLineUntilIndexColumn();
-    if (w_div === w_divNONE) {
-        EDI_cursor_textInsertionBufferWriteToSpanElement = null;
-        editor.editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = 0;
-        return;
-    }
-
-    if (editor.w_indexColumn_Goal == 0) {
-        EDI_cursor_textInsertionBufferWriteToSpanElement = w_div;
-        editor.editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = 0;
-    }
-    else {
-        EDI_cursor_textInsertionBufferWriteToSpanElement = w_div;
-
-        if (editor.w_indexColumn_Goal === editor.w_indexColumn_Sum + EDI_cursor_textInsertionBufferWriteToSpanElement.textContent.length) {
-            editor.editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = EDI_cursor_textInsertionBufferWriteToSpanElement.textContent.length;
-        }
-        else {
-            editor.editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = editor.w_indexColumn_SpanTextContentRelative;
-        }
-    }
-}
-
 function EDI_render_SelectionAndCursor() {
-
-
     // I'm just experimenting because tons of variables are shared.
     //EDI_render_SelectionAndCursor();
     const cursorCanvas = editor.cursor_canvas;
@@ -8268,7 +8217,7 @@ function EDI_draw_cursor_debug() {
 }
 
 function EDI_render_do_Resize() {
-    EDI_resizeCanvases();
+    EDI_resizeCanvases(false /*heightIsUnchanged*/);
     editor.recentBoundingClientRect_isNull = true;
 }
 
