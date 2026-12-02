@@ -65,9 +65,6 @@ class TextEditor {
 
         this.isChecking_cursorBlinkTrailingEdge = false;
 
-        this.cursor_selectionDivExists = false;
-        this.onResize_hasTrailingCall = false;
-
         this.mousemove_eventListener_isActive = false;
 
         /**
@@ -91,9 +88,6 @@ class TextEditor {
         //throw new Error('-1');
         // This set used to be -1 to indicate a non existent value, 500 "seems to work" but a proof of it being an equivalent solution has not thoroughly been thought out, only a sort of "yeah that probably works" kinda vibe.
         this.ONSCROLLvirtualIndexLine = 500;
-
-        /** TODO: obsolete? just use 'INTS[fEDI_ArrayFrom_textElement_children_length]' */
-        this.ONSCROLLvirtualCount = 0;
 
         /**
          * I'm gonna store this in the int32 array so that the editor scroll render function can access it from the already existing local reference of INTS.
@@ -228,12 +222,6 @@ class TextEditor {
          * and then you have another number too separately that says the length of line endings that this cursor contributed to modifying.
          */
         this.cursor_editLineFeedCount = 0;
-
-
-        // TODO: Avoid re-using these locally after getting the w result (i.e.: avoid re-using over and over in a loop or something, probably make a local variable if accessed enough).
-        // TODO: Verify and update all the previously -1 cases
-        this.w_indexColumn_Goal = 0;
-        this.w_indexColumn_Sum = 0;
 
         /**
          * This purposefully avoids the wording "edit length" in order to avoid accident / confusing / hard to read code
@@ -3666,9 +3654,9 @@ export function EDI_cursor_hasSelection() {
  * ...(I think this is unfortunate I'd prefer it weren't the case but I can't help but think it is a very important thing to get right.)...
  * ...so all the edit finalize logic needs to correctly clear its state here as well.
  * 
- * The code that clears the editor is dependent on this method NOT clearing 'editor.cursor_selectionDivExists'
- * 
  * Somewhat duplicated code: This messes with the language features if I invoke clear() in the constructor, it puts "| undefined" on all the types.
+ * 
+ * TODO: What does this old comment mean: "The code that clears the editor is dependent on this method NOT clearing 'editor.cursor_selectionDivExists'"
  */
 function EDI_cursor_clear() {
     editor.cursor_indexLine = 0;
