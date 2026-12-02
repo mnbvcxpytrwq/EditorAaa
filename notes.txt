@@ -638,3 +638,15 @@ I think I have adhd
 
 I only had 200mg of caffeine today.
 Anyways
+
+=====
+
+faster requestAnimationFrame logic for components:
+1 module level object instance.
+and 1 module level array.
+Array is filled with objects.
+So like if you did 32 you'd get 32 objects allocated immediately in the array entries.
+{
+  renderKind: 0,
+  component: 0,
+}
