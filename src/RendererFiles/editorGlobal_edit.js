@@ -4890,6 +4890,11 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
     EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT();
 }
 
+/**
+ * TODO: I think you can draw the gutter using the same canvas. Although you still need two separate loops because you need to draw the text first...
+ * ...Unless you perfectly determine the text to show but that might involve only showing some of a character because it overlaps with the gutter, and that would likely limit everything due to the assumed complexity of achieving such a thing.
+ * ...Are you drawing the cursor on a separate canvas? What's the point of these separate canvases?
+ */
 function EDI_render_do_Scroll() {
 
     const local_editor = editor;
