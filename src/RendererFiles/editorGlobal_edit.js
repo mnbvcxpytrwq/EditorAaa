@@ -7525,7 +7525,7 @@ function EDI_render_do_Backspace() {
                         srcLineSpansRingBufferIndex -= editor.ArrayFrom_textElement_children_length;
                     }
 
-                    lineSpans[current_ringBufferIndex] = lineSpans[srcLineSpansRingBufferIndex];
+                    EDI_lineStringCache[current_ringBufferIndex] = EDI_lineStringCache[srcLineSpansRingBufferIndex];
 
                     current_ringBufferIndex = srcLineSpansRingBufferIndex;
                 }
