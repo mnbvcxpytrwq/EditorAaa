@@ -2389,12 +2389,12 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
 
     // Change small
     if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
-        editor.cursor_selectionEnd += (4 * editor.cursor_edit_eventCount_occurred);
+        editor.cursor_selectionEnd += bytesLength;
         editor.cursor_selectionIndexEndColumn += bytesLength;
         editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
     }
     else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        editor.cursor_selectionAnchor += (4 * editor.cursor_edit_eventCount_occurred);
+        editor.cursor_selectionAnchor += bytesLength;
         editor.cursor_selectionIndexAnchorColumn += bytesLength;
         editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
     }
