@@ -32,16 +32,16 @@ CHAR_KIND_TABLE[13] = 1;
 CHAR_KIND_TABLE[32] = 1;
 
 // Digits: '0'-'9' (48-57)
-for (let i = 48; i <= 57; i++) CHAR_KIND_TABLE[i] = 3;
+for (let i = 48; i <= 57; i++) { CHAR_KIND_TABLE[i] = 3; }
 
 // Uppercase: 'A'-'Z' (65-90)
-for (let i = 65; i <= 90; i++) CHAR_KIND_TABLE[i] = 3;
+for (let i = 65; i <= 90; i++) { CHAR_KIND_TABLE[i] = 3; }
 
 // Underscore: '_' (95)
 CHAR_KIND_TABLE[95] = 3;
 
 // Lowercase: 'a'-'z' (97-122)
-for (let i = 97; i <= 122; i++) CHAR_KIND_TABLE[i] = 3;
+for (let i = 97; i <= 122; i++) { CHAR_KIND_TABLE[i] = 3; }
 
 class TextEditor {
     constructor() {
