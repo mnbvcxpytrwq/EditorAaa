@@ -6305,6 +6305,14 @@ function EDI_render_do_EnterKey() {
         editor.cursor_edit_eventCount_drawn++;
 
         const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count + editor.cursor_edit_eventCount_drawn - 1;
+        // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
+        let tilde_ringBufferIndex = local_EDI_lineEndPositionList_count - editor.virtualIndexLine;
+        if (tilde_ringBufferIndex >= editor.ArrayFrom_textElement_children_length || tilde_ringBufferIndex < 0) tilde_ringBufferIndex = -1;
+        else tilde_ringBufferIndex = (tilde_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        if (tilde_ringBufferIndex > 0) {
+            EDI_line_NUMBER_StringCache[tilde_ringBufferIndex] = local_EDI_lineEndPositionList_count + 1;
+        }
+
         
         // TODO: Rewrite this comment in a way that isn't rambling:
         //
