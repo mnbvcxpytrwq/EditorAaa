@@ -4638,7 +4638,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
     let ringBufferIndex = recycled_ringBufferIndex - 1;
     let lineIndex = recycled_itemIndex + linesRemovedCount;
 
-    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
+    const local_virtualCount = editor.virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
 
@@ -4664,7 +4664,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
     for (let i = 0; i < upperLimit; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
-        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+        if (ringBufferIndex >= local_virtualCount) {
             ringBufferIndex = 0;
         }
 
@@ -4715,7 +4715,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
     let ringBufferIndex = recycled_ringBufferIndex - 1;
     let lineIndex = recycled_itemIndex + linesRemovedCount;
 
-    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
+    const local_virtualCount = editor.virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
 
@@ -4741,7 +4741,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
     for (let i = 0; i < upperLimit; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
-        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+        if (ringBufferIndex >= local_virtualCount) {
             ringBufferIndex = 0;
         }
 
@@ -4953,7 +4953,7 @@ function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
 
     let diff = local_currVli - local_prevVli;
 
-    const local_ArrayFrom_textElement_children_length = local_editor.ArrayFrom_textElement_children_length;
+    const local_virtualCount = local_editor.virtualCount;
     let new_lowerBound = 0;
 
     //if (diff !== 0) {
@@ -5009,7 +5009,7 @@ function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
-        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+        if (ringBufferIndex >= local_virtualCount) {
             ringBufferIndex = 0;
         }
 
@@ -5026,7 +5026,7 @@ function EDI_render_do_Scroll_BUT_DO_NOT_FINALIZE_EDIT() {
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
-        if (ringBufferIndex >= local_ArrayFrom_textElement_children_length) {
+        if (ringBufferIndex >= local_virtualCount) {
             ringBufferIndex = 0;
         }
 
