@@ -2387,17 +2387,17 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
         editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
     }
 
-    //// Change small
-    //if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
-    //    editor.cursor_selectionEnd += ORIGINAL_incrementBy;
-    //    editor.cursor_selectionIndexEndColumn += bytesLength;
-    //    editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
-    //}
-    //else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-    //    editor.cursor_selectionAnchor += ORIGINAL_incrementBy;
-    //    editor.cursor_selectionIndexAnchorColumn += bytesLength;
-    //    editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
-    //}
+    // Change small
+    if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
+        editor.cursor_selectionEnd += (4 * editor.cursor_edit_eventCount_occurred);
+        editor.cursor_selectionIndexEndColumn += bytesLength;
+        editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    }
+    else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
+        editor.cursor_selectionAnchor += (4 * editor.cursor_edit_eventCount_occurred);
+        editor.cursor_selectionIndexAnchorColumn += bytesLength;
+        editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    }
 
     // 'startingIndex' is the larger index, the loop that this variable comes from goes in reverse.
     // This information doesn't matter much here but I'm ensuring an understanding incase the future necessitates it.
@@ -5712,6 +5712,7 @@ function EDI_render_do_IndentLess() {
                 }
             }
 // write code to trigger finalize redraw to test that the finalize sets the selection correctly.
+// - [ ] v2 => write code to do above but redetermine the selection drawing from the selection data in and of itself (the selection positions) so you know it doesn't just "look" correct.
             if (lineI === startingIndex) {
                 editor.indent_largeSelectionOffset -= visualInnerRemoveCount;
             } // is an if if
