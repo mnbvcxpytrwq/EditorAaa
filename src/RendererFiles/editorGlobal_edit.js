@@ -933,9 +933,6 @@ function EDI_render_do() {
             case 13 /*RenderKind.SetText: 13*/:
                 EDI_render_do_SetText();
                 break;
-            case 14 /*RenderKind.CreateViewport: 14*/:
-                EDI_render_do_CreateViewport();
-                break;
             case 15 /*RenderKind.SyntaxHighlighting: 15*/:
                 EDI_render_do_ResetSyntaxHighlighting();
                 break;
@@ -990,10 +987,6 @@ export function EDI_render_request(renderKind) {
         editor.isRenderPending = true;
         requestAnimationFrame(EDI_render_do);
     }
-}
-
-function EDI_createViewport() {
-    EDI_render_request(14 /*RenderKind.CreateViewport: 14*/);
 }
 
 function EDI_state_clear(trackingUint32MaxHeap_initialCapacity) {
@@ -8281,21 +8274,6 @@ function EDI_draw_cursor_debug() {
 function EDI_render_do_Resize() {
     EDI_resizeCanvases();
     editor.recentBoundingClientRect_isNull = true;
-    //EDI_render_do_Scroll();
-    
-
-    //editor.longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar = 1; // necessary for the first render, otherwise the if statement sees 0 !== 0.
-    //EDI_drawHorizontalScrollbar();
-
-    //let remember_virtualCount = editor.virtualCount; // for the first render this is 0 and thus it hits
-    //editor.virtualCount = Math.ceil(editor.lastReadNumber_offsetHeight / editor.lineHeight);
-    //if (editor.virtualCount !== remember_virtualCount) {
-    //    // TODO: This only needs to grow or shrink (NOT recreate entirely)
-    //    EDI_render_do_CreateViewport();
-    //    // TODO: This gets ran twice when starting the app redundantly. (here and the setText for the empty null filename)
-    //    // TODO: This only needs to draw the newly came into view lines (a prior necessity is 'EDI_render_do_CreateViewport' to grow / shrink first)
-    //    EDI_render_force_fullscreen_redraw();
-    //}
 }
 
 export function EDI_onResize() {
