@@ -3485,6 +3485,11 @@ function EDI_moveCursor_indexLine_indexColumn(indexLine, indexColumn) {
         // TODO: Timing issue, someone typing while they scroll
         EDI_finalizeEdit();
     }
+
+    if (indexLine > editor.lineEndPositionList_count) {
+        indexLine = editor.lineEndPositionList_count - 1;
+    }
+
     let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(indexLine);
 
     if (indexColumn > lastValidIndexColumn) {
