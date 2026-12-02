@@ -841,6 +841,157 @@ export function EDI_init() {
     EDI_draw_cursor_debug();
 }
 
+/**
+ * 
+ * Google AI:
+ * ==========
+ * Seeing your full EDI_render_do structure changes the landscape completely.
+ * Because your queue handles structural document mutations (InsertLtr, BackspaceRtl, Enter, SetText) alongside purely visual updates (Scroll, Cursor_n),
+ * you cannot use a simplistic bitmask flag approach. A bitmask would destroy the chronological execution sequence required to keep your text state accurate
+ * (e.g., you cannot accidentally process a cursor update before processing the character insertion that created its new position).
+ * 
+ * However, looking directly at your architecture reveals a major layout thrashing and compounding performance problem lurking within this while loop.
+ * 
+ * ...
+ * 
+ * If a user pastes text or hits a hotkey that queues up multiple events (e.g., [RemoveSelection, InsertLtr, Cursor_n, Scroll]),
+ * your loop executes them sequentially inside a single frame.
+ * 
+ * If EDI_render_do_InsertLtr() modifies the DOM (adds or alters text div elements), and then the loop immediately moves to the next item EDI_render_do_Scroll() or EDI_drawCursor() and
+ * reads viewport/element dimensions (getBoundingClientRect, offsetTop, scrollLeft), you will cause a massive Layout Thrash.
+ * The browser is forced to halt JavaScript execution, calculate the fresh layout for the mutation, and repeat this cycle multiple times inside a single while loop pass.
+ * 
+ * ...
+ * 
+ * To keep your sequential integrity but achieve peak V8 execution speed, you should separate your state processing from your visual rendering.
+ * 
+ * Instead of letting the queue trigger heavy DOM layout mutations and reads interchangeably, split the execution into two localized passes:
+ * 
+ * 1. Pass 1 (The Loop): Drain the queue to mutate the text model, virtual state buffers, and flag what structural components need visual updates.
+ * 2. Pass 2 (The Flush): Apply the concrete layout changes, draw the cursor once, and execute the scroll viewport updates in a strictly controlled, batch-optimized order.
+ * 
+ * We can use a localized bitmask internally just for the scope of a single frame update. This avoids duplicate visual paints and forces layout-reading actions to wait until layout-mutating actions have settled completely.
+ * 
+ * ...
+ * ==========
+ * 
+ * ----
+ * 
+ * The scroll for the editor is extremely high overhead relative to the other scrolling UI in the app.
+ * I've moved all the EDI_render_do and EDI_render_do_Scroll bytes to the f.INTS array
+ * so there's one less array to look at.
+ * And I've moved the related fEDI constants so that they're all the first entries in the f.INTS array itself.
+ * I have no source for this to be completely honest.
+ * I just have always wanted to do it based on intuition alone to see how it feels.
+ * I need to actually measure it.
+ * For all I know maybe you can read a byte so by forcing it into a uint32 you're making the CPU read more data overall. I have no idea.
+ */
+function EDI_render_do() {
+    // Process everything in the queue until head catches up to tail
+    while (editor.queueHead !== editor.queueTail) {
+        // Read the item at the head and advance the head pointer safely
+        const renderKind = EDI_renderKindBuffer[editor.queueHead & f.BUFFER_MASK];
+        editor.queueHead++;
+
+        switch (renderKind) {
+            case 1 /*RenderKind.Scroll: 1*/:
+                EDI_render_do_Scroll();
+                break;
+            case 2 /*RenderKind.Resize: 2*/:
+                EDI_render_do_Resize();
+                break;
+            case 3 /*RenderKind.InsertLtr: 3*/:
+                EDI_render_do_InsertLtr();
+                break;
+            case 4 /*RenderKind.TabKey: 4*/:
+                EDI_render_do_TabKey();
+                break;
+            case 5 /*RenderKind.IndentMore: 5*/:
+                EDI_render_do_IndentMore();
+                break;
+            case 6 /*RenderKind.IndentLess: 6*/:
+                EDI_render_do_IndentLess();
+                break;
+            case 7 /*RenderKind.BackspaceRtl: 7*/:
+                EDI_render_do_Backspace();
+                break;
+            case 8 /*RenderKind.DeleteLtr: 8*/:
+                EDI_render_do_Delete();
+                break;
+            case 9 /*RenderKind.RemoveSelection: 9*/:
+                EDI_render_do_RemoveSelection();
+                break;
+            case 10 /*RenderKind.Enter: 10*/:
+                EDI_render_do_EnterKey();
+                break;
+            case 11 /*RenderKind.DuplicateOrPaste: 11*/:
+                EDI_render_do_DuplicateOrPaste();
+                break;
+            case 12 /*RenderKind.Clear: 12*/:
+                EDI_render_do_Clear();
+                break;
+            case 13 /*RenderKind.SetText: 13*/:
+                EDI_render_do_SetText();
+                break;
+            case 14 /*RenderKind.CreateViewport: 14*/:
+                EDI_render_do_CreateViewport();
+                break;
+            case 15 /*RenderKind.SyntaxHighlighting: 15*/:
+                EDI_render_do_ResetSyntaxHighlighting();
+                break;
+            case 16 /*RenderKind.Cursor_flag_scrollIntoViewExplicit: 16*/:
+                EDI_render_do_cursor_flag_scrollIntoViewExplicit();
+                break;
+            case 17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/:
+                EDI_drawCursor(/*NOTscrollCursorIntoView*/ true);
+                break;
+            case 18 /*RenderKind.Cursor_n: 18*/:
+                EDI_drawCursor(/*NOTscrollCursorIntoView*/ false);
+                break;
+        }
+    }
+    
+    editor.isRenderPending = false;
+}
+
+/**
+ * Google AI:
+ * ==========
+ * This works beautifully if you get Scroll -> Scroll -> Scroll. The second and third scroll requests are skipped.
+ * 
+ * However, in a real text editor, browsers fire alternate event streams during continuous scrolling or mouse dragging. For example, you will frequently get a stream of events like this:
+ * 
+ * Because RenderKind.Cursor breaks the consecutive chain of RenderKind.Scroll items, your check fails to catch the duplicate.
+ * Your ring buffer will rapidly fill up with alternating requests (Scroll -> Cursor -> Scroll -> Cursor).
+ * When requestAnimationFrame(EDI_render_do) finally executes, it will process a bloated queue containing redundant operations,
+ * completely defeating your optimization.
+ * 
+ * How to achieve absolute optimization
+ * 
+ * The Bitmask Implementation
+ * ==========
+ */
+export function EDI_render_request(renderKind) {
+    // Check if the queue is empty
+    if (editor.queueHead !== editor.queueTail) {
+        // Get the last inserted item's index
+        const lastIndex = (editor.queueTail - 1) & f.BUFFER_MASK;
+        // De-duplicate: if it's the same renderKind, skip adding it
+        if (EDI_renderKindBuffer[lastIndex] === renderKind) {
+            return;
+        }
+    }
+
+    // Insert the item at the tail and advance the tail pointer
+    EDI_renderKindBuffer[editor.queueTail & f.BUFFER_MASK] = renderKind;
+    editor.queueTail++;
+    
+    if (!editor.isRenderPending) {
+        editor.isRenderPending = true;
+        requestAnimationFrame(EDI_render_do);
+    }
+}
+
 function EDI_createViewport() {
     EDI_render_request(14 /*RenderKind.CreateViewport: 14*/);
 }
@@ -4427,164 +4578,6 @@ thus the same thing happens but now I can't just re-use that I'm virtual index f
 // ==========
 // ==========
 // ==========
-
-
-/**
- * !!!!
- * Keep any variables in editorGlobal_edit.js at the top of the file.
- * !!!!
- */
-
-/**
- * 
- * Google AI:
- * ==========
- * Seeing your full EDI_render_do structure changes the landscape completely.
- * Because your queue handles structural document mutations (InsertLtr, BackspaceRtl, Enter, SetText) alongside purely visual updates (Scroll, Cursor_n),
- * you cannot use a simplistic bitmask flag approach. A bitmask would destroy the chronological execution sequence required to keep your text state accurate
- * (e.g., you cannot accidentally process a cursor update before processing the character insertion that created its new position).
- * 
- * However, looking directly at your architecture reveals a major layout thrashing and compounding performance problem lurking within this while loop.
- * 
- * ...
- * 
- * If a user pastes text or hits a hotkey that queues up multiple events (e.g., [RemoveSelection, InsertLtr, Cursor_n, Scroll]),
- * your loop executes them sequentially inside a single frame.
- * 
- * If EDI_render_do_InsertLtr() modifies the DOM (adds or alters text div elements), and then the loop immediately moves to the next item EDI_render_do_Scroll() or EDI_drawCursor() and
- * reads viewport/element dimensions (getBoundingClientRect, offsetTop, scrollLeft), you will cause a massive Layout Thrash.
- * The browser is forced to halt JavaScript execution, calculate the fresh layout for the mutation, and repeat this cycle multiple times inside a single while loop pass.
- * 
- * ...
- * 
- * To keep your sequential integrity but achieve peak V8 execution speed, you should separate your state processing from your visual rendering.
- * 
- * Instead of letting the queue trigger heavy DOM layout mutations and reads interchangeably, split the execution into two localized passes:
- * 
- * 1. Pass 1 (The Loop): Drain the queue to mutate the text model, virtual state buffers, and flag what structural components need visual updates.
- * 2. Pass 2 (The Flush): Apply the concrete layout changes, draw the cursor once, and execute the scroll viewport updates in a strictly controlled, batch-optimized order.
- * 
- * We can use a localized bitmask internally just for the scope of a single frame update. This avoids duplicate visual paints and forces layout-reading actions to wait until layout-mutating actions have settled completely.
- * 
- * ...
- * ==========
- * 
- * ----
- * 
- * The scroll for the editor is extremely high overhead relative to the other scrolling UI in the app.
- * I've moved all the EDI_render_do and EDI_render_do_Scroll bytes to the f.INTS array
- * so there's one less array to look at.
- * And I've moved the related fEDI constants so that they're all the first entries in the f.INTS array itself.
- * I have no source for this to be completely honest.
- * I just have always wanted to do it based on intuition alone to see how it feels.
- * I need to actually measure it.
- * For all I know maybe you can read a byte so by forcing it into a uint32 you're making the CPU read more data overall. I have no idea.
- */
-function EDI_render_do() {
-    // Process everything in the queue until head catches up to tail
-    while (editor.queueHead !== editor.queueTail) {
-        // Read the item at the head and advance the head pointer safely
-        const renderKind = EDI_renderKindBuffer[editor.queueHead & f.BUFFER_MASK];
-        editor.queueHead++;
-
-        switch (renderKind) {
-            case 1 /*RenderKind.Scroll: 1*/:
-                EDI_render_do_Scroll();
-                break;
-            case 2 /*RenderKind.Resize: 2*/:
-                EDI_render_do_Resize();
-                break;
-            case 3 /*RenderKind.InsertLtr: 3*/:
-                EDI_render_do_InsertLtr();
-                break;
-            case 4 /*RenderKind.TabKey: 4*/:
-                EDI_render_do_TabKey();
-                break;
-            case 5 /*RenderKind.IndentMore: 5*/:
-                EDI_render_do_IndentMore();
-                break;
-            case 6 /*RenderKind.IndentLess: 6*/:
-                EDI_render_do_IndentLess();
-                break;
-            case 7 /*RenderKind.BackspaceRtl: 7*/:
-                EDI_render_do_Backspace();
-                break;
-            case 8 /*RenderKind.DeleteLtr: 8*/:
-                EDI_render_do_Delete();
-                break;
-            case 9 /*RenderKind.RemoveSelection: 9*/:
-                EDI_render_do_RemoveSelection();
-                break;
-            case 10 /*RenderKind.Enter: 10*/:
-                EDI_render_do_EnterKey();
-                break;
-            case 11 /*RenderKind.DuplicateOrPaste: 11*/:
-                EDI_render_do_DuplicateOrPaste();
-                break;
-            case 12 /*RenderKind.Clear: 12*/:
-                EDI_render_do_Clear();
-                break;
-            case 13 /*RenderKind.SetText: 13*/:
-                EDI_render_do_SetText();
-                break;
-            case 14 /*RenderKind.CreateViewport: 14*/:
-                EDI_render_do_CreateViewport();
-                break;
-            case 15 /*RenderKind.SyntaxHighlighting: 15*/:
-                EDI_render_do_ResetSyntaxHighlighting();
-                break;
-            case 16 /*RenderKind.Cursor_flag_scrollIntoViewExplicit: 16*/:
-                EDI_render_do_cursor_flag_scrollIntoViewExplicit();
-                break;
-            case 17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/:
-                EDI_drawCursor(/*NOTscrollCursorIntoView*/ true);
-                break;
-            case 18 /*RenderKind.Cursor_n: 18*/:
-                EDI_drawCursor(/*NOTscrollCursorIntoView*/ false);
-                break;
-        }
-    }
-    
-    editor.isRenderPending = false;
-}
-
-/**
- * Google AI:
- * ==========
- * This works beautifully if you get Scroll -> Scroll -> Scroll. The second and third scroll requests are skipped.
- * 
- * However, in a real text editor, browsers fire alternate event streams during continuous scrolling or mouse dragging. For example, you will frequently get a stream of events like this:
- * 
- * Because RenderKind.Cursor breaks the consecutive chain of RenderKind.Scroll items, your check fails to catch the duplicate.
- * Your ring buffer will rapidly fill up with alternating requests (Scroll -> Cursor -> Scroll -> Cursor).
- * When requestAnimationFrame(EDI_render_do) finally executes, it will process a bloated queue containing redundant operations,
- * completely defeating your optimization.
- * 
- * How to achieve absolute optimization
- * 
- * The Bitmask Implementation
- * ==========
- */
-export function EDI_render_request(renderKind) {
-    // Check if the queue is empty
-    if (editor.queueHead !== editor.queueTail) {
-        // Get the last inserted item's index
-        const lastIndex = (editor.queueTail - 1) & f.BUFFER_MASK;
-        // De-duplicate: if it's the same renderKind, skip adding it
-        if (EDI_renderKindBuffer[lastIndex] === renderKind) {
-            return;
-        }
-    }
-
-    // Insert the item at the tail and advance the tail pointer
-    EDI_renderKindBuffer[editor.queueTail & f.BUFFER_MASK] = renderKind;
-    editor.queueTail++;
-    
-    if (!editor.isRenderPending) {
-        editor.isRenderPending = true;
-        requestAnimationFrame(EDI_render_do);
-    }
-}
 
 function EDI_resizeCanvases() {
     const dpr = window.devicePixelRatio || 1;
