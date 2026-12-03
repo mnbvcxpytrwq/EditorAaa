@@ -4847,6 +4847,8 @@ function EDI_render_do_Scroll() {
             diff *= -1;
             ringBuffer_indexZero = (ringBuffer_indexZero - diff + local_virtualCount) % local_virtualCount;
         }
+
+        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, local_currVli);
     }
     else {
         // If diff is 0 (like a pure horizontal scroll), no newly visible lines need decoding
@@ -4878,10 +4880,6 @@ function EDI_render_do_Scroll() {
     const rightEdgeX = gutterWidthTotal - 6 /*EDI_gutterPaddingRight*/;
     
     const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
-    
-    if (diff !== 0) {
-        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, local_currVli);
-    }
 
     let ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
