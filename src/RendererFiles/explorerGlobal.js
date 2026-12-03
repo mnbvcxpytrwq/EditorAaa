@@ -9,7 +9,17 @@ import {
 import {set_shouldUseCSharpToSaveFileWhenPossible, sendTransaction_MessageKind_textDocument_didOpen} from './applicationRendererRoot.js'
 import {EDI_state_setText_byteArray, EDI_toExtensionKind, EDI_onResize} from './editorGlobal_edit.js'
 import {WIDGET_show} from './widgetGlobal.js'
-import { APP_colors } from "./fieldBuffer.js"
+
+// TODO: Import timing issue / to say it more specifically the `EXPLORER_treeViewComponent.initialize` invocation at the module level.
+let APP_colors = {
+    standardText: '#d4d4d4',
+    commentText: '#6A9955',
+    cursor_hasFocus_backgroundColor: '#528bff',
+    gutterBackgroundColor: 'rgb(30, 45, 45)',
+    gutterForegroundColor: '#858585',
+    editorBackgroundColor: 'rgb(30, 30, 30)',
+    //editorForegroundColor: 'rgb(212, 212, 212)',
+};
 
 /**
  * TODO: Only use a single menuOptionCut_object that is located in "MENU_" to reduce the chance of memory leaks due to a 'cut' that never gets
@@ -1001,6 +1011,10 @@ async function RenameFile_File_InputText_callback(widgetResult) {
     EXPLORER_pathIdToDisplayNameMap.delete(target.id);
     EXPLORER_pathIdToDisplayNameMap.set(renameFileResult.pathId, widgetResult.resultData);
     EXPLORER_treeViewComponent.forceFullscreen_renderScroll();
+}
+
+export function EXPLORER_notify_theme_changed(arg_APP_colors) {
+    APP_colors = arg_APP_colors;
 }
 
 // TODO: look at the "async" events because its nonsensical

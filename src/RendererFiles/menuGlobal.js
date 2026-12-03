@@ -1,4 +1,5 @@
 import * as f from './fieldBuffer.js'
+import { APP_colors } from './colors.js';
 import {listComponent_staticRunner, ListComponent} from './listComponent.js'
 
 class Menu {
@@ -91,7 +92,7 @@ function MENU_listComponent_renderLines(lineIndexLower, lineIndexUpper, ringBuff
         ctx.fillRect(0, cursorY, MENU_listComponent.canvas.width, MENU_listComponent.itemHeightNumber);
     }
 
-    ctx.fillStyle = f.APP_colors.standardText;
+    ctx.fillStyle = APP_colors.standardText;
 
     for (let i = lineIndexLower; i < LINE_INDEX_UPPER; i++) {
         ringBufferIndex++;
@@ -131,13 +132,13 @@ function MENU_listComponent_oncontextmenu(indexItem, event_button, event_clientX
 
 function MENU_render_request(renderKind) {
     if (menu.queueHead !== menu.queueTail) {
-        const lastAbsoluteIndex = OFFSET_MENU + ((menu.queueTail - 1) & f.UI_SLOT_MASK);
+        const lastAbsoluteIndex = OFFSET_MENU + ((menu.queueTail - 1) & 31 /*UI_SLOT_MASK*/);
         if (f.MASTER_RENDER_BUFFER[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = OFFSET_MENU + (menu.queueTail & f.UI_SLOT_MASK);
+    const absoluteIndex = OFFSET_MENU + (menu.queueTail & 31 /*UI_SLOT_MASK*/);
     f.MASTER_RENDER_BUFFER[absoluteIndex] = renderKind;
     if (renderKind === 2 /*MENUrenderKind.Set: 2*/) menu.renderKind_Set_countOfPendingRequests++;
     menu.queueTail++;
@@ -151,7 +152,7 @@ function MENU_render_request(renderKind) {
 function MENU_render_do() {
     while (menu.queueHead !== menu.queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = OFFSET_MENU + (menu.queueHead & f.UI_SLOT_MASK);
+        const absoluteIndex = OFFSET_MENU + (menu.queueHead & 31 /*UI_SLOT_MASK*/);
         const renderKind = f.MASTER_RENDER_BUFFER[absoluteIndex];
         menu.queueHead++;
 

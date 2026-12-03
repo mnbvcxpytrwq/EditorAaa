@@ -1,9 +1,30 @@
 import {TrackingUint32MaxHeap} from './editorMaxHeap.js'
 import {UInt32List} from './listTypes.js'
-import * as f from './fieldBuffer.js'
 import {sendTransaction_MessageKind_custom_edit_InsertLtr, sendTransaction_MessageKind_custom_edit_Remove, sendTransaction_MessageKind_textDocument_definition, sendTransaction_MessageKind_custom_autocomplete} from './applicationRendererRoot.js'
 import {tooltip} from './tooltipGlobal.js'
 import {autocomplete, AUTOCOMPLETE_show, AUTOCOMPLETE_hide} from './autocompleteGlobal.js'
+
+let APP_colors = {
+    standardText: '#d4d4d4',
+    commentText: '#6A9955',
+    cursor_hasFocus_backgroundColor: '#528bff',
+    gutterBackgroundColor: 'rgb(30, 45, 45)',
+    gutterForegroundColor: '#858585',
+    editorBackgroundColor: 'rgb(30, 30, 30)',
+    //editorForegroundColor: 'rgb(212, 212, 212)',
+};
+let EDI_tokenColors = Object.freeze([
+    '#d4d4d4', // Token 0: standardText
+    '#CE9178', // Token 1: string
+    '#6A9955', // Token 2: comment
+    '#569CD6', // Token 3: keyword
+    '#C586C0', // Token 4: keywordControl
+    '#9CDCFE', // Token 5: identifier
+    '#4EC9B0', // Token 6: type
+    '#4FC1FF', // Token 7: member
+    '#CECE84', // Token 8: function
+    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
+]);
 
 /**
  * I'm not sure how large I want this, what matters is that I just have a size of anything for the time being, then can change this constant later.
@@ -408,7 +429,7 @@ let EDI_lineEndString = null;
 /**
  * TODO: If you queue more than 32 renderKinds in a single frame you're gonna lose information. (remedy this?) see 'f.BUFFER_SIZE = 32'
  */
-const EDI_renderKindBuffer = new Uint8Array(f.BUFFER_SIZE);
+const EDI_renderKindBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
 let EDI_styleBuffer = new Uint8Array(0);
 export function set_EDI_styleBuffer(view) {
@@ -4555,7 +4576,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     ctxText.scale(dpr, dpr);
     ctxText.font = '14px monospace';
     ctxText.textBaseline = 'top';
-    ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
+    ctxText.fillStyle = APP_colors.editorBackgroundColor;
     ctxText.fillRect(0, 0, textCanvas.width, textCanvas.height);
     ctxText.fillStyle = '#ffffff';
 
@@ -4580,7 +4601,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
         EDI_lineStringCache = new Array(virtualCount);
         EDI_line_NUMBER_StringCache = new Array(virtualCount);
 
-        const local_EDI_tokenColors = f.EDI_tokenColors;
+        const local_EDI_tokenColors = EDI_tokenColors;
         const local_virtualCount = virtualCount;
         for (let i = 0; i < local_virtualCount; i++) {
             const lineSpans = [];
@@ -4654,7 +4675,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
 
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
-    const local_EDI_tokenColors = f.EDI_tokenColors;
+    const local_EDI_tokenColors = EDI_tokenColors;
 
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
 
@@ -4731,7 +4752,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
 
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
-    const local_EDI_tokenColors = f.EDI_tokenColors;
+    const local_EDI_tokenColors = EDI_tokenColors;
 
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
 
@@ -4867,11 +4888,11 @@ function EDI_render_do_Scroll() {
 
     const ctxGutter = gutter_canvasCtx;
     //ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
-    ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
+    ctxGutter.fillStyle = APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
-    ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
+    ctxGutter.fillStyle = APP_colors.gutterForegroundColor;
 
-    ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
+    ctxText.fillStyle = APP_colors.editorBackgroundColor;
     ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
     
     const rightEdgeX = gutterWidthTotal - 6 /*EDI_gutterPaddingRight*/;
@@ -4964,11 +4985,11 @@ function EDI_render_do_RedrawCacheAsIs() {
 
     const ctxGutter = gutter_canvasCtx;
     //ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
-    ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
+    ctxGutter.fillStyle = APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
-    ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
+    ctxGutter.fillStyle = APP_colors.gutterForegroundColor;
 
-    ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
+    ctxText.fillStyle = APP_colors.editorBackgroundColor;
     ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
     
     const rightEdgeX = gutterWidthTotal - 6 /*EDI_gutterPaddingRight*/;
@@ -5058,7 +5079,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const local_virtualCount = virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
-    const local_EDI_tokenColors = f.EDI_tokenColors;
+    const local_EDI_tokenColors = EDI_tokenColors;
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
     const charBuffer = EDI_decoder_CUSTOM.charBuffer;
@@ -5468,7 +5489,7 @@ function EDI_render_do_IndentMore() {
                 continue;
             }
 
-            EDI_lineStringCache[ringBufferIndex].unshift({ text: EDI_on_tab_string, color: f.EDI_tokenColors[0] });
+            EDI_lineStringCache[ringBufferIndex].unshift({ text: EDI_on_tab_string, color: EDI_tokenColors[0] });
         }
 
         // # Draw the cursor
@@ -6287,10 +6308,10 @@ function EDI_render_do_EnterKey() {
             if (currentLineSpans.length > 0) {
                 currentLineSpans.length = 1;
                 currentLineSpans[0].text = spanText;
-                currentLineSpans[0].color = f.EDI_tokenColors[0];
+                currentLineSpans[0].color = EDI_tokenColors[0];
             }
             else {
-                currentLineSpans.push({ text: spanText, color: f.EDI_tokenColors[0] });
+                currentLineSpans.push({ text: spanText, color: EDI_tokenColors[0] });
             }
             //EDI_lineWasInsertedValidateGutter(lineEndPositionList_count + cursor_editLineFeedCount);
         }
@@ -6324,10 +6345,10 @@ function EDI_render_do_EnterKey() {
                 if (nextLineSpans.length > 0) {
                     nextLineSpans.length = 1;
                     nextLineSpans[0].text = spanText;
-                    nextLineSpans[0].color = f.EDI_tokenColors[0];
+                    nextLineSpans[0].color = EDI_tokenColors[0];
                 }
                 else {
-                    nextLineSpans.push({ text: spanText, color: f.EDI_tokenColors[0] });
+                    nextLineSpans.push({ text: spanText, color: EDI_tokenColors[0] });
                 }
             }
             else { // among a line
@@ -6706,7 +6727,7 @@ function EDI_render_do_RemoveSelection() {
                     lineStart,
                     lineEnd,
                     lineSpans,
-                    f.EDI_tokenColors,
+                    EDI_tokenColors,
                     EDI_textByteList_bytes,
                     EDI_styleBuffer
                 );
@@ -6715,7 +6736,7 @@ function EDI_render_do_RemoveSelection() {
             else {
                 const existingSpan = lineSpans[0];
                 existingSpan.text = '';
-                existingSpan.color = f.EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+                existingSpan.color = EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
                 lineSpans.length = 1;
             }
 
@@ -6908,7 +6929,7 @@ function EDI_render_do_RemoveSelection() {
                         if (whenHandlingSmallAndLargeMerge_shouldSwapLineSpansIfApplicable) {
                             takeFromLineSpans.push({
                                 text: '',
-                                color: f.EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
+                                color: EDI_tokenColors[0] || '#ffffff' // Fallback to standard color
                             });
                         }
                     }
@@ -9521,6 +9542,11 @@ export function EDI_set_priorToLastJump_state() {
 
 export function EDI_get_dialog_lineHeight() {
     return lineHeight;
+}
+
+export function EDI_notify_theme_changed(arg_APP_colors, arg_EDI_tokenColors) {
+    APP_colors = arg_APP_colors;
+    EDI_tokenColors = arg_EDI_tokenColors;
 }
 
 /*

@@ -2,7 +2,8 @@ import {aaaApp} from "./applicationRendererRoot.js"
 import {TreeViewComponent, treeViewComponent_staticRunner} from "./treeViewComponent.js"
 import {FindAll_options_matchWord, Set_FindAll_options_matchWord, EDI_Settings_Create, EDI_Settings_Delete, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
 import {EXPLORER_openInEditor} from './explorerGlobal.js'
-import { APP_colors, set_colors_to_dark, set_colors_to_light } from "./fieldBuffer.js"
+import { GOOD_set_colors_to_dark, GOOD_set_colors_to_light } from "./fieldBuffer.js"
+import {APP_colors} from './colors.js'
 
 /**
  * @type {TreeViewComponent}
@@ -440,13 +441,13 @@ export function DIALOG_Settings_Delete() {
 function DIALOG_buttonTheme_onclick() {
     if (aaaApp.isDark) {
         aaaApp.isDark = false;
-        set_colors_to_light();
+        GOOD_set_colors_to_light();
         document.body.classList.remove('dark-theme');
         document.body.classList.add('light-theme');
     }
     else {
         aaaApp.isDark = true;
-        set_colors_to_dark();
+        GOOD_set_colors_to_dark();
         document.body.classList.remove('light-theme');
         document.body.classList.add('dark-theme');
     }

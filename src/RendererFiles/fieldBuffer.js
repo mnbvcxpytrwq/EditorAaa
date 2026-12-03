@@ -1,64 +1,17 @@
-const EDI_tokenColors_dark = Object.freeze([
-    '#d4d4d4', // Token 0: standardText
-    '#CE9178', // Token 1: string
-    '#6A9955', // Token 2: comment
-    '#569CD6', // Token 3: keyword
-    '#C586C0', // Token 4: keywordControl
-    '#9CDCFE', // Token 5: identifier
-    '#4EC9B0', // Token 6: type
-    '#4FC1FF', // Token 7: member
-    '#CECE84', // Token 8: function
-    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
-]);
+import {APP_colors, EDI_tokenColors, BAD_set_colors_to_dark, BAD_set_colors_to_light} from './colors.js'
+import {EDI_notify_theme_changed} from './editorGlobal_edit.js'
+import { EXPLORER_notify_theme_changed } from './explorerGlobal.js';
 
-// Quick index token to color assignment map
-const EDI_tokenColors_light = Object.freeze([
-    'black', // Token 0: standardText
-    '#A31515', // Token 1: string
-    '#008000', // Token 2: comment
-    '#0000FF', // Token 3: keyword
-    '#AF00DB', // Token 4: keywordControl
-    '#001080', // Token 5: identifier
-    '#267f99', // Token 6: type
-    '#0070C1', // Token 7: member
-    '#cd8900', // Token 8: function
-    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
-]);
-
-// Quick index token to color assignment map
-export let EDI_tokenColors = EDI_tokenColors_dark;
-
-const APP_colors_dark = {
-    standardText: '#d4d4d4',
-    commentText: '#6A9955',
-    cursor_hasFocus_backgroundColor: '#528bff',
-    gutterBackgroundColor: 'rgb(30, 45, 45)',
-    gutterForegroundColor: '#858585',
-    editorBackgroundColor: 'rgb(30, 30, 30)',
-    //editorForegroundColor: 'rgb(212, 212, 212)',
-};
-
-const APP_colors_light = Object.freeze({
-    standardText: 'black',
-    commentText: '#008000',
-    cursor_hasFocus_backgroundColor: '#98d6f1',
-    gutterBackgroundColor: 'rgb(255, 246, 220)',
-    gutterForegroundColor: 'black',
-    editorBackgroundColor: 'white',
-    //editorForegroundColor: 'black',
-});
-
-/** 'APP_colors.gutterBackgroundColor' and 'APP_colors.editorBackgroundColor' must not be transparent. */
-export let APP_colors = APP_colors_dark;
-
-export function set_colors_to_dark() {
-    APP_colors = APP_colors_dark;
-    EDI_tokenColors = EDI_tokenColors_dark;
+export function GOOD_set_colors_to_dark() {
+    BAD_set_colors_to_dark();
+    EDI_notify_theme_changed(APP_colors, EDI_tokenColors);
+    EXPLORER_notify_theme_changed(APP_colors);
 }
 
-export function set_colors_to_light() {
-    APP_colors = APP_colors_light;
-    EDI_tokenColors = EDI_tokenColors_light;
+export function GOOD_set_colors_to_light() {
+    BAD_set_colors_to_light();
+    EDI_notify_theme_changed(APP_colors, EDI_tokenColors);
+    EXPLORER_notify_theme_changed(APP_colors);
 }
 
 export const BUFFER_SIZE = 32;

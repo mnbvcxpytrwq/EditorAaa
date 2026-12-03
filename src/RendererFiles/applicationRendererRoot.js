@@ -1,7 +1,9 @@
+import { APP_colors } from './colors.js'
 import {EDI_set_priorToLastJump_state, EDI_init, EDI_encoder, EDI_decoder_CUSTOM, set_EDI_styleBuffer, EDI_render_request, EDI_moveCursor_position, EDI_textSourceIdentifier, EDI_getFinalizedEditsAndRawSaveFileData} from './editorGlobal_edit.js'
 import {DIALOG_show} from './dialogGlobal.js'
 import {DIALOG_Debug_Refresh, FindAll_dialog_was_resized_or_moved} from './dialogImplementationsGlobal.js'
 import {AUTOCOMPLETE_setData} from './autocompleteGlobal.js'
+import {GOOD_set_colors_to_dark} from './fieldBuffer.js'
 
 export let shouldUseCSharpToSaveFileWhenPossible = false;
 export function set_shouldUseCSharpToSaveFileWhenPossible(value) {
@@ -374,6 +376,9 @@ export function sendTransaction_MessageKind_custom_autocomplete(positionIndex) {
 // (cause I presume the UI would have the most overhead and that C# would recover from the GC overhead of a save much faster.)
 
 function init() {
+
+    //GOOD_set_colors_to_dark();
+    
     document
         .getElementById('HEADER_buttonSettings')
         .addEventListener('click', HEADER_buttonSettings_onClick);
