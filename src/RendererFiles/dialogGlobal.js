@@ -11,11 +11,6 @@ let currentDialogKind = 0;
 let queueHead = 0;
 let queueTail = 0;
 
-const CONST_DIALOG_minTop = 8;
-const CONST_DIALOG_minLeft = 8;
-const CONST_DIALOG_minHeight = 100;
-const CONST_DIALOG_minWidth = 100;
-
 // No onComplete because all of that logic goes in the respective case of 'switch (currentDialogKind)'/'switch (DIALOG_request.dialogKind)'.
 
 /**
@@ -276,12 +271,12 @@ function DIALOG_resize_onmousedown(event) {
 function DIALOG_n_resize_calcOnly(diff_Y, clientY) {
     if (diff_Y < 0) {
         let absdiff_Y = Math.abs(diff_Y);
-        if (DIALOG_request.top <= CONST_DIALOG_minTop) {
+        if (DIALOG_request.top <= 8 /*CONST_DIALOG_minTop*/) {
             return; // TODO: ...
         }
-        else if (DIALOG_request.top - absdiff_Y < CONST_DIALOG_minTop) {
-            clientY += (absdiff_Y - (DIALOG_request.top - CONST_DIALOG_minTop));
-            absdiff_Y = DIALOG_request.top - CONST_DIALOG_minTop;
+        else if (DIALOG_request.top - absdiff_Y < 8 /*CONST_DIALOG_minTop*/) {
+            clientY += (absdiff_Y - (DIALOG_request.top - 8 /*CONST_DIALOG_minTop*/));
+            absdiff_Y = DIALOG_request.top - 8 /*CONST_DIALOG_minTop*/;
         }
         DIALOG_request.top -= absdiff_Y;
         DIALOG_request.height += absdiff_Y;
@@ -289,12 +284,12 @@ function DIALOG_n_resize_calcOnly(diff_Y, clientY) {
     }
     else {
         let absdiff_Y = Math.abs(diff_Y);
-        if (DIALOG_request.height <= CONST_DIALOG_minHeight) {
+        if (DIALOG_request.height <= 100 /*CONST_DIALOG_minHeight*/) {
             return; // TODO: ...
         }
-        else if (DIALOG_request.height - absdiff_Y < CONST_DIALOG_minHeight) {
-            clientY -= (absdiff_Y - (DIALOG_request.height - CONST_DIALOG_minHeight));
-            absdiff_Y = DIALOG_request.height - CONST_DIALOG_minHeight;
+        else if (DIALOG_request.height - absdiff_Y < 100 /*CONST_DIALOG_minHeight*/) {
+            clientY -= (absdiff_Y - (DIALOG_request.height - 100 /*CONST_DIALOG_minHeight*/));
+            absdiff_Y = DIALOG_request.height - 100 /*CONST_DIALOG_minHeight*/;
         }
         DIALOG_request.height -= absdiff_Y;
         DIALOG_request.top += absdiff_Y;
@@ -306,12 +301,12 @@ function DIALOG_n_resize_calcOnly(diff_Y, clientY) {
 function DIALOG_e_resize_calcOnly(diff_X, clientX) {
     if (diff_X < 0) {
         let absdiff_X = Math.abs(diff_X);
-        if (DIALOG_request.width <= CONST_DIALOG_minWidth) {
+        if (DIALOG_request.width <= 100 /*CONST_DIALOG_minWidth*/) {
             return; // TODO: ...
         }
-        else if (DIALOG_request.width - absdiff_X < CONST_DIALOG_minWidth) {
-            clientX += (absdiff_X - (DIALOG_request.width - CONST_DIALOG_minWidth));
-            absdiff_X = DIALOG_request.width - CONST_DIALOG_minWidth;
+        else if (DIALOG_request.width - absdiff_X < 100 /*CONST_DIALOG_minWidth*/) {
+            clientX += (absdiff_X - (DIALOG_request.width - 100 /*CONST_DIALOG_minWidth*/));
+            absdiff_X = DIALOG_request.width - 100 /*CONST_DIALOG_minWidth*/;
         }
         DIALOG_request.width -= absdiff_X;
         DIALOG_request.before_X = clientX;
@@ -335,13 +330,13 @@ function DIALOG_e_resize_calcOnly(diff_X, clientX) {
 function DIALOG_s_resize_calcOnly(diff_Y, clientY) {
     if (diff_Y < 0) {
         let absdiff_Y = Math.abs(diff_Y);
-        if (DIALOG_request.height <= CONST_DIALOG_minHeight) {
+        if (DIALOG_request.height <= 100 /*CONST_DIALOG_minHeight*/) {
             return; // TODO: ...
         }
-        else if (DIALOG_request.height - absdiff_Y < CONST_DIALOG_minHeight) {
+        else if (DIALOG_request.height - absdiff_Y < 100 /*CONST_DIALOG_minHeight*/) {
             // tighten in the other direction because overshoot
-            clientY += (absdiff_Y - (DIALOG_request.height - CONST_DIALOG_minHeight));
-            absdiff_Y = DIALOG_request.height - CONST_DIALOG_minHeight;
+            clientY += (absdiff_Y - (DIALOG_request.height - 100 /*CONST_DIALOG_minHeight*/));
+            absdiff_Y = DIALOG_request.height - 100 /*CONST_DIALOG_minHeight*/;
         }
         DIALOG_request.height -= absdiff_Y;
         DIALOG_request.before_Y = clientY;
@@ -367,12 +362,12 @@ function DIALOG_s_resize_calcOnly(diff_Y, clientY) {
 function DIALOG_w_resize_calcOnly(diff_X, clientX) {
     if (diff_X < 0) {
         let absdiff_X = Math.abs(diff_X);
-        if (DIALOG_request.left <= CONST_DIALOG_minLeft) {
+        if (DIALOG_request.left <= 8 /*CONST_DIALOG_minLeft*/) {
             return; // TODO: ...
         }
-        else if (DIALOG_request.left - absdiff_X < CONST_DIALOG_minLeft) {
-            clientX += (absdiff_X - (DIALOG_request.left - CONST_DIALOG_minLeft));
-            absdiff_X = DIALOG_request.left - CONST_DIALOG_minLeft;
+        else if (DIALOG_request.left - absdiff_X < 8 /*CONST_DIALOG_minLeft*/) {
+            clientX += (absdiff_X - (DIALOG_request.left - 8 /*CONST_DIALOG_minLeft*/));
+            absdiff_X = DIALOG_request.left - 8 /*CONST_DIALOG_minLeft*/;
         }
         DIALOG_request.width += absdiff_X;
         DIALOG_request.left -= absdiff_X;
@@ -380,12 +375,12 @@ function DIALOG_w_resize_calcOnly(diff_X, clientX) {
     }
     else {
         let absdiff_X = Math.abs(diff_X);
-        if (DIALOG_request.width <= CONST_DIALOG_minWidth) {
+        if (DIALOG_request.width <= 100 /*CONST_DIALOG_minWidth*/) {
             return; // TODO: ...
         }
-        else if (DIALOG_request.width - absdiff_X < CONST_DIALOG_minWidth) {
-            clientX += (absdiff_X - (DIALOG_request.width - CONST_DIALOG_minWidth));
-            absdiff_X = DIALOG_request.width - CONST_DIALOG_minWidth;
+        else if (DIALOG_request.width - absdiff_X < 100 /*CONST_DIALOG_minWidth*/) {
+            clientX += (absdiff_X - (DIALOG_request.width - 100 /*CONST_DIALOG_minWidth*/));
+            absdiff_X = DIALOG_request.width - 100 /*CONST_DIALOG_minWidth*/;
         }
         DIALOG_request.width -= absdiff_X;
         DIALOG_request.left += absdiff_X;
@@ -513,17 +508,17 @@ function DIALOG_window_onresize() {
     if (!hasBeenMeasured) return;
 
     // Max width and min width depend on the left/top so they need to come first.
-    if (DIALOG_request.left <= CONST_DIALOG_minLeft) {
-        DIALOG_request.left = CONST_DIALOG_minLeft;
+    if (DIALOG_request.left <= 8 /*CONST_DIALOG_minLeft*/) {
+        DIALOG_request.left = 8 /*CONST_DIALOG_minLeft*/;
         DIALOG_element.style.left = DIALOG_request.left + 'px';
     }
-    if (DIALOG_request.top <= CONST_DIALOG_minTop) {
-        DIALOG_request.top = CONST_DIALOG_minTop;
+    if (DIALOG_request.top <= 8 /*CONST_DIALOG_minTop*/) {
+        DIALOG_request.top = 8 /*CONST_DIALOG_minTop*/;
         DIALOG_element.style.top = DIALOG_request.top + 'px';
     }
 
-    if (DIALOG_request.height <= CONST_DIALOG_minHeight) {
-        DIALOG_request.height = CONST_DIALOG_minHeight;
+    if (DIALOG_request.height <= 100 /*CONST_DIALOG_minHeight*/) {
+        DIALOG_request.height = 100 /*CONST_DIALOG_minHeight*/;
         DIALOG_element.style.height = DIALOG_request.height + 'px';
     }
     else if (DIALOG_request.height + DIALOG_request.top + 8 >= window.innerHeight) {
@@ -531,8 +526,8 @@ function DIALOG_window_onresize() {
         DIALOG_element.style.height = DIALOG_request.height + 'px';
     }
 
-    if (DIALOG_request.width <= CONST_DIALOG_minWidth) {
-        DIALOG_request.width = CONST_DIALOG_minWidth;
+    if (DIALOG_request.width <= 100 /*CONST_DIALOG_minWidth*/) {
+        DIALOG_request.width = 100 /*CONST_DIALOG_minWidth*/;
         DIALOG_element.style.width = DIALOG_request.width + 'px';
     }	
     else if (DIALOG_request.left + DIALOG_request.width + 8 >= window.innerWidth) {
@@ -574,12 +569,12 @@ function DIALOG_toolbar_body_onmousemove(event) {
 
     if (diff_X < 0) {
         let absdiff_X = Math.abs(diff_X);
-        if (DIALOG_request.left <= CONST_DIALOG_minLeft) {
+        if (DIALOG_request.left <= 8 /*CONST_DIALOG_minLeft*/) {
             //return; // TODO: ...
         }
-        else if (DIALOG_request.left - absdiff_X < CONST_DIALOG_minLeft) {
-            clientX += (absdiff_X - (DIALOG_request.left - CONST_DIALOG_minLeft));
-            absdiff_X = DIALOG_request.left - CONST_DIALOG_minLeft;
+        else if (DIALOG_request.left - absdiff_X < 8 /*CONST_DIALOG_minLeft*/) {
+            clientX += (absdiff_X - (DIALOG_request.left - 8 /*CONST_DIALOG_minLeft*/));
+            absdiff_X = DIALOG_request.left - 8 /*CONST_DIALOG_minLeft*/;
 
             DIALOG_request.left -= absdiff_X;
             DIALOG_request.before_X = clientX;
@@ -614,12 +609,12 @@ function DIALOG_toolbar_body_onmousemove(event) {
 
     if (diff_Y < 0) {
         let absdiff_Y = Math.abs(diff_Y);
-        if (DIALOG_request.top <= CONST_DIALOG_minTop) {
+        if (DIALOG_request.top <= 8 /*CONST_DIALOG_minTop*/) {
             //return; // TODO: ...
         }
-        else if (DIALOG_request.top - absdiff_Y < CONST_DIALOG_minTop) {
-            clientY += (absdiff_Y - (DIALOG_request.top - CONST_DIALOG_minTop));
-            absdiff_Y = DIALOG_request.top - CONST_DIALOG_minTop;
+        else if (DIALOG_request.top - absdiff_Y < 8 /*CONST_DIALOG_minTop*/) {
+            clientY += (absdiff_Y - (DIALOG_request.top - 8 /*CONST_DIALOG_minTop*/));
+            absdiff_Y = DIALOG_request.top - 8 /*CONST_DIALOG_minTop*/;
             
             DIALOG_request.top -= absdiff_Y;
             DIALOG_request.before_Y = clientY;
