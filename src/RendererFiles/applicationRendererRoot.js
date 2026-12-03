@@ -9,28 +9,16 @@ export function set_shouldUseCSharpToSaveFileWhenPossible(value) {
     shouldUseCSharpToSaveFileWhenPossible = value;
 }
 
+export let app_isDark = true;
 /**
- * TODO: I'm worried that there will exist a variable named 'App' or 'app' etc... and that this class will overwrite it. That's why I prefixed this with 'Aaa'...
- * ...maybe with modules this isn't even possible. I'm not thinking about my own variable I'm thinking about someone elses.
- * I don't actually think what I'm saying here even makes sense it sounds ridiculous (given this is a module)
- * but anxiety runs my life. And I can only tussle with so many sources of anxiety at once so I need to quiet this source for the time being.
- */
-class AaaApp {
-    constructor() {
-        this.isDark = true;
-        /**
-         * This value ought to be an int (no decimal places) due to its high frequency usage in drawing UI,
-         * and visually this having decimal places being of little to no value to the user when you could just ceil whatever height measurement you get.
-         * 
-         * TODO: (speculation) I've never liked saying "line height" I believe that deals with the vertical alignment of text within some container is "line height" a good wording.
-         * */
-        this.lineHeight = 0;
+ * This value ought to be an int (no decimal places) due to its high frequency usage in drawing UI,
+ * and visually this having decimal places being of little to no value to the user when you could just ceil whatever height measurement you get.
+ * 
+ * TODO: (speculation) I've never liked saying "line height" I believe that deals with the vertical alignment of text within some container is "line height" a good wording.
+ * */
+export let app_lineHeight = 0;
 
-        this.lineHeightWithPx = '';
-    }
-}
-
-export const aaaApp = new AaaApp();
+export let app_lineHeightWithPx = '';
 
 /**
  * Connect to the single threaded C# console app (custom language server)
@@ -460,8 +448,8 @@ function APP_render_init() {
 function APP_measureLineHeightAndCharacterWidth() {
     const measureElement = document.getElementById('EDI_debug');
     let rect = measureElement.getBoundingClientRect();
-    aaaApp.lineHeight = Math.ceil(rect.height);
-    aaaApp.lineHeightWithPx = aaaApp.lineHeight + 'px';
+    app_lineHeight = Math.ceil(rect.height);
+    app_lineHeightWithPx = app_lineHeight + 'px';
 }
 
 //async function window_myAPI_onMessage(data) {

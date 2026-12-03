@@ -1,4 +1,4 @@
-import {aaaApp} from "./applicationRendererRoot.js"
+import {app_lineHeightWithPx, app_isDark} from "./applicationRendererRoot.js"
 import {TreeViewComponent, fTreeView_poolret_pooledNode_key, fTreeView_poolret_pooledNode_depth, byteTreeView_byteret_pooledNode_nodeKind} from "./treeViewComponent.js"
 import {FindAll_options_matchWord, Set_FindAll_options_matchWord, EDI_Settings_Create, EDI_Settings_Delete, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
 import {EXPLORER_openInEditor} from './explorerGlobal.js'
@@ -315,15 +315,15 @@ export function DIALOG_FindAll_Create() {
     searchTextInput.id = 'DIALOG_FindAll_searchTextInput';
     searchTextInput.style.marginLeft = '5px';
     searchTextInput.style.marginTop = '5px';
-    searchTextInput.style.height = aaaApp.lineHeightWithPx;
-    searchTextInput.style.lineHeight = aaaApp.lineHeightWithPx;
+    searchTextInput.style.height = app_lineHeightWithPx;
+    searchTextInput.style.lineHeight = app_lineHeightWithPx;
     searchTextInput.addEventListener('keydown', DIALOG_FindAll_searchTextInput_onkeydown);
     dialogBody.appendChild(searchTextInput);
     searchTextInput.focus();
     
     let divOptions = document.createElement('div');
-    divOptions.style.height = aaaApp.lineHeightWithPx;
-    divOptions.style.lineHeight = aaaApp.lineHeightWithPx;
+    divOptions.style.height = app_lineHeightWithPx;
+    divOptions.style.lineHeight = app_lineHeightWithPx;
     divOptions.style.whiteSpace = 'nowrap';
     let checkboxMatchWord = document.createElement('input');
     checkboxMatchWord.type = 'checkbox';
@@ -347,7 +347,7 @@ export function DIALOG_FindAll_Create() {
     // TODO: Remove 'searchResultsDiv'? It is pointlessly wrapping.
     let searchResultsDiv = document.createElement('div');
     searchResultsDiv.id = 'DIALOG_FindAll_searchResultsDiv';
-    const searchResultsDivHeightString = `calc(100% - ${2 * aaaApp.lineHeight}px - 2px)`;
+    const searchResultsDivHeightString = `calc(100% - ${2 * app_lineHeight}px - 2px)`;
     searchResultsDiv.style.height = searchResultsDivHeightString;
     searchResultsDiv.style.lineHeight = searchResultsDivHeightString;
     dialogBody.appendChild(searchResultsDiv);
@@ -438,14 +438,14 @@ export function DIALOG_Settings_Delete() {
 }
 
 function DIALOG_buttonTheme_onclick() {
-    if (aaaApp.isDark) {
-        aaaApp.isDark = false;
+    if (app_isDark) {
+        app_isDark = false;
         set_colors_to_light();
         document.body.classList.remove('dark-theme');
         document.body.classList.add('light-theme');
     }
     else {
-        aaaApp.isDark = true;
+        app_isDark = true;
         set_colors_to_dark();
         document.body.classList.remove('light-theme');
         document.body.classList.add('dark-theme');
@@ -464,18 +464,18 @@ export function DIALOG_Debug_Create() {
 
     const beforeDiv = document.createElement('div');
     beforeDiv.id = 'DEBUG_DIALOG_beforeDiv';
-    beforeDiv.style.marginTop = aaaApp.lineHeightWithPx; // Dialog looks jank at the moment I'm gonna just do this so I can read the text
-    beforeDiv.style.height = aaaApp.lineHeightWithPx;
+    beforeDiv.style.marginTop = app_lineHeightWithPx; // Dialog looks jank at the moment I'm gonna just do this so I can read the text
+    beforeDiv.style.height = app_lineHeightWithPx;
     beforeDiv.appendChild(document.createTextNode('LISTENING'));
 
     const amongDiv = document.createElement('div');
     amongDiv.id = 'DEBUG_DIALOG_amongDiv';
-    amongDiv.style.height = aaaApp.lineHeightWithPx;
+    amongDiv.style.height = app_lineHeightWithPx;
     amongDiv.appendChild(document.createTextNode('LISTENING'));
 
     const afterDiv = document.createElement('div');
     afterDiv.id = 'DEBUG_DIALOG_afterDiv';
-    afterDiv.style.height = aaaApp.lineHeightWithPx;
+    afterDiv.style.height = app_lineHeightWithPx;
     afterDiv.appendChild(document.createTextNode('LISTENING'));
 
     dialogBody.appendChild(beforeDiv);
