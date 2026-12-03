@@ -10,6 +10,9 @@ export function set_shouldUseCSharpToSaveFileWhenPossible(value) {
 }
 
 export let app_isDark = true;
+export function SET_app_isDark(value) {
+    app_isDark = value;
+}
 /**
  * This value ought to be an int (no decimal places) due to its high frequency usage in drawing UI,
  * and visually this having decimal places being of little to no value to the user when you could just ceil whatever height measurement you get.

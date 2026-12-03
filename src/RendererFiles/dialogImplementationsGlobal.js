@@ -1,4 +1,4 @@
-import {app_lineHeightWithPx, app_isDark} from "./applicationRendererRoot.js"
+import {app_lineHeightWithPx, app_isDark, SET_app_isDark} from "./applicationRendererRoot.js"
 import {TreeViewComponent, fTreeView_poolret_pooledNode_key, fTreeView_poolret_pooledNode_depth, byteTreeView_byteret_pooledNode_nodeKind} from "./treeViewComponent.js"
 import {FindAll_options_matchWord, Set_FindAll_options_matchWord, EDI_Settings_Create, EDI_Settings_Delete, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
 import {EXPLORER_openInEditor} from './explorerGlobal.js'
@@ -439,13 +439,13 @@ export function DIALOG_Settings_Delete() {
 
 function DIALOG_buttonTheme_onclick() {
     if (app_isDark) {
-        app_isDark = false;
+        SET_app_isDark(false);
         set_colors_to_light();
         document.body.classList.remove('dark-theme');
         document.body.classList.add('light-theme');
     }
     else {
-        app_isDark = true;
+        SET_app_isDark(true);
         set_colors_to_dark();
         document.body.classList.remove('light-theme');
         document.body.classList.add('dark-theme');

@@ -1,28 +1,22 @@
 import {EDI_get_dialog_lineHeight} from './editorGlobal_edit.js'
 import {DIALOG_FindAll_Create, DIALOG_FindAll_Delete, DIALOG_Settings_Create, DIALOG_Settings_Delete, DIALOG_DocumentSymbol_Create, DIALOG_DocumentSymbol_Delete, DIALOG_Debug_Create, DIALOG_Debug_Delete} from './dialogImplementationsGlobal.js'
 
-class Dialog {
-    constructor() {
-        this.hasBeenMeasured = false;
-        this.windowExists = false;
-        this.isRenderPending = false;
-        
-        /** TODO: seemingly could be made obsolete sensibly */
-        this.currentDialogKind = 0;
+let hasBeenMeasured = false;
+let windowExists = false;
+let isRenderPending = false;
 
-        this.queueHead = 0;
-        this.queueTail = 0;
-    }
-}
+/** TODO: seemingly could be made obsolete sensibly */
+let currentDialogKind = 0;
 
-export const dialog = new Dialog();
+let queueHead = 0;
+let queueTail = 0;
 
 const CONST_DIALOG_minTop = 8;
 const CONST_DIALOG_minLeft = 8;
 const CONST_DIALOG_minHeight = 100;
 const CONST_DIALOG_minWidth = 100;
 
-// No onComplete because all of that logic goes in the respective case of 'switch (dialog.currentDialogKind)'/'switch (DIALOG_request.dialogKind)'.
+// No onComplete because all of that logic goes in the respective case of 'switch (currentDialogKind)'/'switch (DIALOG_request.dialogKind)'.
 
 /**
  * @callback DIALOG_onResizeAction when the dialog is repositioned, the bounding client rect data of the component being displayed within it needs to be invalidated. This is the API to do that.
@@ -56,29 +50,29 @@ let DIALOG_request = null;
 const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
 function DIALOG_render_request(renderKind) {
-    if (dialog.queueHead !== dialog.queueTail) {
-        const lastAbsoluteIndex = (dialog.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+    if (queueHead !== queueTail) {
+        const lastAbsoluteIndex = (queueTail - 1) & 31 /*UI_SLOT_MASK*/;
         if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = dialog.queueTail & 31 /*UI_SLOT_MASK*/;
+    const absoluteIndex = queueTail & 31 /*UI_SLOT_MASK*/;
     renderBuffer[absoluteIndex] = renderKind;
-    dialog.queueTail++;
+    queueTail++;
     
-    if (!dialog.isRenderPending) {
-        dialog.isRenderPending = true;
+    if (!isRenderPending) {
+        isRenderPending = true;
         requestAnimationFrame(DIALOG_render_do);
     }
 }
 
 function DIALOG_render_do() {
-    while (dialog.queueHead !== dialog.queueTail) {
+    while (queueHead !== queueTail) {
         // 1. Wrap the virtual pointer to 0-31, then add the base offset
-        const absoluteIndex = dialog.queueHead & 31 /*UI_SLOT_MASK*/;
+        const absoluteIndex = queueHead & 31 /*UI_SLOT_MASK*/;
         const renderKind = renderBuffer[absoluteIndex];
-        dialog.queueHead++; 
+        queueHead++; 
 
         switch (renderKind) {
             case 1 /*DIALOGrenderKind.Show: 1*/:
@@ -92,7 +86,7 @@ function DIALOG_render_do() {
                 break;
         }
     }
-    dialog.isRenderPending = false;
+    isRenderPending = false;
 }
 
 function DIALOG_render_do_DimensionsChanged() {
@@ -119,7 +113,7 @@ function DIALOG_render_do_DimensionsChanged() {
 }
 
 function DIALOG_render_do_Show() {
-    if (dialog.currentDialogKind !== 0 /*DialogKind.None: 0*/) {
+    if (currentDialogKind !== 0 /*DialogKind.None: 0*/) {
         DIALOG_render_do_Hide();
     }
 
@@ -151,7 +145,7 @@ function DIALOG_render_do_Show() {
             break;
     }
 
-    dialog.currentDialogKind = DIALOG_request.dialogKind;
+    currentDialogKind = DIALOG_request.dialogKind;
 }
 
 export function DIALOG_show(dialogKind, onResizeAction, elementToFocusOnDialogHideInitiated) {
@@ -188,7 +182,7 @@ function DIALOG_render_do_Hide() {
     const DIALOG_element = document.getElementById('DIALOG');
     if (!DIALOG_element) return;
 
-    switch (dialog.currentDialogKind) {
+    switch (currentDialogKind) {
         case 1 /*DialogKind.FindAll: 1*/:
             DIALOG_FindAll_Delete();
             break;
@@ -206,7 +200,7 @@ function DIALOG_render_do_Hide() {
     DIALOG_deleteWindow();
 
     DIALOG_element.remove();
-    dialog.currentDialogKind = 0 /*DialogKind.None: 0*/;
+    currentDialogKind = 0 /*DialogKind.None: 0*/;
 }
 
 /**
@@ -270,7 +264,7 @@ function DIALOG_resize_onmousedown(event) {
     DIALOG_request.top = dialogBoundingClientRect.top;
     DIALOG_request.width = dialogBoundingClientRect.width;
     DIALOG_request.height = dialogBoundingClientRect.height;
-    dialog.hasBeenMeasured = 1;
+    hasBeenMeasured = 1;
 
     document.body.classList.add('unselectable');
     window.addEventListener('mousemove', DIALOG_resize_body_onmousemove, /*useCapture*/ true);
@@ -359,7 +353,7 @@ function DIALOG_s_resize_calcOnly(diff_Y, clientY) {
         }
         else if (DIALOG_request.top + 8 + DIALOG_request.height + absdiff_Y > window.innerHeight) {
             // tighten in the other direction because overshoot
-            // -8 is the hardcoded pixel size that the resize element overhangs the dialog.
+            // -8 is the hardcoded pixel size that the resize element overhangs the 
             let DIALOG_maxHeight = window.innerHeight - 8 - DIALOG_request.top;
             clientY -= (absdiff_Y - (DIALOG_maxHeight - DIALOG_request.height));
             absdiff_Y = DIALOG_maxHeight - DIALOG_request.height;
@@ -509,14 +503,14 @@ function DIALOG_resize_setCursor(clientX, clientY, dialogBoundingClientRect, res
 /**
  * TODO: This code doesn't work properly
  * 
- * This is the wellknown JS window object: 'window.addEventListener...' not to be confused with what I call the "window" of the dialog.
+ * This is the wellknown JS window object: 'window.addEventListener...' not to be confused with what I call the "window" of the 
  */
 function DIALOG_window_onresize() {
 
     const DIALOG_element = document.getElementById('DIALOG');
     if (!DIALOG_element) return;
 
-    if (!dialog.hasBeenMeasured) return;
+    if (!hasBeenMeasured) return;
 
     // Max width and min width depend on the left/top so they need to come first.
     if (DIALOG_request.left <= CONST_DIALOG_minLeft) {
@@ -677,7 +671,7 @@ function DIALOG_toolbar_onmousedown(event) {
     DIALOG_request.top = dialogBoundingClientRect.top;
     DIALOG_request.width = dialogBoundingClientRect.width;
     DIALOG_request.height = dialogBoundingClientRect.height;
-    dialog.hasBeenMeasured = 1;
+    hasBeenMeasured = 1;
 
     document.body.classList.add('unselectable');
     window.addEventListener('mousemove', DIALOG_toolbar_body_onmousemove, /*useCapture*/ true);
@@ -692,8 +686,8 @@ function DIALOG_createWindow() {
     if (!DIALOG_element) return;
 
     // TODO: Might want to check if the HTML element exists instead.
-    if (dialog.windowExists) return;
-    dialog.windowExists = 1;
+    if (windowExists) return;
+    windowExists = 1;
 
     let toolbar = document.createElement('div');
     toolbar.id = 'DIALOG_toolbar';
@@ -722,7 +716,7 @@ function DIALOG_createWindow() {
     DIALOG_element.appendChild(body);
 
     // TODO: You have to actually make sure the text fits
-    toolbar.textContent = dialog.currentDialogKind;
+    toolbar.textContent = currentDialogKind;
 
     let closeButton = document.createElement('button');
     closeButton.textContent = 'x';
@@ -744,10 +738,10 @@ function DIALOG_deleteWindow() {
     if (!DIALOG_element) return;
 
     // TODO: Might want to check if the HTML element exists instead.
-    if (!dialog.windowExists) return;
+    if (!windowExists) return;
     // TODO: Perhaps move these respective sets to the end of their functions.
     // This way them being set as a certain value reflects that the entirety of their respective code had been ran but then again... idk
-    dialog.windowExists = 0;
+    windowExists = 0;
 
     DIALOG_request.left = 0;
     DIALOG_request.top = 0;
