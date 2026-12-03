@@ -6140,7 +6140,7 @@ function EDI_render_do_TabKey() {
         // 2. Determine the column position where the *first character of this edit burst* began
         // We use indexColumn minus the absolute total length of characters typed in this current edit session
         //const editStartColumn = cursor_indexColumn - cursor_editLength_characters;
-        const editStartColumn = cursorVisualColumnIndex - cursor_editLengthVisual;// - cursor_editLength_characters;
+        let editStartColumn = cursorVisualColumnIndex - cursor_editLengthVisual;// - cursor_editLength_characters;
 
         if (cursor_edit_eventCount_occurred > 1) {
             editStartColumn -= (4 * (cursor_edit_eventCount_occurred - 1));
