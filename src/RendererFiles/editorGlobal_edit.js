@@ -5260,7 +5260,7 @@ gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
     const ctxGutter = gutter_canvas.getContext('2d');
     ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
 
-    ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
+    ctxGutter.fillStyle = APP_colors.gutterBackgroundColor;
     ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
     ctxGutter.fillStyle = '#858585';
 

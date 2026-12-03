@@ -1,4 +1,5 @@
 import * as f from './fieldBuffer.js';
+import {APP_colors} from './colors.js'
 import { ListComponent, listComponent_staticRunner } from "./listComponent.js";
 import {EDI_get_autocomplete_left_number, EDI_get_autocomplete_top_number, EDI_get_autocomplete_newY_number, EDI_get_autocomplete_newX_number} from "./editorGlobal_edit.js";
 
@@ -58,7 +59,7 @@ function AUTOCOMPLETE_listComponent_renderLines(lineIndexLower, lineIndexUpper, 
         ctx.fillRect(0, cursorY, AUTOCOMPLETE_listComponent.canvas.width, AUTOCOMPLETE_listComponent.itemHeightNumber);
     }
 
-    ctx.fillStyle = f.APP_colors.standardText;
+    ctx.fillStyle = APP_colors.standardText;
 
     for (let i = lineIndexLower; i < LINE_INDEX_UPPER; i++) {
         ringBufferIndex++;
