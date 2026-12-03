@@ -1028,8 +1028,8 @@ function EDI_clear() {
  * @param {*} lineEndString this is the desired line ending when saving the file (or copying text, etc...)
  */
 export function EDI_state_setText_byteArray(paddedUint8Array, textByteLength, fileStartsWithBom, textSourceIdentifier, FORMATTED_textSourceIdentifier, extensionKind, lineEndString, lineEndCount) {
-    EDI_scroll_viewport.scrollTop = 0;
-    EDI_scroll_viewport.scrollLeft = 0;
+    scroll_viewport.scrollTop = 0;
+    scroll_viewport.scrollLeft = 0;
     EDI_lastReadNumber_scrollTop = 0;
     EDI_lastReadNumber_scrollLeft = 0;
 
