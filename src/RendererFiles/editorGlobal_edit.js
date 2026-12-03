@@ -5,15 +5,6 @@ import {sendTransaction_MessageKind_custom_edit_InsertLtr, sendTransaction_Messa
 import {tooltip} from './tooltipGlobal.js'
 import {autocomplete, AUTOCOMPLETE_show, AUTOCOMPLETE_hide} from './autocompleteGlobal.js'
 
-const EDI_gutterPaddingLeft = 3;
-const EDI_gutterPaddingRight = 6;
-
-export const CONST_EDI_ASCII_LINE_FEED = 10;
-export const CONST_EDI_ASCII_TAB = 9;
-export const CONST_EDI_ASCII_SPACE = 32;
-
-const CONST_EDI_cursor_htmlId = "EDI_cursor-1";
-
 /**
  * I'm not sure how large I want this, what matters is that I just have a size of anything for the time being, then can change this constant later.
  */
@@ -395,7 +386,7 @@ const EDI_cursor_textInsertionBuffer = new Uint8Array(CONST_EDI_cursor_GAP_BUFFE
  * TODO: Prior to this changing you need to finalize the edits
  */
 let EDI_on_tab_bytes = new Uint8Array(1);
-EDI_on_tab_bytes[0] = CONST_EDI_ASCII_TAB;
+EDI_on_tab_bytes[0] = 9 /*CONST_EDI_ASCII_TAB*/;
 ontab_visualWidth_perCharacter = 4;
 
 /**
@@ -893,7 +884,7 @@ function EDI_render_do() {
     // Process everything in the queue until head catches up to tail
     while (queueHead !== queueTail) {
         // Read the item at the head and advance the head pointer safely
-        const renderKind = EDI_renderKindBuffer[queueHead & f.BUFFER_MASK];
+        const renderKind = EDI_renderKindBuffer[queueHead & 31 /*BUFFER_MASK*/];
         queueHead++;
 
         switch (renderKind) {
@@ -975,7 +966,7 @@ export function EDI_render_request(renderKind) {
     // Check if the queue is empty
     if (queueHead !== queueTail) {
         // Get the last inserted item's index
-        const lastIndex = (queueTail - 1) & f.BUFFER_MASK;
+        const lastIndex = (queueTail - 1) & 31 /*BUFFER_MASK*/;
         // De-duplicate: if it's the same renderKind, skip adding it
         if (EDI_renderKindBuffer[lastIndex] === renderKind) {
             return;
@@ -983,7 +974,7 @@ export function EDI_render_request(renderKind) {
     }
 
     // Insert the item at the tail and advance the tail pointer
-    EDI_renderKindBuffer[queueTail & f.BUFFER_MASK] = renderKind;
+    EDI_renderKindBuffer[queueTail & 31 /*BUFFER_MASK*/] = renderKind;
     queueTail++;
     
     if (!isRenderPending) {
@@ -1067,10 +1058,10 @@ export function EDI_state_setText_byteArray(paddedUint8Array, textByteLength, fi
 
     for (let sourceI = 0; sourceI < local_EDI_textByteList_count; ++sourceI) {
         ++lineLengthVisual; // avoid branching by eager counting the lineLengthVisual and then excluding the lineEnding later
-        if (local_EDI_textByteList_bytes[sourceI] === CONST_EDI_ASCII_TAB) {
+        if (local_EDI_textByteList_bytes[sourceI] === 9 /*CONST_EDI_ASCII_TAB*/) {
             lineLengthVisual += ((4 - ((lineLengthVisual - 1) % 4)) - 1); // (tab logic): avoid branching by eager counting... 'lineLengthVisual - 1... % 4)) - 1)'
         }
-        else if (local_EDI_textByteList_bytes[sourceI] === CONST_EDI_ASCII_LINE_FEED) {
+        else if (local_EDI_textByteList_bytes[sourceI] === 10 /*CONST_EDI_ASCII_LINE_FEED*/) {
             local_EDI_lineEndPositionList_data[local_EDI_lineEndPositionList_count] = sourceI;
             // Directly stream data sequentially into the heap buffer without sorting yet
             const bufferIndex = local_EDI_lineEndPositionList_count * 2;
@@ -1604,7 +1595,7 @@ function EDI_state_do_Delete(eventCommonData) {
 
             cursor_editLength_characters++;
             cursor_editLengthVisual++;
-            if (EDI_textByteList_bytes[cursor_editPosition] === CONST_EDI_ASCII_TAB) {
+            if (EDI_textByteList_bytes[cursor_editPosition] === 9 /*CONST_EDI_ASCII_TAB*/) {
                 let tabLength = 4 - (cursorVisualColumnIndex % 4);
                 cursor_editLengthVisual += (tabLength - 1);
             }
@@ -1693,7 +1684,7 @@ function EDI_state_do_Backspace(eventCommonData) {
             cursor_editLengthVisual++;
             cursor_indexColumn -= 1;
             cursorVisualColumnIndex--;
-            if (EDI_textByteList_bytes[cursor_editPosition] === CONST_EDI_ASCII_TAB) {
+            if (EDI_textByteList_bytes[cursor_editPosition] === 9 /*CONST_EDI_ASCII_TAB*/) {
                 // Undo the default path to avoid branching on default path
                 cursor_editLengthVisual--;
                 cursorVisualColumnIndex++;
@@ -2605,7 +2596,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
             // TODO: Why are you getting the text from the bytes here rather than using the bytes?
             const byte = EDI_textByteList_bytes[line_start + i];
             switch (byte) {
-                case CONST_EDI_ASCII_SPACE:
+                case 32 /*CONST_EDI_ASCII_SPACE*/:
                     seenSpaceCount++;
                     DETERMINE_decrementBy++;
                     if (seenSpaceCount % 4 === 0) {
@@ -2615,7 +2606,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
                         rank++;
                     }
                     break;
-                case CONST_EDI_ASCII_TAB:
+                case 9 /*CONST_EDI_ASCII_TAB*/:
                     if (seenSpaceCount > 0) {
                         rank++;
                         seenSpaceCount = 0;
@@ -2668,7 +2659,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
 
             const byte = EDI_textByteList_bytes[line_start + i];
             switch (byte) {
-                case CONST_EDI_ASCII_SPACE:
+                case 32 /*CONST_EDI_ASCII_SPACE*/:
                     seenSpaceCount++;
                     innerRemoveCount++;
                     mostRecent_decrementedVisualWidthAbsolute++;
@@ -2679,7 +2670,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
                         rank++;
                     }
                     break;
-                case CONST_EDI_ASCII_TAB:
+                case 9 /*CONST_EDI_ASCII_TAB*/:
                     if (seenSpaceCount > 0) {
                         rank++;
                         seenSpaceCount = 0;
@@ -3214,7 +3205,7 @@ function EDI_getEntireLineVisualWidth(lineStart, lineEnd) {
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3236,7 +3227,7 @@ function EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(lineS
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3280,7 +3271,7 @@ function EDI_ret_getIndexFromColumn_sameLine_newRxIsLarger(targetColumn, lineSta
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3323,7 +3314,7 @@ function EDI_ret_getIndexFromColumn_RESET(targetColumn, lineStart, lineEnd) {
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3362,7 +3353,7 @@ export function EDI_ret_getIndexFromX_RESET(rx, lineStart, lineEnd) {
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3398,7 +3389,7 @@ export function EDI_ret_getIndexFromX_sameLine_newRxIsLarger(goalRx, lineStart, 
     while (positionIndex < lineEnd) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3442,7 +3433,7 @@ function EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(goalRx, lineStart, startC
     while (positionIndex >= lineStart && positionIndex > 0) {
         let charLength = 1;
 
-        if (EDI_textByteList_bytes[positionIndex - 1] === CONST_EDI_ASCII_TAB) {
+        if (EDI_textByteList_bytes[positionIndex - 1] === 9 /*CONST_EDI_ASCII_TAB*/) {
             charLength = 4 - (visualColumns % 4);
         }
 
@@ -3536,11 +3527,11 @@ function EDI_measureEndExclusiveIndentationIndexColumn() {
     // i.e.: you can read directly from the byte array without worrying about a pending edit.
     outer: for (var i = 0; i < upperLimitIndexColumn; i++) {
         switch (EDI_textByteList_bytes[line_start + i]) {
-            case CONST_EDI_ASCII_SPACE:
+            case 32 /*CONST_EDI_ASCII_SPACE*/:
                 indentation_string_visualWidth++;
                 count++;
                 break;
-            case CONST_EDI_ASCII_TAB:
+            case 9 /*CONST_EDI_ASCII_TAB*/:
                 indentation_string_visualWidth += 4;
                 count++;
                 break;
@@ -4883,7 +4874,7 @@ function EDI_render_do_Scroll() {
     ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
     ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
     
-    const rightEdgeX = gutterWidthTotal - EDI_gutterPaddingRight;
+    const rightEdgeX = gutterWidthTotal - 6 /*EDI_gutterPaddingRight*/;
     
     const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
     
@@ -4980,7 +4971,7 @@ function EDI_render_do_RedrawCacheAsIs() {
     ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
     ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
     
-    const rightEdgeX = gutterWidthTotal - EDI_gutterPaddingRight;
+    const rightEdgeX = gutterWidthTotal - 6 /*EDI_gutterPaddingRight*/;
     
     const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
     
@@ -5560,11 +5551,11 @@ function EDI_render_do_IndentLess() {
                 //
                 const byte = EDI_textByteList_bytes[line_start + i]; // TODO: this should be using the bytes themselves no reason to use 'fromCharCode'
                 switch (byte) {
-                    case CONST_EDI_ASCII_SPACE:
+                    case 32 /*CONST_EDI_ASCII_SPACE*/:
                         seenSpace = true;
                         visualInnerRemoveCount++;
                         break;
-                    case CONST_EDI_ASCII_TAB:
+                    case 9 /*CONST_EDI_ASCII_TAB*/:
                         if (!seenSpace) {
                             visualInnerRemoveCount += (4 - (visualInnerRemoveCount % 4));
                             i++; /// the break outer won't increment need to consume this one
@@ -7608,7 +7599,7 @@ function EDI_drawGutter_Width(lineCount) {
     if (drawn_count_of_digits_longest_line_number === digitCountOfLargestLineNumber) return false;
 
     drawn_count_of_digits_longest_line_number = digitCountOfLargestLineNumber;
-    gutterWidthTotal = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth) + EDI_gutterPaddingLeft + EDI_gutterPaddingRight;
+    gutterWidthTotal = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth) + 3 /*EDI_gutterPaddingLeft*/ + 6 /*EDI_gutterPaddingRight*/;
 
     EDI_resizeCanvases(true);
     return true;
@@ -8195,7 +8186,7 @@ function EDI_onMouseDown(event) {
         indexColumnVisual = indexColumn;
     }
 
-    if (rX < -1 * EDI_gutterPaddingRight) {
+    if (rX < -1 * 6 /*EDI_gutterPaddingRight*/) {
         detailRank = 3;
         EDI_onMouseDownDetailRankThree(event.button, event.shiftKey, indexLine, indexColumn);
         return;
@@ -8723,11 +8714,11 @@ function EDI_cacheIndentation(originalIndexLine, originalIndexColumn, lastValidI
     // i.e.: you can read directly from the byte array without worrying about a pending edit.
     outer: for (var i = 0; i < upperLimitIndexColumn; i++) {
         switch (EDI_textByteList_bytes[line_start + i]) {
-            case CONST_EDI_ASCII_SPACE:
+            case 32 /*CONST_EDI_ASCII_SPACE*/:
                 indentation_string_visualWidth++;
                 count++;
                 break;
-            case CONST_EDI_ASCII_TAB:
+            case 9 /*CONST_EDI_ASCII_TAB*/:
                 indentation_string_visualWidth += 4 - (indentation_string_visualWidth % 4);
                 count++;
                 break;
@@ -8747,11 +8738,11 @@ function EDI_cacheIndentation(originalIndexLine, originalIndexColumn, lastValidI
         case 1 /*EnterKeyEventKind.StartOfLine: 1*/:
         case 4 /*EnterKeyEventKind.EndOfLine: 4*/:
             setOffset = 0;
-            EDI_cursor_enterKey_newLinePlusIndentation_byteList[uint8Array_length - 1] = CONST_EDI_ASCII_LINE_FEED;
+            EDI_cursor_enterKey_newLinePlusIndentation_byteList[uint8Array_length - 1] = 10 /*CONST_EDI_ASCII_LINE_FEED*/;
             break;
         case 3 /*EnterKeyEventKind.AmongALine: 3*/:
         case 6 /*EnterKeyEventKind.EndOfFile: 6*/:
-            EDI_cursor_enterKey_newLinePlusIndentation_byteList[0] = CONST_EDI_ASCII_LINE_FEED;
+            EDI_cursor_enterKey_newLinePlusIndentation_byteList[0] = 10 /*CONST_EDI_ASCII_LINE_FEED*/;
             break;
         default:
             throw new Error();
@@ -9001,14 +8992,14 @@ function EDI_onKeyDown_ArrowLeft(event) {
             cursor_indexColumn--;
             cursorVisualColumnIndex--;
             let visualCorruption = false;
-            visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === CONST_EDI_ASCII_TAB);
+            visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === 9 /*CONST_EDI_ASCII_TAB*/);
             
             while (cursor_indexColumn > 0) {
                 if (EDI_getCharacterPrevious_KIND(cursor_indexColumn, indexPosition) === originalCharacterKind) {
                     indexPosition--;
                     cursor_indexColumn--;
                     cursorVisualColumnIndex--;
-                    visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === CONST_EDI_ASCII_TAB);
+                    visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === 9 /*CONST_EDI_ASCII_TAB*/);
                 }
                 else {
                     break;
@@ -9023,7 +9014,7 @@ function EDI_onKeyDown_ArrowLeft(event) {
         else {
             if (cursor_indexColumn > 0) {
                 cursor_indexColumn--;
-                if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
+                if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === 9 /*CONST_EDI_ASCII_TAB*/) {
                     //cursorVisualColumnIndex -= (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
                     EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
                     EDI_ret_getIndexFromColumn_RESET(cursor_indexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
@@ -9136,7 +9127,7 @@ function EDI_onKeyDown_ArrowRight(event) {
             const line_end = ret_getLineBoundaryPositions_end;
             let indexPosition = ret_getLineBoundaryPositions_start + cursor_indexColumn;
             let originalCharacterKind = EDI_getCharacterCurrent_KIND(cursor_indexColumn, indexPosition, line_end);
-            if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
+            if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === 9 /*CONST_EDI_ASCII_TAB*/) {
                 cursorVisualColumnIndex += (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
             }
             else {
@@ -9147,7 +9138,7 @@ function EDI_onKeyDown_ArrowRight(event) {
 
             while (cursor_indexColumn < lastValidIndexColumn) {
                 if (EDI_getCharacterCurrent_KIND(cursor_indexColumn, indexPosition, line_end) === originalCharacterKind) {
-                    if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
+                    if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === 9 /*CONST_EDI_ASCII_TAB*/) {
                         cursorVisualColumnIndex += (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
                     }
                     else {
@@ -9163,7 +9154,7 @@ function EDI_onKeyDown_ArrowRight(event) {
         }
         else {
             if (cursor_indexColumn < lastValidIndexColumn) {
-                if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
+                if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === 9 /*CONST_EDI_ASCII_TAB*/) {
                     cursorVisualColumnIndex += (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
                 }
                 else {
@@ -9448,15 +9439,15 @@ function DIALOG_checkboxTrueTabsFalseSpaces_onchange() {
     settings_trueTabs_falseSpaces = checkboxTrueTabsFalseSpaces.checked;
     if (settings_trueTabs_falseSpaces) {
         EDI_on_tab_bytes = new Uint8Array(1);
-        EDI_on_tab_bytes[0] = CONST_EDI_ASCII_TAB;
+        EDI_on_tab_bytes[0] = 9 /*CONST_EDI_ASCII_TAB*/;
         ontab_visualWidth_perCharacter = 4;
     }
     else {
         EDI_on_tab_bytes = new Uint8Array(4);
-        EDI_on_tab_bytes[0] = CONST_EDI_ASCII_SPACE;
-        EDI_on_tab_bytes[1] = CONST_EDI_ASCII_SPACE;
-        EDI_on_tab_bytes[2] = CONST_EDI_ASCII_SPACE;
-        EDI_on_tab_bytes[3] = CONST_EDI_ASCII_SPACE;
+        EDI_on_tab_bytes[0] = 32 /*CONST_EDI_ASCII_SPACE*/;
+        EDI_on_tab_bytes[1] = 32 /*CONST_EDI_ASCII_SPACE*/;
+        EDI_on_tab_bytes[2] = 32 /*CONST_EDI_ASCII_SPACE*/;
+        EDI_on_tab_bytes[3] = 32 /*CONST_EDI_ASCII_SPACE*/;
         ontab_visualWidth_perCharacter = 1;
     }
 }
