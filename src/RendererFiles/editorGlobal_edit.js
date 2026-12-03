@@ -81,10 +81,6 @@ let lineHeight = 20;
 let virtualIndexLine = 0;
 let virtualCount = 0;
 
-//throw new Error('-1');
-// This set used to be -1 to indicate a non existent value, 500 "seems to work" but a proof of it being an equivalent solution has not thoroughly been thought out, only a sort of "yeah that probably works" kinda vibe.
-let ONSCROLLvirtualIndexLine = 500;
-
 /**
  * I'm gonna store this in the int32 array so that the editor scroll render function can access it from the already existing local reference of INTS.
  */
@@ -4813,11 +4809,10 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
 function EDI_render_do_Scroll() {
 
     const local_lineHeight = lineHeight;
+
+    const local_prevVli = virtualIndexLine;
     const local_currVli = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
     virtualIndexLine = local_currVli;
-
-    const local_prevVli = ONSCROLLvirtualIndexLine;
-    ONSCROLLvirtualIndexLine = local_currVli;
 
     let diff = local_currVli - local_prevVli;
 
@@ -7563,7 +7558,7 @@ function update_verticalVirtualizationBoundary(lineCount) {
  */
 function EDI_render_force_fullscreen_redraw() {
     virtualIndexLine = (EDI_lastReadNumber_scrollTop / lineHeight) | 0; // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
-    ONSCROLLvirtualIndexLine = virtualIndexLine + virtualCount;
+    virtualIndexLine = virtualIndexLine + virtualCount;
     EDI_render_do_Scroll();
 }
 
