@@ -19,38 +19,15 @@ function EXPLORER_onMeasure() {
     }
 }
 
-/**
- * TODO: This is approaching the point of being obsolete
- * 
- * 8 or the measured value
- */
-let firstSpanWidthValue = 8;
-
 let menuOptionX = 0;
 let menuOptionY = 0;
-
-/** TODO: obsolete */
-let itemHeightTotal = 0;
 
 /** Consider the existence of such methods as 'state_cursor_setIndex' before mutating state directly */
 let cursorIndex = 0;
 
-let virtualIndex_ofScrollTop = 0;
-
-/**
- * Hacky: Must initialize to a number other than 0 or else nothing renders.
- * 
- * TODO: This is no longer true because there is a function named 'forceFullscreen_renderScroll' so change this comment.
- */
-let virtualCount = 1;
-
 let unknownIdCounter = 1;
 
 let lastReadNumber_scrollTop = 0;
-
-let ringBufferIndexZero = 0;
-
-let ringBuffer_length = 0;
 
 /** TODO: what height should this start at? applicationRendererRoot.ts will eventually run initialization logic that actually does the measuring. */
 let itemHeightNumber = 20;
@@ -59,11 +36,6 @@ let boundingClientRect_left = 0;
 let boundingClientRect_top = 0;
 
 let show = 1;
-
-let isRenderPending = false;
-let isCheckingTrailingEdge = false;
-let scrollIsFetchingData = false;
-let boundingClientRect_isValid = false;
 
 let visualWidth_ofLongestLine_inChUnits = 0;
 
