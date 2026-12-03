@@ -380,16 +380,16 @@ export class ListComponent {
                 this.arrowUp(eventCtrlKey);
                 return;
             case 'ArrowRight':
-                event.preventDefault();
-                event.stopPropagation();
-                event = null; // these ones have async code that runs downstream and I need to do this for my own sanity for now TODO: is this true?
-                this.arrowRight(eventCtrlKey);
+                //event.preventDefault();
+                //event.stopPropagation();
+                //event = null; // these ones have async code that runs downstream and I need to do this for my own sanity for now TODO: is this true?
+                //this.arrowRight(eventCtrlKey);
                 return;
             case 'ArrowLeft':
-                event.preventDefault();
-                event.stopPropagation();
-                event = null; // these ones have async code that runs downstream and I need to do this for my own sanity for now TODO: is this true?
-            	this.arrowLeft(eventCtrlKey);
+                //event.preventDefault();
+                //event.stopPropagation();
+                //event = null; // these ones have async code that runs downstream and I need to do this for my own sanity for now TODO: is this true?
+            	//this.arrowLeft(eventCtrlKey);
             	return;
             case ' ':
             case 'Enter':
@@ -422,64 +422,11 @@ export class ListComponent {
     }
 
     arrowRight(ctrlKey) {
-        // TODO: consider: If holding ctrl, don't preventDefault so the user can scroll horizontally?
-
-        this.cursorIndex = this.state_cursor_validateIndex(this.cursorIndex);
-
-        // TODO: 'ArrowRight' when the cursor is on a valid item but isn't part of the virtualization result.
-        let ringBufferIndexItem = this.toRingBufferIndex(this.cursorIndex);
-        if (ringBufferIndexItem < 0) return;
-
-        this.getElementAt(this.cursorIndex);
-        let depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-        let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
         
-        if (nodeKind === 1 /*TreeViewNodeKind.isExpandable_isExpanded: 1*/) {
-            if (this.cursorIndex + 1 < this.count) {
-                if (this.getDepth(this.cursorIndex + 1) > depth) {
-                    this.cursorIndex = this.state_cursor_validateIndex(this.cursorIndex + 1);
-                    this.renderCursor_ScrollIntoView_Or_RenderCursor();
-                }
-            }
-        }
-        else if (nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/) {
-            this.expandCollapseIconWasClicked(this.cursorIndex, ringBufferIndexItem);
-        }
     }
 
     arrowLeft(ctrlKey) {
-        // TODO: consider: If holding ctrl, don't preventDefault so the user can scroll horizontally?
-
-        this.cursorIndex = this.state_cursor_validateIndex(this.cursorIndex);
-
-        // TODO: 'ArrowLeft' when the cursor is on a valid item but isn't part of the virtualization result.
-        let ringBufferIndexItem = this.toRingBufferIndex(this.cursorIndex);
-        if (ringBufferIndexItem < 0) return;
-
-        this.getElementAt(this.cursorIndex);
-        let depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-        let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
         
-        if (nodeKind === 1 /*TreeViewNodeKind.isExpandable_isExpanded: 1*/) {
-            this.expandCollapseIconWasClicked(this.cursorIndex, ringBufferIndexItem);
-        }
-        else {
-            let distanceToParent = 0;
-            for (let i = this.cursorIndex - 1; i >= 0; i--) {
-                // If ithElementDepth < currentDepth; // then ithElement is the parent of current.
-                if (this.getDepth(i) < depth) {
-                    distanceToParent++;
-                    break;
-                }
-                else {
-                    distanceToParent++;
-                }
-            }
-            if (distanceToParent > 0) {
-                this.cursorIndex = this.state_cursor_validateIndex(this.cursorIndex - distanceToParent);
-                this.renderCursor_ScrollIntoView_Or_RenderCursor();
-            }
-        }
     }
 
     space_or_enter(key) {

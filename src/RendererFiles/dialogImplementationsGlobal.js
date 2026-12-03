@@ -1,5 +1,5 @@
 import {aaaApp} from "./applicationRendererRoot.js"
-import {TreeViewComponent, treeViewComponent_staticRunner} from "./treeViewComponent.js"
+import {TreeViewComponent, fTreeView_poolret_pooledNode_key, fTreeView_poolret_pooledNode_depth, byteTreeView_byteret_pooledNode_nodeKind} from "./treeViewComponent.js"
 import {FindAll_options_matchWord, Set_FindAll_options_matchWord, EDI_Settings_Create, EDI_Settings_Delete, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
 import {EXPLORER_openInEditor} from './explorerGlobal.js'
 import {APP_colors, set_colors_to_dark, set_colors_to_light} from './colors.js'
@@ -8,7 +8,7 @@ import {APP_colors, set_colors_to_dark, set_colors_to_light} from './colors.js'
  * @type {TreeViewComponent}
  */
 const FindAll_treeViewComponent = new TreeViewComponent(
-    16, treeViewComponent_staticRunner, FindAll_renderLines, FindAll_expandCollapseIconWasClicked, FindAll_dblClick_or_space_or_enter, FindAll_oncontextmenu, FindAll_onMeasure);
+    16, FindAll_renderLines, FindAll_expandCollapseIconWasClicked, FindAll_dblClick_or_space_or_enter, FindAll_oncontextmenu, FindAll_onMeasure);
 
 let FindAll_actualData = null;
 const FindAll_actualData_EMPTY = {
@@ -114,8 +114,8 @@ function FindAll_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, de
 
     if (FindAll_actualData.fileEntries.length > 0) {
         FindAll_treeViewComponent.getElementAt(lineIndexLower);
-        indexFile = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-        let l_depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+        indexFile = fTreeView_poolret_pooledNode_key;
+        let l_depth = fTreeView_poolret_pooledNode_depth;
         if (l_depth !== 0) {
             let parentIndexAndDistanceToParent = FindAll_treeViewComponent.getParentItemIndex_andTheDistanceToParent(lineIndexLower);
             if (parentIndexAndDistanceToParent === null || parentIndexAndDistanceToParent === undefined) {
@@ -143,9 +143,9 @@ function FindAll_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, de
             if (i < COUNT_ABSTRACT) {
                 FindAll_treeViewComponent.getElementAt(i);
                 // key is the index of the ...
-                const key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-                const depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-                const nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+                const key = fTreeView_poolret_pooledNode_key;
+                const depth = fTreeView_poolret_pooledNode_depth;
+                const nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
                 let name = '~';
                 if (fileMatchesIndex !== -1) {
@@ -216,9 +216,9 @@ function FindAll_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, de
 
 function FindAll_expandCollapseIconWasClicked(indexItem, ringBufferIndexItem) {
     FindAll_treeViewComponent.getElementAt(indexItem);
-    const key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-    const depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-    const nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+    const key = fTreeView_poolret_pooledNode_key;
+    const depth = fTreeView_poolret_pooledNode_depth;
+    const nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
     if (nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/) {
         FindAll_treeViewComponent.setNodeKind(indexItem, 1 /*TreeViewNodeKind.isExpandable_isExpanded: 1*/);
@@ -268,8 +268,8 @@ async function FindAll_dblClick_or_space_or_enter(eventKey, indexItem, ringBuffe
 
     if (FindAll_actualData.fileEntries.length > 0) {
         FindAll_treeViewComponent.getElementAt(indexItem);
-        indexFile = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-        let l_depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+        indexFile = fTreeView_poolret_pooledNode_key;
+        let l_depth = fTreeView_poolret_pooledNode_depth;
         if (l_depth !== 0) {
             let parentIndexAndDistanceToParent = FindAll_treeViewComponent.getParentItemIndex_andTheDistanceToParent(indexItem);
             if (parentIndexAndDistanceToParent === null || parentIndexAndDistanceToParent === undefined) {

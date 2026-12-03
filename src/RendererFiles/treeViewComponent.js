@@ -1,111 +1,98 @@
-export const fTreeView_poolret_pooledNode_key = 28;
-export const fTreeView_poolret_pooledNode_depth = 29;
+let queueHead = 0;
+let queueTail = 0;
+let renderIsPending = false;
 
-class TreeViewComponent_staticRunner {
-    constructor() {
-        this.queueHead = 0;
-        this.queueTail = 0;
-        this.renderIsPending = false;
+const MASTER_RENDER_BUFFER = new Uint8Array(32 /*CAPACITY*/ * 2); // 64 bytes
 
-        this.CAPACITY = 32;
-        this.UI_SLOT_MASK = this.CAPACITY - 1; // 31
-        this.MASTER_RENDER_BUFFER = new Uint8Array(this.CAPACITY * 2); // 64 bytes
+const runnerContexts = [];
+const freeRunnerIds = [];
 
-        this.runnerContexts = [];
-        this.freeRunnerIds = [];
+// Bind once in constructor so rAF doesn't allocate a closure per frame
+//let renderLoop = TreeViewComponent_render_do.bind(this);
 
-        // Bind once in constructor so rAF doesn't allocate a closure per frame
-        this.renderLoop = this.TreeViewComponent_render_do.bind(this);
+// ====
+export let byteTreeView_byteret_pooledNode_nodeKind = 0;
+export let fTreeView_poolret_pooledNode_key = 0;
+export let fTreeView_poolret_pooledNode_depth = 0;
+// ====
 
-        // ====
-        this.byteTreeView_byteret_pooledNode_nodeKind = 0;
-        this.fTreeView_poolret_pooledNode_key = 0;
-        this.fTreeView_poolret_pooledNode_depth = 0;
-        // ====
-    }
-
-    TreeViewComponent_render_request(renderKind, runnerId) {
-        const count = this.queueTail - this.queueHead;
-        
-        if (count > 0) {
-            const lastByteOffset = ((this.queueTail - 1) & this.UI_SLOT_MASK) << 1;
-            if (
-                this.MASTER_RENDER_BUFFER[lastByteOffset] === renderKind &&
-                this.MASTER_RENDER_BUFFER[lastByteOffset + 1] === runnerId
-            ) {
-                return;
-            }
-        }
-
-        // Guard against buffer overflow within a single frame
-        if (count >= this.CAPACITY) {
-            this.TreeViewComponent_render_do();
-        }
-
-        const byteOffset = (this.queueTail & this.UI_SLOT_MASK) << 1;
-        this.MASTER_RENDER_BUFFER[byteOffset] = renderKind;
-        this.MASTER_RENDER_BUFFER[byteOffset + 1] = runnerId;
-        this.queueTail++;
-
-        if (!this.renderIsPending) {
-            this.renderIsPending = true;
-            requestAnimationFrame(this.renderLoop);
+function TreeViewComponent_staticRunner_TreeViewComponent_render_request(renderKind, runnerId) {
+    const count = queueTail - queueHead;
+    
+    if (count > 0) {
+        const lastByteOffset = ((queueTail - 1) & 31 /*UI_SLOT_MASK*/) << 1;
+        if (
+            MASTER_RENDER_BUFFER[lastByteOffset] === renderKind &&
+            MASTER_RENDER_BUFFER[lastByteOffset + 1] === runnerId
+        ) {
+            return;
         }
     }
 
-    TreeViewComponent_render_do() {
-        while (this.queueHead !== this.queueTail) {
-            const byteOffset = (this.queueHead & this.UI_SLOT_MASK) << 1;
-            const renderKind = this.MASTER_RENDER_BUFFER[byteOffset];
-            const runnerId = this.MASTER_RENDER_BUFFER[byteOffset + 1];
-            this.queueHead++;
-
-            const component = this.runnerContexts[runnerId];
-            if (!component) continue; // Component was removed before frame fired
-
-            switch (renderKind) {
-                case 4 /*TREEVIEWrenderKind.Scroll: 4*/:
-                    component.renderScroll();
-                    break;
-                case 1 /*TREEVIEWrenderKind.Cursor: 1*/:
-                    component.TreeViewComponent_render_do_Cursor();
-                    break;
-                case 8 /*TREEVIEWrenderKind.Resize: 8*/:
-                    component.renderResize();
-                    break;
-                // ... remaining cases
-            }
-        }
-        this.renderIsPending = false;
+    // Guard against buffer overflow within a single frame
+    if (count >= 32 /*CAPACITY*/) {
+        TreeViewComponent_render_do();
     }
 
-    add(treeViewComponent) {
-        if (this.freeRunnerIds.length > 0) {
-            const reusedId = this.freeRunnerIds.pop();
-            this.runnerContexts[reusedId] = treeViewComponent;
-            return reusedId;
-        }
-        this.runnerContexts.push(treeViewComponent);
-        return this.runnerContexts.length - 1;
-    }
+    const byteOffset = (queueTail & 31 /*UI_SLOT_MASK*/) << 1;
+    MASTER_RENDER_BUFFER[byteOffset] = renderKind;
+    MASTER_RENDER_BUFFER[byteOffset + 1] = runnerId;
+    queueTail++;
 
-    remove(treeViewComponent) {
-        const id = treeViewComponent.runnerId;
-        if (id == null || this.runnerContexts[id] !== treeViewComponent) {
-            throw new Error("Invalid or unregistered runnerId");
-        }
-        this.runnerContexts[id] = null;
-        this.freeRunnerIds.push(id);
+    if (!renderIsPending) {
+        renderIsPending = true;
+        requestAnimationFrame(TreeViewComponent_staticRunner_TreeViewComponent_render_do);
     }
+}
+
+function TreeViewComponent_staticRunner_TreeViewComponent_render_do() {
+    while (queueHead !== queueTail) {
+        const byteOffset = (queueHead & 31 /*UI_SLOT_MASK*/) << 1;
+        const renderKind = MASTER_RENDER_BUFFER[byteOffset];
+        const runnerId = MASTER_RENDER_BUFFER[byteOffset + 1];
+        queueHead++;
+
+        const component = runnerContexts[runnerId];
+        if (!component) continue; // Component was removed before frame fired
+
+        switch (renderKind) {
+            case 4 /*TREEVIEWrenderKind.Scroll: 4*/:
+                component.renderScroll();
+                break;
+            case 1 /*TREEVIEWrenderKind.Cursor: 1*/:
+                component.TreeViewComponent_render_do_Cursor();
+                break;
+            case 8 /*TREEVIEWrenderKind.Resize: 8*/:
+                component.renderResize();
+                break;
+            // ... remaining cases
+        }
+    }
+    renderIsPending = false;
+}
+
+function TreeViewComponent_staticRunner_add(treeViewComponent) {
+    if (freeRunnerIds.length > 0) {
+        const reusedId = freeRunnerIds.pop();
+        runnerContexts[reusedId] = treeViewComponent;
+        return reusedId;
+    }
+    runnerContexts.push(treeViewComponent);
+    return runnerContexts.length - 1;
+}
+
+function TreeViewComponent_staticRunner_remove(treeViewComponent) {
+    const id = treeViewComponent.runnerId;
+    if (id == null || runnerContexts[id] !== treeViewComponent) {
+        throw new Error("Invalid or unregistered runnerId");
+    }
+    runnerContexts[id] = null;
+    freeRunnerIds.push(id);
 }
 
 // TODO: an idea to consider:
 // Create a "single" "staticRunner" and use a size of 32 or maybe 64 and then use the same one for every component? instead of everyone having 32 slots and 99% of the time only 1 component is using its slots at a time.
 // because the array of "components" or something is just internally an array of object references so there's no deoptimization relative to what currently exists for you putting any object reference in it.
-
-
-/** TODO: Does JavaScript have static classes, I don't want to go down a rabbit hole right now. */
-export const treeViewComponent_staticRunner = new TreeViewComponent_staticRunner();
 
 /**
  * You could probably calculate the ringBuffer diff in the scroll event then pass that information to a non-TreeViewComponent defined function.
@@ -114,20 +101,17 @@ export const treeViewComponent_staticRunner = new TreeViewComponent_staticRunner
  */
 export class TreeViewComponent {
     /**
-     * @param {number} initialCapacityAbstract 
-     * @param {TreeViewComponent_staticRunner} treeViewComponent_staticRunner 
+     * @param {number} initialCapacityAbstract
      */
-    constructor(initialCapacityAbstract, treeViewComponent_staticRunner, renderLines, expandCollapseIconWasClicked, dblClick_or_space_or_enter, oncontextmenu, onMeasure) {
+    constructor(initialCapacityAbstract, renderLines, expandCollapseIconWasClicked, dblClick_or_space_or_enter, oncontextmenu, onMeasure) {
 
         this.renderLines = renderLines;
         this.expandCollapseIconWasClicked = expandCollapseIconWasClicked;
         this.dblClick_or_space_or_enter = dblClick_or_space_or_enter;
         this.oncontextmenu = oncontextmenu;
         this.onMeasure = onMeasure;
-
-        this.treeViewComponent_staticRunner = treeViewComponent_staticRunner;
         
-        this.runnerId = treeViewComponent_staticRunner.add(this);
+        this.runnerId = TreeViewComponent_staticRunner_add(this);
 
         this.rootElement = document.createElement('div');
         this.rootElement.classList.add('TREEVIEW', 'unselectable');
@@ -207,7 +191,7 @@ export class TreeViewComponent {
 
     dispose() {
         this.draw_removeEvents();
-        this.treeViewComponent_staticRunner.remove(this);
+        TreeViewComponent_staticRunner_remove(this);
         this.rootElement.remove();
     }
     
@@ -471,8 +455,8 @@ export class TreeViewComponent {
         if (ringBufferIndexItem < 0) return;
 
         this.getElementAt(this.cursorIndex);
-        let depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-        let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+        let depth = fTreeView_poolret_pooledNode_depth;
+        let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
         
         if (nodeKind === 1 /*TreeViewNodeKind.isExpandable_isExpanded: 1*/) {
             if (this.cursorIndex + 1 < this.countAbstract) {
@@ -497,8 +481,8 @@ export class TreeViewComponent {
         if (ringBufferIndexItem < 0) return;
 
         this.getElementAt(this.cursorIndex);
-        let depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-        let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+        let depth = fTreeView_poolret_pooledNode_depth;
+        let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
         
         if (nodeKind === 1 /*TreeViewNodeKind.isExpandable_isExpanded: 1*/) {
             this.expandCollapseIconWasClicked(this.cursorIndex, ringBufferIndexItem);
@@ -665,13 +649,13 @@ export class TreeViewComponent {
      * TODO: intra-app resizes or movements will also invoke this; i.e.: if a list is shown in a dialog and the dialog is resized or moved.
      */
     event_windowResize() {
-        this.treeViewComponent_staticRunner.TreeViewComponent_render_request(8 /*TREEVIEWrenderKind.Resize: 8*/, this.runnerId);
+        TreeViewComponent_staticRunner_TreeViewComponent_render_request(8 /*TREEVIEWrenderKind.Resize: 8*/, this.runnerId);
     }
 
     event_scroll() {
         this.scrollLeft = this.scrollViewport.scrollLeft;
         this.scrollTop = this.scrollViewport.scrollTop;
-        this.treeViewComponent_staticRunner.TreeViewComponent_render_request(4 /*TREEVIEWrenderKind.Scroll: 4*/, this.runnerId);
+        TreeViewComponent_staticRunner_TreeViewComponent_render_request(4 /*TREEVIEWrenderKind.Scroll: 4*/, this.runnerId);
     }
 
     // tvnl_
@@ -691,9 +675,9 @@ export class TreeViewComponent {
      */
     getElementAt(index_abstract) {
         let index_literal = index_abstract * this.fieldCount;
-        treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind = this.dataLiteral[index_literal + this.nodeKindOffset];
-        treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key = this.dataLiteral[index_literal + this.keyOffset];
-        treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth = this.dataLiteral[index_literal + this.depthOffset];
+        byteTreeView_byteret_pooledNode_nodeKind = this.dataLiteral[index_literal + this.nodeKindOffset];
+        fTreeView_poolret_pooledNode_key = this.dataLiteral[index_literal + this.keyOffset];
+        fTreeView_poolret_pooledNode_depth = this.dataLiteral[index_literal + this.depthOffset];
     }
 
     getKey(index_abstract) {

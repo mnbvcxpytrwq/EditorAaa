@@ -1,11 +1,5 @@
-import {
-    TreeViewComponent,
-    treeViewComponent_staticRunner,
-} from './treeViewComponent.js'
-import {
-    MENU_MenuOption_factory,
-    menuSet,
-} from './menuGlobal.js'
+import { TreeViewComponent, fTreeView_poolret_pooledNode_key, fTreeView_poolret_pooledNode_depth, byteTreeView_byteret_pooledNode_nodeKind } from './treeViewComponent.js'
+import { MENU_MenuOption_factory, menuSet, } from './menuGlobal.js'
 import {set_shouldUseCSharpToSaveFileWhenPossible, sendTransaction_MessageKind_textDocument_didOpen} from './applicationRendererRoot.js'
 import {EDI_state_setText_byteArray, EDI_toExtensionKind, EDI_onResize} from './editorGlobal_edit.js'
 import {WIDGET_show} from './widgetGlobal.js'
@@ -112,7 +106,7 @@ const EXPLORER_pathIdToDisplayNameMap = new Map();
  * @type {TreeViewComponent}
  */
 const EXPLORER_treeViewComponent = new TreeViewComponent(
-    16, treeViewComponent_staticRunner, EXPLORER_renderLines, EXPLORER_expandCollapseIconWasClicked, EXPLORER_dblClick_or_space_or_enter, EXPLORER_oncontextmenu, EXPLORER_onMeasure);
+    16, EXPLORER_renderLines, EXPLORER_expandCollapseIconWasClicked, EXPLORER_dblClick_or_space_or_enter, EXPLORER_oncontextmenu, EXPLORER_onMeasure);
 EXPLORER_treeViewComponent.initialize(document.getElementById('EXPLORER'), null);
 
 function EXPLORER_setChosenDirectory(chosenDirectoryAbsolutePath, chosenDirectoryBasename, chosenDirectoryAbsolutePathId) {
@@ -209,9 +203,9 @@ function EXPLORER_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, d
         if (i >= decodingBoundLower && i < decodingBoundUpper) {
             if (i < COUNT_ABSTRACT) {
                 EXPLORER_treeViewComponent.getElementAt(i);
-                const key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-                const depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-                const nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+                const key = fTreeView_poolret_pooledNode_key;
+                const depth = fTreeView_poolret_pooledNode_depth;
+                const nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
                 let name = STRINGS_MAP_BY_PATH_ID.get(key);
                 if (name === null || name === undefined) {
@@ -253,9 +247,9 @@ function EXPLORER_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, d
 
 async function EXPLORER_expandCollapseIconWasClicked(indexItem, ringBufferIndexItem) {
     EXPLORER_treeViewComponent.getElementAt(indexItem);
-    const key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-    const depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-    const nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+    const key = fTreeView_poolret_pooledNode_key;
+    const depth = fTreeView_poolret_pooledNode_depth;
+    const nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
     if (nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/) {
         EXPLORER_treeViewComponent.setNodeKind(indexItem, 1 /*TreeViewNodeKind.isExpandable_isExpanded: 1*/);
@@ -355,8 +349,8 @@ function EXPLORER_findCutTreeViewNodeAmongChildren(startIndex, insertionCount) {
 
 async function EXPLORER_dblClick_or_space_or_enter(eventKey, indexItem, ringBufferIndexItem) {
     EXPLORER_treeViewComponent.getElementAt(indexItem);
-    let key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-    let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+    let key = fTreeView_poolret_pooledNode_key;
+    let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
     if (nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/) {
         // TODO: open the file by id in one ipc call
@@ -383,9 +377,9 @@ function EXPLORER_oncontextmenu(indexItem, event_button, event_clientX, event_cl
 
     // TODO: !!!! You might need to be careful with async and the TreeView_pooledNode; I'm not certain whether you do or don't have to be careful, and I don't feel like looking into it at the moment.
     EXPLORER_treeViewComponent.getElementAt(indexItem);
-    let key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-    let depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-    let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+    let key = fTreeView_poolret_pooledNode_key;
+    let depth = fTreeView_poolret_pooledNode_depth;
+    let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
     let target = {
         id: key,
@@ -423,9 +417,9 @@ function EXPLORER_oncontextmenu(indexItem, event_button, event_clientX, event_cl
  */
 function EXPLORER_removeFromNodeList(indexItem) {
     EXPLORER_treeViewComponent.getElementAt(indexItem);
-    let key = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_key;
-    let depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
-    let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+    let key = fTreeView_poolret_pooledNode_key;
+    let depth = fTreeView_poolret_pooledNode_depth;
+    let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
 
     if (nodeKind === 3 /*TreeViewNodeKind.NOTisExpandable_isExpanded: 3*/) {
         alert("TODO: if (nodeKind === ...TreeViewNodeKind.NOTisExpandable_isExpanded())");
@@ -709,8 +703,8 @@ async function CommandKind_Paste_MenuOnClick_Paste(entry, menuRequest) {
     if (local_EXPLORER_menuOptionPaste_object === null || local_EXPLORER_menuOptionPaste_object === undefined) { return; }
 
     EXPLORER_treeViewComponent.getElementAt(menuRequest.target.indexItem);
-    let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
-    let depthOfTheParent = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+    let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
+    let depthOfTheParent = fTreeView_poolret_pooledNode_depth;
     let destinationIsCollapsed = nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/ || nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/;
 
     const pasteResult = await window.myAPI.pasteClipboardAbsolutePathToDirectory(entry.absolutePath, local_EXPLORER_menuOptionPaste_object.id);
@@ -742,10 +736,10 @@ async function CommandKind_Paste_MenuOnClick_Paste(entry, menuRequest) {
         //
         for (let i_targetDepth = 0; i_targetDepth < pasteResult.indexOf; i_targetDepth++) {
             EXPLORER_treeViewComponent.getElementAt(someIndex);
-            let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+            let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
             let isCollapsed = nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/ || nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/;
 
-            let d_of_presumed_correct_depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+            let d_of_presumed_correct_depth = fTreeView_poolret_pooledNode_depth;
             if (d_of_presumed_correct_depth !== targetDepth) {
                 // Validate the target you paste into's child count
                 break;
@@ -822,8 +816,8 @@ async function NewFile_Directory_WIDGET_InputText_callback(widgetResult) {
     const target = widgetResult.request.target;
 
     EXPLORER_treeViewComponent.getElementAt(target.indexItem);
-    let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
-    let depthOfTheParent = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+    let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
+    let depthOfTheParent = fTreeView_poolret_pooledNode_depth;
     let isCollapsed = nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/ || nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/;
 
     const newFileResult = await window.myAPI.newFile(entry.absolutePath, widgetResult.resultData, /*isDirectory*/ true);
@@ -843,10 +837,10 @@ async function NewFile_Directory_WIDGET_InputText_callback(widgetResult) {
         //
         for (let i_targetDepth = 0; i_targetDepth < newFileResult.indexOf; i_targetDepth++) {
             EXPLORER_treeViewComponent.getElementAt(someIndex);
-            let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+            let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
             let isCollapsed = nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/ || nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/;
 
-            let d_of_presumed_correct_depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+            let d_of_presumed_correct_depth = fTreeView_poolret_pooledNode_depth;
             if (d_of_presumed_correct_depth !== targetDepth) {
                 // Validate the target you paste into's child count
                 break;
@@ -888,8 +882,8 @@ async function NewFile_File_WIDGET_InputText_callback(widgetResult) {
     const target = widgetResult.request.target;
     
     EXPLORER_treeViewComponent.getElementAt(target.indexItem);
-    let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
-    let depthOfTheParent = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+    let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
+    let depthOfTheParent = fTreeView_poolret_pooledNode_depth;
     let isCollapsed = nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/ || nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/;
 
     const newFileResult = await window.myAPI.newFile(entry.absolutePath, widgetResult.resultData, /*isDirectory*/ false);
@@ -907,10 +901,10 @@ async function NewFile_File_WIDGET_InputText_callback(widgetResult) {
     //
     for (let i_targetDepth = 0; i_targetDepth < newFileResult.indexOf; i_targetDepth++) {
         EXPLORER_treeViewComponent.getElementAt(someIndex);
-        let nodeKind = treeViewComponent_staticRunner.byteTreeView_byteret_pooledNode_nodeKind;
+        let nodeKind = byteTreeView_byteret_pooledNode_nodeKind;
         let isCollapsed = nodeKind === 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/ || nodeKind === 4 /*TreeViewNodeKind.NOTisExpandable_NOTisExpanded: 4*/;
 
-        let d_of_presumed_correct_depth = treeViewComponent_staticRunner.fTreeView_poolret_pooledNode_depth;
+        let d_of_presumed_correct_depth = fTreeView_poolret_pooledNode_depth;
         if (d_of_presumed_correct_depth !== targetDepth) {
             // Validate the target you paste into's child count
             break;
