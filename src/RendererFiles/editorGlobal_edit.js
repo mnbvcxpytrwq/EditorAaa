@@ -4819,16 +4819,16 @@ function EDI_render_do_Scroll() {
     const local_prevVli = ONSCROLLvirtualIndexLine;
     ONSCROLLvirtualIndexLine = local_currVli;
 
-    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
-        EDI_finalizeEdit();
-    }
-
     let diff = local_currVli - local_prevVli;
 
     const local_virtualCount = virtualCount;
     let new_lowerBound = 0;
 
     if (diff !== 0) {
+        if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
+            EDI_finalizeEdit();
+        }
+
         if (diff >= local_virtualCount || diff <= -local_virtualCount) {
             new_lowerBound = local_currVli;
             diff = local_virtualCount; // Bound the loop run to the size of your screen viewport
