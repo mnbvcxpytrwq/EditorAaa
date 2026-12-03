@@ -9,7 +9,7 @@ let isRenderPending = false;
  */
 let pending_renderKind = 0;
 
-let tooltipExists = false;
+export let tooltipExists = false;
 
 function TOOLTIP_render_request(renderKind) {
     pending_renderKind = renderKind;
