@@ -496,13 +496,12 @@ let EDI_cursor_EDI_duplication_arrayLineVisualLengths = null;
 let EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
 
 /**
- * TODO: Make chunkSize the amount of characters that can fit from viewport_0_pixel to viewport_whateverTheTotalPixelWidthOrWhatever_pixel but in character units of the monospace form...
+ * TODO: Make "chunkSize" the amount of characters that can fit from viewport_0_pixel to viewport_whateverTheTotalPixelWidthOrWhatever_pixel but in character units of the monospace form...
  * ...just make sure you add a minimum so a small width screen doesn't thrash tokens...
  * ...actually... can you put a minimum cause then single character identifiers are gonna break...
  * ...but you probably have a minimumDueToScreenWidth and that has a minimum of its own and you can still separately have 1 character identifiers.
  */
-const chunkSize = 2048;
-const charBuffer = new Uint16Array(chunkSize);
+const charBuffer = new Uint16Array(2048 /*chunkSize*/);
 
 /**
  * Google AI: "I want to make a Custom TextDecoder"
@@ -515,7 +514,7 @@ class EDI_CustomDecoder {
     /**
      * TODO: Validate this statement that Google AI made:
      * Bonus _flushBuffer tip: In EDI_CustomDecoder._flushBuffer, calling String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx))
-     * (since chunkSize is 2048, well below V8's argument stack limit of ~65,536) avoids building chunkStr via += in a loop.
+     * (since "chunkSize" is 2048, well below V8's argument stack limit of ~65,536) avoids building chunkStr via += in a loop.
      */
     _flushBuffer(bufIdx) {
         let chunkStr = '';
@@ -543,7 +542,6 @@ class EDI_CustomDecoder {
         const sharedBytes = bytesParam;
         const styles = stylesParam;
         const local_styles_count = stylesParam_COUNT;
-        const limit = chunkSize;
         const local_charBuffer = charBuffer;
 
         let i = start;
@@ -656,7 +654,7 @@ class EDI_CustomDecoder {
      * @returns {string} The decoded, tab-expanded string
      */
     decodeLineWithTabs(bytes, start, end, tabWidth = 4, startCol = 0) {
-        const limit = chunkSize;
+        const limit = 2048 /*chunkSize*/;
         const local_charBuffer = charBuffer;
 
         let i = start;
