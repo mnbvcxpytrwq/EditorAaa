@@ -551,6 +551,8 @@ class EDI_CustomDecoder {
             let outStr = '';
             let bufIdx = 0;
 
+            // TODO: This version is not bounds safe. Because it doesn't have a guarantee that the edit was finalized and thus that the styleBuffer was resized if too small...
+            // ...but it doesn't matter because this is only used for edits, versus the far hotter path of scrolling.
             const initialStyleId = i < local_styles_count ? styles[i] : 0;
 
             // Inner token consumption loop: runs entirely inside local registers
@@ -2196,6 +2198,10 @@ function EDI_finalizeEdit() {
         case 4 /*EditKind.RemoveTextNoBatching: 4*/:
             indexLine_editOccurredOn = EDI_finalizeEdit_DeleteLtr_BackspaceRtl_RemoveTextNoBatching(indexLine_editOccurredOn);
             break;
+    }
+
+    if (styleBuffer_capacity < textByteList_count) {
+        EDI_styleBuffer_ensureCapacityForInsertion(0, textByteList_count);
     }
 }
 
@@ -5040,6 +5046,10 @@ function EDI_render_do_RedrawCacheAsIs() {
     }
 }
 
+/**
+ * Relies on `if (styleBuffer_capacity < textByteList_count) { EDI_styleBuffer_ensureCapacityForInsertion(0, textByteList_count); }`
+ * from `EDI_finalizeEdit` in order to guarantee within bound reads on `EDI_styleBuffer` (aka: `local_styles`)
+ */
 function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLineIndex) {
 
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
@@ -5053,14 +5063,14 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     }
             
     const new_loopLimit = loopLimit_argument;
-            
+
     const local_virtualCount = virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     const local_EDI_tokenColors = EDI_tokenColors;
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
-    const local_styles_count = styleBuffer_count;
+    const maxStyleLen = local_styles.length; // Gives V8 BCE static proof
     const charBuffer = EDI_decoder_CUSTOM.charBuffer;
 
     // V8 Bounds-Check Elimination (BCE) by providing a clamp against the trusted `.length` field.
@@ -5092,21 +5102,25 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
         }
 
         if (new_lineStart !== new_lineEnd) {
+
+            // Single unified loop — no Phase 2 needed!
+            const safeLineEnd = new_lineEnd < maxStyleLen ? new_lineEnd : maxStyleLen; // remove bound checks
+
             /** @type {number} spanIndex - The span index to write to */
             let spanIndex = 0;
 
             let innerI = new_lineStart;
             let col = 0; // Completely local counter now, no object tracking property needed!
 
-            while (innerI < new_lineEnd) {
+            while (innerI < safeLineEnd) {
                 let outStr = '';
                 let bufIdx = 0;
 
-                const initialStyleId = innerI < local_styles_count ? local_styles[innerI] : 0;
+                const initialStyleId = local_styles[innerI];
 
                 // Inner token consumption loop: runs entirely inside local registers
-                while (innerI < new_lineEnd) {
-                    if ((innerI < local_styles_count ? local_styles[innerI] : 0) !== initialStyleId) {
+                while (innerI < safeLineEnd) {
+                    if (local_styles[innerI] !== initialStyleId) {
                         break; // Hit a token boundary, drop out to push this span
                     }
 
@@ -5140,17 +5154,17 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                     // Multi-byte UTF-8 parsing
                     if ((codePoint & 0x80) !== 0) {
                         if ((codePoint & 0xE0) === 0xC0) {
-                            if (innerI < new_lineEnd) codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[innerI++] & 0x3F);
+                            if (innerI < safeLineEnd) codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[innerI++] & 0x3F);
                         }
                         else if ((codePoint & 0xF0) === 0xE0) {
-                            if (innerI + 1 < new_lineEnd) {
+                            if (innerI + 1 < safeLineEnd) {
                                 codePoint = ((codePoint & 0x0F) << 12) |
                                     ((local_bytes[innerI++] & 0x3F) << 6) |
                                     (local_bytes[innerI++] & 0x3F);
                             }
                         }
                         else if ((codePoint & 0xF8) === 0xF0) {
-                            if (innerI + 2 < new_lineEnd) {
+                            if (innerI + 2 < safeLineEnd) {
                                 codePoint = ((codePoint & 0x07) << 18) |
                                     ((local_bytes[innerI++] & 0x3F) << 12) |
                                     ((local_bytes[innerI++] & 0x3F) << 6) |
