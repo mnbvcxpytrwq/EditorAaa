@@ -4940,8 +4940,8 @@ function EDI_render_do_RedrawCacheAsIs() {
 
     const ctxText = text_canvasCtx;
     
-    const view_startLineIndex = virtualIndexLine;
-    const view_upperLineIndexExclusive = view_startLineIndex + local_virtualCount;
+    const local_currVli = virtualIndexLine;
+    const view_upperLineIndexExclusive = local_currVli + local_virtualCount;
 
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
@@ -4965,7 +4965,7 @@ function EDI_render_do_RedrawCacheAsIs() {
     //new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
 
     let ringBufferIndex = ringBuffer_indexZero - 1;
-    for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
+    for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
         if (ringBufferIndex >= local_virtualCount) {
@@ -4982,7 +4982,7 @@ function EDI_render_do_RedrawCacheAsIs() {
 
     vertical = original_vertical;
     ringBufferIndex = ringBuffer_indexZero - 1;
-    for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
+    for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
         if (ringBufferIndex >= local_virtualCount) {
@@ -5015,13 +5015,13 @@ function EDI_render_do_RedrawCacheAsIs() {
 
     if (EDI_cursor_hasSelection()) {
         // (Note: Make sure your EDI_createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
-        EDI_createStyleForSelection(ctx, original_vertical, local_lineHeight, view_startLineIndex);
+        EDI_createStyleForSelection(ctx, original_vertical, local_lineHeight, local_currVli);
     }
 
     const cursorLine = cursor_indexLine;
-    if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
+    if (cursorLine >= local_currVli && cursorLine < view_upperLineIndexExclusive) {
         const cursorX = (cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
-        const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
+        const cursorY = original_vertical + ((cursorLine - local_currVli) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
         ctx.fillRect(cursorX, cursorY, 2, local_lineHeight);
@@ -5049,8 +5049,6 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
     const charBuffer = EDI_decoder_CUSTOM.charBuffer;
-
-    const limit = 2048; // chunkSize
 
     let ringBufferIndex = (ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= local_virtualCount) {
@@ -5106,7 +5104,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
 
                         for (let s = 0; s < spacesNeeded; s++) {
                             charBuffer[bufIdx++] = 32;
-                            if (bufIdx >= limit - 1) {
+                            if (bufIdx >= 2048 /*limit*/ - 1) {
                                 //outStr += this._flushBuffer(bufIdx);
                                 //let chunkStr = '';
                                 //for (let j = 0; j < bufIdx; j++) {
@@ -5156,7 +5154,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                         charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
                     }
 
-                    if (bufIdx >= limit - 1) {
+                    if (bufIdx >= 2048 /*limit*/ - 1) {
                         //outStr += this._flushBuffer(bufIdx);
                         if (bufIdx === 1) {
                             outStr += String.fromCharCode(charBuffer[0]);
