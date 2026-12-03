@@ -3631,6 +3631,10 @@ function EDI_render_do_cursor_flag_scrollIntoViewExplicit() {
     EDI_drawCursor(notShouldScrollIntoView);
 }
 
+/**
+ * TODO: I'm going to use `if (cursor_selectionAnchor != cursor_selectionEnd)` in the scroll logic. I think `cursor_selectionAnchor >= 0 && cursor_selectionEnd >= 0 && ...` was for safety incase the number ever went negative? Can it go negative?
+ * @returns 
+ */
 export function EDI_cursor_hasSelection() {
     return cursor_selectionAnchor >= 0 &&
         cursor_selectionEnd >= 0 &&
@@ -4923,7 +4927,8 @@ function EDI_render_do_Scroll() {
     const ctxCursor = cursor_canvasCtx;
     ctxCursor.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
-    if (EDI_cursor_hasSelection()) {
+    //if (EDI_cursor_hasSelection()) {
+    if (cursor_selectionAnchor != cursor_selectionEnd) {
         // (Note: Make sure your EDI_createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
         EDI_createStyleForSelection(ctxCursor, original_vertical, local_lineHeight, local_currVli);
     }
