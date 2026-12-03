@@ -156,6 +156,8 @@ So I think I'd have less anxiety if I just focused on 1 editor at a time for now
 once I have all the features I'll transition to a class with extreme focus making sure I don't deoptimize
 anything (as much as I can it will be slower but you want it to be nominally slower rather than massive deoptimization hits)
 
+okay 7:58
+
 
 
 
