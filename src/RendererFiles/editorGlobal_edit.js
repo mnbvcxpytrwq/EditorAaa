@@ -534,13 +534,14 @@ class EDI_CustomDecoder {
      * @param {object} tokenResult - Persistent state holder (for .bytes and .styles references)
      * @returns {number} The updated spanIndex count for the line
      */
-    decodeLineTokens(start, lineEnd, lineSpans, tokenColors, bytesParam, stylesParam) {
+    decodeLineTokens(start, lineEnd, lineSpans, tokenColors, bytesParam, stylesParam, stylesParam_COUNT) {
 
         /** @type {number} spanIndex - The span index to write to */
         let spanIndex = 0;
 
         const sharedBytes = bytesParam;
         const styles = stylesParam;
+        const local_styles_count = stylesParam_COUNT;
         const limit = this.chunkSize;
 
         let i = start;
@@ -550,11 +551,11 @@ class EDI_CustomDecoder {
             let outStr = '';
             let bufIdx = 0;
 
-            const initialStyleId = styles[i];
+            const initialStyleId = i < local_styles_count ? styles[i] : 0;
 
             // Inner token consumption loop: runs entirely inside local registers
             while (i < lineEnd) {
-                if (styles[i] !== initialStyleId) {
+                if ((i < local_styles_count ? styles[i] : 0) !== initialStyleId) {
                     break; // Hit a token boundary, drop out to push this span
                 }
 
@@ -4647,6 +4648,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
 
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
+    const local_styleBuffer_count = styleBuffer_count;
     const local_EDI_tokenColors = EDI_tokenColors;
 
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
@@ -4697,7 +4699,8 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
                 lineSpans,
                 local_EDI_tokenColors,
                 local_bytes,
-                local_styles
+                local_styles,
+                local_styleBuffer_count
             );
         }
         // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
@@ -4724,6 +4727,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
 
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
+    const local_styleBuffer_count = styleBuffer_count;
     const local_EDI_tokenColors = EDI_tokenColors;
 
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
@@ -4774,7 +4778,8 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
                 lineSpans,
                 local_EDI_tokenColors,
                 local_bytes,
-                local_styles
+                local_styles,
+                local_styleBuffer_count
             );
         }
         // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
@@ -6694,7 +6699,8 @@ function EDI_render_do_RemoveSelection() {
                     lineSpans,
                     EDI_tokenColors,
                     EDI_textByteList_bytes,
-                    EDI_styleBuffer
+                    EDI_styleBuffer,
+                    styleBuffer_count
                 );
             }
             // FIXED BOUNDARY: IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
