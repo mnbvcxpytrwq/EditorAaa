@@ -1,33 +1,27 @@
-class Widget {
-    constructor() {
-        this.isRenderPending = false;
-        this.widgetKind_drawn = 0;
-        this.queueHead = 0;
-        this.queueTail = 0;
+let isRenderPending = false;
+let widgetKind_drawn = 0;
+let queueHead = 0;
+let queueTail = 0;
 
-        /**
-         * start it at 1 because you thought about starting it at 0 then using a prefix incrementation to ensure the 0 state is never used as a means of detecting an empty state
-         * but if someone changes the code and moves it to postfix incrementation then everything breaks so why even take that risk when you can just start at 1
-         * then if they go from postfix to prefix then you simply miss out on the number 1 and the first ticketId is 2 who cares...
-         * 
-         * ticketId because you're standing in line at the deli in the supermarket and you've grabbed from the machine a paper that has your number on it
-         * and you're waiting for your number to be called so you can get the turkey
-         * 
-         * > "what is it called when you are in line at a deli and they have a machine that prints a paper with a number on it"
-         * 
-         * < It is called a take-a-number system or a queue management system. It uses a ticket dispenser to give out paper numbers so people can wait in order without standing in a tight line.
-         * 
-         * okay yeah it is a ticket dispenser we're good
-         */
-        this.ticketId_counter = 1;
+/**
+ * start it at 1 because you thought about starting it at 0 then using a prefix incrementation to ensure the 0 state is never used as a means of detecting an empty state
+ * but if someone changes the code and moves it to postfix incrementation then everything breaks so why even take that risk when you can just start at 1
+ * then if they go from postfix to prefix then you simply miss out on the number 1 and the first ticketId is 2 who cares...
+ * 
+ * ticketId because you're standing in line at the deli in the supermarket and you've grabbed from the machine a paper that has your number on it
+ * and you're waiting for your number to be called so you can get the turkey
+ * 
+ * > "what is it called when you are in line at a deli and they have a machine that prints a paper with a number on it"
+ * 
+ * < It is called a take-a-number system or a queue management system. It uses a ticket dispenser to give out paper numbers so people can wait in order without standing in a tight line.
+ * 
+ * okay yeah it is a ticket dispenser we're good
+ */
+let ticketId_counter = 1;
 
-        this.ticketId_drawn = 0;
+let ticketId_drawn = 0;
 
-        this.renderKind_Show_countOfPendingRequests = 0;
-    }
-}
-
-export const widget = new Widget();
+let renderKind_Show_countOfPendingRequests = 0;
 
 const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
@@ -65,34 +59,34 @@ let WIDGET_request = null;
 //WIDGET_element.addEventListener('focusout', () => WIDGET_hide());
 
 function WIDGET_render_request(renderKind) {
-    if (widget.queueHead !== widget.queueTail) {
-        const lastAbsoluteIndex = (widget.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+    if (queueHead !== queueTail) {
+        const lastAbsoluteIndex = (queueTail - 1) & 31 /*UI_SLOT_MASK*/;
         if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = widget.queueTail & 31 /*UI_SLOT_MASK*/;
+    const absoluteIndex = queueTail & 31 /*UI_SLOT_MASK*/;
     renderBuffer[absoluteIndex] = renderKind;
-    if (renderKind === 1 /*WIDGETrenderKind.Show: 1*/) widget.renderKind_Show_countOfPendingRequests++;
-    widget.queueTail++;
+    if (renderKind === 1 /*WIDGETrenderKind.Show: 1*/) renderKind_Show_countOfPendingRequests++;
+    queueTail++;
     
-    if (!widget.isRenderPending) {
-        widget.isRenderPending = true;
+    if (!isRenderPending) {
+        isRenderPending = true;
         requestAnimationFrame(WIDGET_render_do);
     }
 }
 
 function WIDGET_render_do() {
-    while (widget.queueHead !== widget.queueTail) {
+    while (queueHead !== queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = widget.queueHead & 31 /*UI_SLOT_MASK*/;
+        const absoluteIndex = queueHead & 31 /*UI_SLOT_MASK*/;
         const renderKind = renderBuffer[absoluteIndex];
-        widget.queueHead++; 
+        queueHead++; 
 
         switch (renderKind) {
             case 1 /*WIDGETrenderKind.Show: 1*/:
-                if (widget.renderKind_Show_countOfPendingRequests-- > 1) break;
+                if (renderKind_Show_countOfPendingRequests-- > 1) break;
                 WIDGET_render_do_Show();
                 break;
             case 2 /*WIDGETrenderKind.Hide: 2*/:
@@ -100,13 +94,13 @@ function WIDGET_render_do() {
                 break;
         }
     }
-    widget.isRenderPending = false;
+    isRenderPending = false;
 }
 
 function WIDGET_render_do_Show() {
 
     let WIDGET_element = document.getElementById('WIDGET');
-    if (widget.widgetKind_drawn !== 0 /*WidgetKind.None: 0*/) {
+    if (widgetKind_drawn !== 0 /*WidgetKind.None: 0*/) {
         WIDGET_element = null;
         WIDGET_render_do_Hide();
     }
@@ -117,16 +111,16 @@ function WIDGET_render_do_Show() {
         document.body.appendChild(WIDGET_element);
     }
 
-    widget.widgetKind_drawn = WIDGET_request.widgetKind;
+    widgetKind_drawn = WIDGET_request.widgetKind;
 
     if (!WIDGET_request.elementToFocusOnCompleted) {
         WIDGET_request.elementToFocusOnCompleted = document.activeElement;
     }
     
     // TODO: Move this to after the '..._Create()' invocations
-    widget.ticketId_drawn = WIDGET_request.ticket;
+    ticketId_drawn = WIDGET_request.ticket;
 
-    switch (widget.widgetKind_drawn) {
+    switch (widgetKind_drawn) {
         case 1 /*WidgetKind.InputText: 1*/:
             WidgetKind_InputText_Create();
             break;
@@ -190,7 +184,7 @@ export async function WIDGET_show(widgetKind, left, top, placeholder, value, tar
         elementToFocusOnCompleted: elementToFocusOnCompleted,
         disableFocusOnCompleted: disableFocusOnCompleted,
         callback: callback,
-        ticket: widget.ticketId_counter++
+        ticket: ticketId_counter++
     };
 
     WIDGET_render_request(1 /*WIDGETrenderKind.Show: 1*/);
@@ -199,7 +193,7 @@ export async function WIDGET_show(widgetKind, left, top, placeholder, value, tar
 function WIDGET_render_do_Hide() {
     const WIDGET_element = document.getElementById('WIDGET');
 
-    switch (widget.widgetKind_drawn) {
+    switch (widgetKind_drawn) {
         case 1 /*WidgetKind.InputText: 1*/:
             WidgetKind_InputText_Delete(WIDGET_element);
             break;
@@ -207,8 +201,8 @@ function WIDGET_render_do_Hide() {
             WidgetKind_YesCancel_Delete(WIDGET_element);
             break;
     }
-    widget.widgetKind_drawn = 0 /*WidgetKind.None: 0*/;
-    widget.ticketId_drawn = 0;
+    widgetKind_drawn = 0 /*WidgetKind.None: 0*/;
+    ticketId_drawn = 0;
     WIDGET_element.remove();
 }
 
@@ -247,7 +241,7 @@ function WIDGET_completeForm(forceIsCancelled, changingFocusIsReasonable, result
         local_request.elementToFocusOnCompleted.focus();
     }
     if (local_request.callback) {
-        if (!forceIsCancelled && local_request.ticket !== widget.ticketId_drawn) {
+        if (!forceIsCancelled && local_request.ticket !== ticketId_drawn) {
             forceIsCancelled = true;
         }
         if (resultData === null) {
