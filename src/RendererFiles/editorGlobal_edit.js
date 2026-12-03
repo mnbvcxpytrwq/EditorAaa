@@ -333,19 +333,19 @@ let cursor_editLength_bytes = 0;
 /** TODO: obsolete */
 let byteEDI_byteret_pooledTrackedSyntax_trackedSyntaxKind = 0;
 
-let baseElement = document.getElementById('EDITOR_inner_container');
+const baseElement = document.getElementById('EDITOR_inner_container');
 
-let scroll_viewport = baseElement.children[0];
-let virtualization_horizontal = baseElement.children[0].children[0];
+const scroll_viewport = baseElement.children[0];
+const virtualization_horizontal = baseElement.children[0].children[0];
 
-let viewport = baseElement.children[1];
+const viewport = baseElement.children[1];
 
-let gutter = baseElement.children[1].children[0];
-let gutter_canvas = baseElement.children[1].children[0].children[0];
-let text = baseElement.children[1].children[1];
-let imeInput = baseElement.children[1].children[1].children[0];
-let text_canvas = baseElement.children[1].children[1].children[1];
-let cursor_canvas = baseElement.children[1].children[1].children[2];
+const gutter = baseElement.children[1].children[0];
+const gutter_canvas = baseElement.children[1].children[0].children[0];
+const text = baseElement.children[1].children[1];
+const imeInput = baseElement.children[1].children[1].children[0];
+const text_canvas = baseElement.children[1].children[1].children[1];
+const cursor_canvas = baseElement.children[1].children[1].children[2];
 
 let textTopPadding = 3;
 
