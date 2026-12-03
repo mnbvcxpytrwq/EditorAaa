@@ -43,327 +43,326 @@ CHAR_KIND_TABLE[95] = 3;
 // Lowercase: 'a'-'z' (97-122)
 for (let i = 97; i <= 122; i++) { CHAR_KIND_TABLE[i] = 3; }
 
-class TextEditor {
-    constructor() {
-        this.detailRank = 0;
-        this.recentBoundingClientRect_isNull = true;
-        this.editorHasFocus = false;
-        this.fileStartsWithBom = false;
-
-        this.findOverlay_show = false;
-        this.findOverlay_wasSearched = false;
-        this.findOverlay_options_matchWord = false;
-
-        this.FindAll_options_matchWord = false;
-
-        this.settings_trueTabs_falseSpaces = true;
-        this.settings_editorDebugShowAdjacentCharacters = false;
-
-        this.cursor_enterKeyEventKind = 0;
-
-        this.extensionKind = 0;
-
-        this.isChecking_cursorBlinkTrailingEdge = false;
-
-        this.mousemove_eventListener_isActive = false;
-
-        /**
-         * 'await window.myAPI.editorSetClipboard(...);' needs to be followed up with 'editor.clipboard_may_have_changed = 0'
-         * When reading the clipboard use 'await EDI_read_clipboard();'
-         */
-        this.duplication_may_have_changed = true;
-
-        /**
-         * 'await window.myAPI.editorSetClipboard(...);' needs to be followed up with 'editor.clipboard_may_have_changed = 0'
-         * When reading the clipboard use 'await EDI_read_clipboard();'
-         */
-        this.clipboard_may_have_changed = true;
-
-        this.lineHeight = 20;
-
-        /** The first line of text that you should see shown in the UI given the current scrollTop */
-        this.virtualIndexLine = 0;
-        this.virtualCount = 0;
-
-        //throw new Error('-1');
-        // This set used to be -1 to indicate a non existent value, 500 "seems to work" but a proof of it being an equivalent solution has not thoroughly been thought out, only a sort of "yeah that probably works" kinda vibe.
-        this.ONSCROLLvirtualIndexLine = 500;
-
-        /**
-         * I'm gonna store this in the int32 array so that the editor scroll render function can access it from the already existing local reference of INTS.
-         */
-        this.cursor_editKind = 0;
-
-        // And this -1
-        this.ringBuffer_indexZero = 0;
-
-        this.lineEndPositionList_count = 0;
-
-        this.styleBuffer_count = 0;
-
-        this.queueHead = 0;
-        this.queueTail = 0;
-        this.isRenderPending = false;
-
-        this.cursorBlinkingTrailingEdgeTimeoutId = 0;
-
-        this.drawn_count_of_digits_longest_line_number = 0;
-
-        this.detail_smallPosition = 0;
-
-        this.detail_largePosition = 0;
-
-        this.detailRank3OriginLine = 0;
-
-        /**
-         * This is the sum of the (characterWidth * ) in addition to padding
-         */
-        this.gutterWidthTotal = 32;
-
-        this.longestLine_indexLine = 0;
-
-        this.longestLine_length = 0;
-
-        /**
-         * The fEDI_contentWidth() is calculated via Math.ceil(someVar * otherVar) so this is faster to check whether content width will change rather than the multiplication and ceil.
-         */
-        this.longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar = 0;
-
-        this.contentWidth = 0;
-
-        this.indent_SMALL_lineAndColumnIndices_indexLine = 0;
-
-        this.indent_startingIndex = 0;
-
-        this.recentBoundingClientRect_left = 0;
-
-        this.recentBoundingClientRect_top = 0;
-
-        // ====
-        /** TODO: obsolete */
-        this.poolret_pooledTrackedSyntax_start = 0;
-
-        /** TODO: obsolete */
-        this.poolret_pooledTrackedSyntax_length = 0;
-        // ====
-
-        this.cursor_indexLine = 0;
-        this.cursor_indexColumn = 0;
-
-        /**
-         * When moving cursor vertically, if the current column index cannot be matched due to the upcoming line being too short,
-         * then this will allow a later vertical movement to a line that is long enough to match the original column rather than the minimized one.
-         */
-        this.cursor_STORED_visualWidth = 0;
-
-        this.cursor_cursorTranslateYValue = 0;
-
-        this.render_do_ScrollTrailingEdgeCheckTimeoutId = 0;
-
-        this.cursor_selectionAnchor = 0;
-        this.cursor_selectionEnd = 0;
-
-        this.cursor_selectionIndexAnchorLine = 0;
-        this.cursor_selectionIndexAnchorColumn = 0;
-
-        this.cursor_selectionIndexEndLine = 0;
-        this.cursor_selectionIndexEndColumn = 0;
-
-        this.cursor_DRAWN_selectionAnchor = 0;
-        this.cursor_DRAWN_selectionEnd = 0;
-
-        this.cursor_DRAWN_selection_virtualIndexLine = 0;
-        this.cursor_DRAWN_selection_virtualCount = 0;
-
-        /**
-         * Not every edit makes use of an editLength. Because some edits are more computationally expensive than others.
-         * These computationally expensive edits only know the editLength at time of finalization.
-         * This only ever should be the count of characters inserted or 0 if not applicable for the EditKind.
-         */
-        this.cursor_editLength_characters = 0;
-        // TODO: move 'export const fEDI_cursor_editLength_bytes = 104;' closer numerically and text position
-        this.cursor_editPosition = 0;
-        this.cursor_editIndexLine = 0;
-        this.cursor_editIndexColumn = 0;
-        //TODO: move 'export const fEDI_cursor_edit_eventCount_occurred = 63;' closer (numerically and text position)
-        this.cursor_edit_eventCount_drawn = 0;
-        /**
-         * I'm changing the code in relation to this and some other variables but,
-         * I'm more concerned with 'fEDI_cursor_edit_eventCount_occurred' and 'fEDI_cursor_edit_eventCount_drawn'
-         * on the first go-around.
-         * 
-         * Specifically the idea that every edit's render function checks fEDI_cursor_edit_eventCount_drawn < fEDI_cursor_edit_eventCount_occurred
-         * although this isn't even correct. It depends on the edit still.
-         * 
-         * Okay if you have a more optimized render function you set drawn to occurred.
-         * If you have an unoptimized render function that is just a while loop you increment.
-         */
-        this.cursor_edit_eventCount_drawingStateContinuationValue = 0;
-        this.cursor_END_editIndexLine = 0;
-        this.cursor_END_editIndexColumn = 0;
-        this.cursor_textInsertionBufferCount = 0;
-
-        this.indent_smallSelectionOffset = 0;
-        this.indent_largeSelectionOffset = 0;
-
-        /**
-         * TODO: probably is sensible to use this for the enter key too but I'm firstly adding it for the sake of backspace so
-         * I don't have to waste time looping over the removed text to find the line end positions that are being removed.
-         * (I could do some kind of other tracking but I chose not to for no particular reason, well I think I chose this one out of laziness and that the other solutions long term like a
-         *  list at the editor level 1 of them that is shared among all cursors is probably better or something.)
-         * 
-         * ========
-         * 
-         * TODO: Cursor should store this as -1 to signify false,
-         * and then it is a number 0 to ... the offset in the pending line end position list
-         * and then you have another number too separately that says the length of line endings that this cursor contributed to modifying.
-         */
-        this.cursor_editLineFeedCount = 0;
-
-        /**
-         * This purposefully avoids the wording "edit length" in order to avoid accident / confusing / hard to read code
-         * but in simplest terms this variable is the resulting 'editLength' that existed after a delete or backspace removed a line end.
-         * 
-         * This way you can always just check whether the "sub length" which is relative to the edit_flagLineChanged has removed all the
-         * text that other line that you landed on without having yet finalized.
-         */
-        this.cursor_edit_flagLineChanged = 0;
-
-        /**
-         * TODO: isn't this just the column index now that there's just a single div?
-         * 
-         * TODO: MAYBEo-b-s-o-l-e-t-eMAYBE
-         */
-        this.w_indexColumn_SpanTextContentRelative = 0;
-
-        // TODO: This -1
-        this.w_ringBufferIndex = 0;
-
-        // just floor these on init / resize and set the style so if they want resize they have to explicit and it is non decimal?
-        this.lastReadNumber_offsetHeight = 0;
-
-        this.lastReadNumber_offsetWidth = 0;
-
-        this.EDI_mouseOver_event_clientY = 0;
-
-        this.EDI_mouseOver_event_clientX = 0;
-
-        this.cursor_edit_eventCount_occurred = 0;
-
-        this.onResize_timer = 0;
-
-        this.hoverTimeout = 0;
-
-        // ====
-        /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.ret_getLineAndColumnIndices_indexLine = 0;
-        /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.ret_getLineBoundaryPositions_start = 0;
-        /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.ret_getIndexFromX_indexColumn = 0;
-
-        /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.ret_getLineAndColumnIndices_indexColumn = 0;
-        /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.ret_getLineBoundaryPositions_end = 0;
-        /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.ret_getIndexFromX_visualColumns = 0;
-        // ====
-
-        this.cursorVisualColumnIndex = 0;
-
-        this.ontab_visualWidth_perCharacter = 0;
-
-        this.cursor_selectionIndexAnchorColumnVISUAL = 0;
-        this.cursor_selectionIndexEndColumnVISUAL = 0;
-
-        this.cursor_selectionIndexAnchorColumnVISUAL_DRAWN = 0;
-        this.cursor_selectionIndexEndColumnVISUAL_DRAWN = 0;
-
-        this.detail_smallColumnVisual = 0;
-        this.detail_largeColumnVisual = 0;
-
-        this.cursor_cached_indentation_string_visualWidth = 0;
-
-        this.cursor_editLengthVisual = 0;
-
-        this.textByteList_capacity = 0;
-        this.textByteList_count = 0;
-
-        this.lineEndPositionList_capacity = 0;
-
-        // ====
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_cursor_EDI_duplicate_small = 0;
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_RemoveSelection_smallPosition = 0;
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_indentLess_startingLinePos_end = 0;
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = 0;
-
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_cursor_EDI_duplicate_length = 0;
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_RemoveSelection_largePosition = 0;
-
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine = 0;
-
-        /** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
-        this.editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn = 0;
-        // ====
-
-        this.priorToLastJump_indexLine = 0;
-        this.priorToLastJump_indexColumn = 0;
-
-        this.styleBuffer_capacity = 0;
-
-        /**
-         * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
-         * 
-         * editPosition + this[i]
-         */
-        this.cursor_EDI_duplication_totalLineEndCount = 0;
-
-        /**
-         * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
-         * editPosition + this[i]
-         */
-        this.cursor_EDI_paste_clipboardContent_totalLineEndCount = 0;
-
-        this.cursor_editLength_bytes = 0;
-
-        /** TODO: obsolete */
-        this.byteEDI_byteret_pooledTrackedSyntax_trackedSyntaxKind = 0;
-
-        this.baseElement = document.getElementById('EDITOR_inner_container');
-
-        this.scroll_viewport = this.baseElement.children[0];
-        this.virtualization_horizontal = this.baseElement.children[0].children[0];
-
-        this.viewport = this.baseElement.children[1];
-
-        this.gutter = this.baseElement.children[1].children[0];
-        this.gutter_canvas = this.baseElement.children[1].children[0].children[0];
-        this.text = this.baseElement.children[1].children[1];
-        this.imeInput = this.baseElement.children[1].children[1].children[0];
-        this.text_canvas = this.baseElement.children[1].children[1].children[1];
-        this.cursor_canvas = this.baseElement.children[1].children[1].children[2];
-
-        this.textTopPadding = 3;
-
-        this.isComposing = false;
-
-        this.indent_less_remember_column_indices = null; // array of numbers
-
-        this.gutter_canvasCtx = null;
-        this.text_canvasCtx = null;
-        this.cursor_canvasCtx = null;
-    }
+// TODO: Can you create an instance of a module in order to have the internals of said module all be module level scope rather than having to pass through a class field?
+
+let detailRank = 0;
+let recentBoundingClientRect_isNull = true;
+let editorHasFocus = false;
+let fileStartsWithBom = false;
+
+let findOverlay_show = false;
+let findOverlay_wasSearched = false;
+let findOverlay_options_matchWord = false;
+
+export let FindAll_options_matchWord = false;
+export function Set_FindAll_options_matchWord(value) {
+    FindAll_options_matchWord = value;
 }
 
-export const editor = new TextEditor();
+let settings_trueTabs_falseSpaces = true;
+let settings_editorDebugShowAdjacentCharacters = false;
+
+let cursor_enterKeyEventKind = 0;
+
+let extensionKind = 0;
+
+let isChecking_cursorBlinkTrailingEdge = false;
+
+let mousemove_eventListener_isActive = false;
+
+/**
+ * 'await window.myAPI.editorSetClipboard(...);' needs to be followed up with 'clipboard_may_have_changed = 0'
+ * When reading the clipboard use 'await EDI_read_clipboard();'
+ */
+let duplication_may_have_changed = true;
+
+/**
+ * 'await window.myAPI.editorSetClipboard(...);' needs to be followed up with 'clipboard_may_have_changed = 0'
+ * When reading the clipboard use 'await EDI_read_clipboard();'
+ */
+let clipboard_may_have_changed = true;
+
+let lineHeight = 20;
+
+/** The first line of text that you should see shown in the UI given the current scrollTop */
+let virtualIndexLine = 0;
+let virtualCount = 0;
+
+//throw new Error('-1');
+// This set used to be -1 to indicate a non existent value, 500 "seems to work" but a proof of it being an equivalent solution has not thoroughly been thought out, only a sort of "yeah that probably works" kinda vibe.
+let ONSCROLLvirtualIndexLine = 500;
+
+/**
+ * I'm gonna store this in the int32 array so that the editor scroll render function can access it from the already existing local reference of INTS.
+ */
+let cursor_editKind = 0;
+
+// And this -1
+let ringBuffer_indexZero = 0;
+
+let lineEndPositionList_count = 0;
+
+let styleBuffer_count = 0;
+
+let queueHead = 0;
+let queueTail = 0;
+let isRenderPending = false;
+
+let cursorBlinkingTrailingEdgeTimeoutId = 0;
+
+let drawn_count_of_digits_longest_line_number = 0;
+
+let detail_smallPosition = 0;
+
+let detail_largePosition = 0;
+
+let detailRank3OriginLine = 0;
+
+/**
+ * This is the sum of the (characterWidth * ) in addition to padding
+ */
+let gutterWidthTotal = 32;
+
+let longestLine_indexLine = 0;
+
+let longestLine_length = 0;
+
+/**
+ * The fEDI_contentWidth() is calculated via Math.ceil(someVar * otherVar) so this is faster to check whether content width will change rather than the multiplication and ceil.
+ */
+let longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar = 0;
+
+let contentWidth = 0;
+
+let indent_SMALL_lineAndColumnIndices_indexLine = 0;
+
+let indent_startingIndex = 0;
+
+let recentBoundingClientRect_left = 0;
+
+let recentBoundingClientRect_top = 0;
+
+// ====
+/** TODO: obsolete */
+let poolret_pooledTrackedSyntax_start = 0;
+
+/** TODO: obsolete */
+let poolret_pooledTrackedSyntax_length = 0;
+// ====
+
+let cursor_indexLine = 0;
+let cursor_indexColumn = 0;
+
+/**
+ * When moving cursor vertically, if the current column index cannot be matched due to the upcoming line being too short,
+ * then this will allow a later vertical movement to a line that is long enough to match the original column rather than the minimized one.
+ */
+let cursor_STORED_visualWidth = 0;
+
+let cursor_cursorTranslateYValue = 0;
+
+let render_do_ScrollTrailingEdgeCheckTimeoutId = 0;
+
+let cursor_selectionAnchor = 0;
+let cursor_selectionEnd = 0;
+
+let cursor_selectionIndexAnchorLine = 0;
+let cursor_selectionIndexAnchorColumn = 0;
+
+let cursor_selectionIndexEndLine = 0;
+let cursor_selectionIndexEndColumn = 0;
+
+let cursor_DRAWN_selectionAnchor = 0;
+let cursor_DRAWN_selectionEnd = 0;
+
+let cursor_DRAWN_selection_virtualIndexLine = 0;
+let cursor_DRAWN_selection_virtualCount = 0;
+
+/**
+ * Not every edit makes use of an editLength. Because some edits are more computationally expensive than others.
+ * These computationally expensive edits only know the editLength at time of finalization.
+ * This only ever should be the count of characters inserted or 0 if not applicable for the EditKind.
+ */
+let cursor_editLength_characters = 0;
+// TODO: move 'export const fEDI_cursor_editLength_bytes = 104;' closer numerically and text position
+let cursor_editPosition = 0;
+let cursor_editIndexLine = 0;
+let cursor_editIndexColumn = 0;
+//TODO: move 'export const fEDI_cursor_edit_eventCount_occurred = 63;' closer (numerically and text position)
+let cursor_edit_eventCount_drawn = 0;
+/**
+ * I'm changing the code in relation to this and some other variables but,
+ * I'm more concerned with 'fEDI_cursor_edit_eventCount_occurred' and 'fEDI_cursor_edit_eventCount_drawn'
+ * on the first go-around.
+ * 
+ * Specifically the idea that every edit's render function checks fEDI_cursor_edit_eventCount_drawn < fEDI_cursor_edit_eventCount_occurred
+ * although this isn't even correct. It depends on the edit still.
+ * 
+ * Okay if you have a more optimized render function you set drawn to occurred.
+ * If you have an unoptimized render function that is just a while loop you increment.
+ */
+let cursor_edit_eventCount_drawingStateContinuationValue = 0;
+let cursor_END_editIndexLine = 0;
+let cursor_END_editIndexColumn = 0;
+let cursor_textInsertionBufferCount = 0;
+
+let indent_smallSelectionOffset = 0;
+let indent_largeSelectionOffset = 0;
+
+/**
+ * TODO: probably is sensible to use this for the enter key too but I'm firstly adding it for the sake of backspace so
+ * I don't have to waste time looping over the removed text to find the line end positions that are being removed.
+ * (I could do some kind of other tracking but I chose not to for no particular reason, well I think I chose this one out of laziness and that the other solutions long term like a
+ *  list at the editor level 1 of them that is shared among all cursors is probably better or something.)
+ * 
+ * ========
+ * 
+ * TODO: Cursor should store this as -1 to signify false,
+ * and then it is a number 0 to ... the offset in the pending line end position list
+ * and then you have another number too separately that says the length of line endings that this cursor contributed to modifying.
+ */
+let cursor_editLineFeedCount = 0;
+
+/**
+ * This purposefully avoids the wording "edit length" in order to avoid accident / confusing / hard to read code
+ * but in simplest terms this variable is the resulting 'editLength' that existed after a delete or backspace removed a line end.
+ * 
+ * This way you can always just check whether the "sub length" which is relative to the edit_flagLineChanged has removed all the
+ * text that other line that you landed on without having yet finalized.
+ */
+let cursor_edit_flagLineChanged = 0;
+
+/**
+ * TODO: isn't this just the column index now that there's just a single div?
+ * 
+ * TODO: MAYBEo-b-s-o-l-e-t-eMAYBE
+ */
+let w_indexColumn_SpanTextContentRelative = 0;
+
+// TODO: This -1
+let w_ringBufferIndex = 0;
+
+// just floor these on init / resize and set the style so if they want resize they have to explicit and it is non decimal?
+let lastReadNumber_offsetHeight = 0;
+
+let lastReadNumber_offsetWidth = 0;
+
+let EDI_mouseOver_event_clientY = 0;
+
+let EDI_mouseOver_event_clientX = 0;
+
+let cursor_edit_eventCount_occurred = 0;
+
+let onResize_timer = 0;
+
+let hoverTimeout = 0;
+
+// ====
+/** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
+let ret_getLineAndColumnIndices_indexLine = 0;
+/** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
+let ret_getLineBoundaryPositions_start = 0;
+/** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
+let ret_getIndexFromX_indexColumn = 0;
+
+/** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
+let ret_getLineAndColumnIndices_indexColumn = 0;
+/** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
+let ret_getLineBoundaryPositions_end = 0;
+/** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
+let ret_getIndexFromX_visualColumns = 0;
+// ====
+
+let cursorVisualColumnIndex = 0;
+
+export let ontab_visualWidth_perCharacter = 0;
+
+let cursor_selectionIndexAnchorColumnVISUAL = 0;
+let cursor_selectionIndexEndColumnVISUAL = 0;
+
+let cursor_selectionIndexAnchorColumnVISUAL_DRAWN = 0;
+let cursor_selectionIndexEndColumnVISUAL_DRAWN = 0;
+
+let detail_smallColumnVisual = 0;
+let detail_largeColumnVisual = 0;
+
+let cursor_cached_indentation_string_visualWidth = 0;
+
+let cursor_editLengthVisual = 0;
+
+let textByteList_capacity = 0;
+let textByteList_count = 0;
+
+let lineEndPositionList_capacity = 0;
+
+// ====
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_cursor_EDI_duplicate_small = 0;
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_RemoveSelection_smallPosition = 0;
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_indentLess_startingLinePos_end = 0;
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = 0;
+
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_cursor_EDI_duplicate_length = 0;
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_RemoveSelection_largePosition = 0;
+
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine = 0;
+
+/** 'editret_' will overwrite one another do not mix the function invocations without having read the values first */
+let editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn = 0;
+// ====
+
+let priorToLastJump_indexLine = 0;
+let priorToLastJump_indexColumn = 0;
+
+let styleBuffer_capacity = 0;
+
+/**
+ * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
+ * 
+ * editPosition + this[i]
+ */
+let cursor_EDI_duplication_totalLineEndCount = 0;
+
+/**
+ * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
+ * editPosition + this[i]
+ */
+let cursor_EDI_paste_clipboardContent_totalLineEndCount = 0;
+
+let cursor_editLength_bytes = 0;
+
+/** TODO: obsolete */
+let byteEDI_byteret_pooledTrackedSyntax_trackedSyntaxKind = 0;
+
+let baseElement = document.getElementById('EDITOR_inner_container');
+
+let scroll_viewport = baseElement.children[0];
+let virtualization_horizontal = baseElement.children[0].children[0];
+
+let viewport = baseElement.children[1];
+
+let gutter = baseElement.children[1].children[0];
+let gutter_canvas = baseElement.children[1].children[0].children[0];
+let text = baseElement.children[1].children[1];
+let imeInput = baseElement.children[1].children[1].children[0];
+let text_canvas = baseElement.children[1].children[1].children[1];
+let cursor_canvas = baseElement.children[1].children[1].children[2];
+
+let textTopPadding = 3;
+
+let isComposing = false;
+
+let indent_less_remember_column_indices = null; // array of numbers
+
+let gutter_canvasCtx = null;
+let text_canvasCtx = null;
+let cursor_canvasCtx = null;
 
 /**
  * TODO: long term 'EDI_getEntireLineVisualWidth' should be replaced by a lookup within 'EDI_trackingUint32MaxHeap'...
@@ -377,7 +376,7 @@ let EDI_trackingUint32MaxHeap = new TrackingUint32MaxHeap();
  */
 let EDI_findOverlay_searchResultPositionList = null;
 
-let EDI_textByteList_bytes = new Uint8Array(editor.textByteList_capacity);
+let EDI_textByteList_bytes = new Uint8Array(textByteList_capacity);
 
 /**
  * Each entry needs to have at least 1 "span" with a text value of at least an empty string (i.e.: length must be at least 1).
@@ -397,7 +396,7 @@ const EDI_cursor_textInsertionBuffer = new Uint8Array(CONST_EDI_cursor_GAP_BUFFE
  */
 let EDI_on_tab_bytes = new Uint8Array(1);
 EDI_on_tab_bytes[0] = CONST_EDI_ASCII_TAB;
-editor.ontab_visualWidth_perCharacter = 4;
+ontab_visualWidth_perCharacter = 4;
 
 /**
  * When a cursor removes a line end the position of the line end is stored in this list until the edit is finalized.
@@ -407,7 +406,7 @@ editor.ontab_visualWidth_perCharacter = 4;
 const EDI_lineEndPositionList_PENDING = new UInt32List(128);
 
 /** Be wary to the possibility of pending edits causing this to not be up to date. */
-let EDI_lineEndPositionList_data = new Uint32Array(editor.lineEndPositionList_capacity);
+let EDI_lineEndPositionList_data = new Uint32Array(lineEndPositionList_capacity);
 
 export let EDI_textSourceIdentifier = '';
 let EDI_FORMATTED_textSourceIdentifier = '';
@@ -421,8 +420,10 @@ let EDI_lineEndString = null;
 const EDI_renderKindBuffer = new Uint8Array(f.BUFFER_SIZE);
 
 let EDI_styleBuffer = new Uint8Array(0);
-export function set_EDI_styleBuffer(value) {
-    EDI_styleBuffer = value;
+export function set_EDI_styleBuffer(view) {
+    EDI_styleBuffer = view;
+    styleBuffer_count = view.length;
+    styleBuffer_capacity = view.length;
 }
 
 /** decimal */
@@ -436,7 +437,7 @@ export let EDI_characterWidth = 8;
 let EDI_cursor_cursorTranslateXValue = 0;
 
 /**
- * Depending on 'editor.cursor_enterKeyEventKind' this may either start OR end with '\n'.
+ * Depending on 'cursor_enterKeyEventKind' this may either start OR end with '\n'.
  * 
  * Upon an enter keystroke this is inserted onto the newly added line.
  * 
@@ -460,7 +461,7 @@ let EDI_cursor_enterKey_newLinePlusIndentation_byteList = null;
  */
 let EDI_cursor_cached_indentation_string = null;
 
-// see: 'const editor.clipboard_may_have_changed' in fieldBuffer.js
+// see: 'const clipboard_may_have_changed' in fieldBuffer.js
 /**
  * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
  */
@@ -469,7 +470,7 @@ let EDI_cursor_EDI_paste_clipboardContent_string = null;
  * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
  */
 let EDI_cursor_EDI_paste_clipboardContent_bytes = null;
-// see: 'const editor.cursor_EDI_paste_clipboardContent_totalLineEndCount' in fieldBuffer.js
+// see: 'const cursor_EDI_paste_clipboardContent_totalLineEndCount' in fieldBuffer.js
 /**
  * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
  * editPosition + this[i]
@@ -484,7 +485,7 @@ let EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS = null;
  */
 let EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = null;
 
-// see: 'const editor.duplication_may_have_changed' in fieldBuffer.js
+// see: 'const duplication_may_have_changed' in fieldBuffer.js
 /**
  * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
  */
@@ -493,7 +494,7 @@ let EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = null;
  * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
  */
 let EDI_cursor_EDI_duplication_bytes = null;
-// see: 'const editor.cursor_EDI_duplication_totalLineEndCount' in fieldBuffer.js
+// see: 'const cursor_EDI_duplication_totalLineEndCount' in fieldBuffer.js
 /**
  * When reading the clipboard use 'await EDI_read_clipboard();' and then read the result from this variable.
  * 
@@ -890,10 +891,10 @@ export function EDI_init() {
  */
 function EDI_render_do() {
     // Process everything in the queue until head catches up to tail
-    while (editor.queueHead !== editor.queueTail) {
+    while (queueHead !== queueTail) {
         // Read the item at the head and advance the head pointer safely
-        const renderKind = EDI_renderKindBuffer[editor.queueHead & f.BUFFER_MASK];
-        editor.queueHead++;
+        const renderKind = EDI_renderKindBuffer[queueHead & f.BUFFER_MASK];
+        queueHead++;
 
         switch (renderKind) {
             case 1 /*RenderKind.Scroll: 1*/:
@@ -950,7 +951,7 @@ function EDI_render_do() {
         }
     }
     
-    editor.isRenderPending = false;
+    isRenderPending = false;
 }
 
 /**
@@ -972,9 +973,9 @@ function EDI_render_do() {
  */
 export function EDI_render_request(renderKind) {
     // Check if the queue is empty
-    if (editor.queueHead !== editor.queueTail) {
+    if (queueHead !== queueTail) {
         // Get the last inserted item's index
-        const lastIndex = (editor.queueTail - 1) & f.BUFFER_MASK;
+        const lastIndex = (queueTail - 1) & f.BUFFER_MASK;
         // De-duplicate: if it's the same renderKind, skip adding it
         if (EDI_renderKindBuffer[lastIndex] === renderKind) {
             return;
@@ -982,11 +983,11 @@ export function EDI_render_request(renderKind) {
     }
 
     // Insert the item at the tail and advance the tail pointer
-    EDI_renderKindBuffer[editor.queueTail & f.BUFFER_MASK] = renderKind;
-    editor.queueTail++;
+    EDI_renderKindBuffer[queueTail & f.BUFFER_MASK] = renderKind;
+    queueTail++;
     
-    if (!editor.isRenderPending) {
-        editor.isRenderPending = true;
+    if (!isRenderPending) {
+        isRenderPending = true;
         requestAnimationFrame(EDI_render_do);
     }
 }
@@ -999,21 +1000,21 @@ function EDI_state_clear(trackingUint32MaxHeap_initialCapacity) {
 
     EDI_finalizeEdit();
     EDI_cursor_clear();
-    editor.recentBoundingClientRect_isNull = true;
+    recentBoundingClientRect_isNull = true;
     EDI_textSourceIdentifier = '';
     EDI_FORMATTED_textSourceIdentifier = '';
-    editor.extensionKind = 0 /*ExtensionKind.None: 0*/;
-    editor.fileStartsWithBom = false;
+    extensionKind = 0 /*ExtensionKind.None: 0*/;
+    fileStartsWithBom = false;
     EDI_lineEndString = null;
     // TODO: Maybe re-use the 'TrackingUint32MaxHeap' rather than making a new one everytime
     EDI_trackingUint32MaxHeap = new TrackingUint32MaxHeap(trackingUint32MaxHeap_initialCapacity);
-    editor.lineEndPositionList_count = 0;
-    editor.textByteList_count = 0;
-    editor.longestLine_indexLine = 0;
-    editor.longestLine_length = 0;
+    lineEndPositionList_count = 0;
+    textByteList_count = 0;
+    longestLine_indexLine = 0;
+    longestLine_length = 0;
 
     // TODO: This placement is slightly odd because the styleBuffer is made asynchronously and whether there could be a race condition that clears the styleBuffer you just received is uncertain (I just have not checked recently maybe I did when I first wrote it, it just looks odd though, need to check this).
-    editor.styleBuffer_count = 0;
+    styleBuffer_count = 0;
 }
 
 function EDI_clear() {
@@ -1039,20 +1040,20 @@ export function EDI_state_setText_byteArray(paddedUint8Array, textByteLength, fi
     }
 
     EDI_state_clear(necessaryCapacity);
-    editor.fileStartsWithBom = fileStartsWithBom;
+    fileStartsWithBom = fileStartsWithBom;
     EDI_textSourceIdentifier = textSourceIdentifier;
     EDI_FORMATTED_textSourceIdentifier = FORMATTED_textSourceIdentifier;
-    editor.extensionKind = extensionKind;
+    extensionKind = extensionKind;
     EDI_lineEndString = lineEndString;
     if (!EDI_lineEndString) {
         EDI_lineEndString = '\n';
     }
 
     EDI_textByteList_bytes = paddedUint8Array;
-    editor.textByteList_capacity = paddedUint8Array.length;
+    textByteList_capacity = paddedUint8Array.length;
     const local_EDI_textByteList_bytes = EDI_textByteList_bytes;
-    editor.textByteList_count = textByteLength;
-    const local_EDI_textByteList_count = editor.textByteList_count;
+    textByteList_count = textByteLength;
+    const local_EDI_textByteList_count = textByteList_count;
 
     EDI_lineEndPositionList_ensureCapacityForInsertion(0, necessaryCapacity);
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
@@ -1062,7 +1063,7 @@ export function EDI_state_setText_byteArray(paddedUint8Array, textByteLength, fi
     const local_EDI_trackingUint32MaxHeap_lineIndexToHeapIndex = local_EDI_trackingUint32MaxHeap.lineIndexToHeapIndex;
 
     let lineLengthVisual = 0; /** TODO: Track the linePosition last seen when making a line or something you don't have to increment this per character, you just need the difference of the last line drawn to the current or something. */
-    let local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+    let local_EDI_lineEndPositionList_count = lineEndPositionList_count;
 
     for (let sourceI = 0; sourceI < local_EDI_textByteList_count; ++sourceI) {
         ++lineLengthVisual; // avoid branching by eager counting the lineLengthVisual and then excluding the lineEnding later
@@ -1091,12 +1092,12 @@ export function EDI_state_setText_byteArray(paddedUint8Array, textByteLength, fi
     local_EDI_trackingUint32MaxHeap_lineIndexToHeapIndex[local_EDI_lineEndPositionList_count] = local_EDI_lineEndPositionList_count;
 
     ++local_EDI_lineEndPositionList_count;
-    editor.lineEndPositionList_count = local_EDI_lineEndPositionList_count;
+    lineEndPositionList_count = local_EDI_lineEndPositionList_count;
 
     local_EDI_trackingUint32MaxHeap.heapify(local_EDI_lineEndPositionList_count);
     local_EDI_trackingUint32MaxHeap.tryPooledPeek();
-    editor.longestLine_indexLine = local_EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-    editor.longestLine_length = local_EDI_trackingUint32MaxHeap.unpack_pool_length;
+    longestLine_indexLine = local_EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+    longestLine_length = local_EDI_trackingUint32MaxHeap.unpack_pool_length;
 
     // TODO: Timing of 'EDI_render_do_SetText'...
     // ...probably what you can do is invoke the inner render requests directly...
@@ -1136,32 +1137,32 @@ function countNewlines(sourceString) {
 function EDI_indentMore() {
     let SMALL_pos;
     let LARGE_pos;
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        SMALL_pos = editor.cursor_selectionAnchor;
-        LARGE_pos = editor.cursor_selectionEnd;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        SMALL_pos = cursor_selectionAnchor;
+        LARGE_pos = cursor_selectionEnd;
     }
     else {
-        SMALL_pos = editor.cursor_selectionEnd;
-        LARGE_pos = editor.cursor_selectionAnchor;
+        SMALL_pos = cursor_selectionEnd;
+        LARGE_pos = cursor_selectionAnchor;
     }
 
     EDI_ret_getLineAndColumnIndices_raw(SMALL_pos);
-    let SMALL_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let SMALL_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     EDI_ret_getLineAndColumnIndices_raw(LARGE_pos);
-    let LARGE_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let LARGE_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     // start at the LARGE position
     let startingIndex = LARGE_lineAndColumnIndices_indexLine;
     EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-    let startingLinePos_start = editor.ret_getLineBoundaryPositions_start;
-    let startingLinePos_end = editor.ret_getLineBoundaryPositions_end;
+    let startingLinePos_start = ret_getLineBoundaryPositions_start;
+    let startingLinePos_end = ret_getLineBoundaryPositions_end;
     if (startingLinePos_start === LARGE_pos) {
         startingIndex -= 1;
         if (startingIndex >= 0) {
             EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-            startingLinePos_start = editor.ret_getLineBoundaryPositions_start; // TODO: This updated start value isn't actually used. Keep it for symmetry with 'startingLinePos_end'?
-            startingLinePos_end = editor.ret_getLineBoundaryPositions_end; // TODO: Well actually this end value is used but you could move the if statement for 'editor.cursor_editLength_characters === 0' and just immediately set 'editor.editret_indentLess_startingLinePos_end' here...
+            startingLinePos_start = ret_getLineBoundaryPositions_start; // TODO: This updated start value isn't actually used. Keep it for symmetry with 'startingLinePos_end'?
+            startingLinePos_end = ret_getLineBoundaryPositions_end; // TODO: Well actually this end value is used but you could move the if statement for 'cursor_editLength_characters === 0' and just immediately set 'editret_indentLess_startingLinePos_end' here...
             // ...This would avoid the symmetry issue because you updated a different value than the "end" so both values are still outdated rather than just 1.
         }
     }
@@ -1169,21 +1170,21 @@ function EDI_indentMore() {
         return;
     }
 
-    editor.indent_SMALL_lineAndColumnIndices_indexLine = SMALL_lineAndColumnIndices_indexLine;
-    editor.indent_startingIndex = startingIndex;
+    indent_SMALL_lineAndColumnIndices_indexLine = SMALL_lineAndColumnIndices_indexLine;
+    indent_startingIndex = startingIndex;
 
-    if (editor.cursor_edit_eventCount_occurred === 0) {
-        editor.editret_indentLess_startingLinePos_end = startingLinePos_end;
+    if (cursor_edit_eventCount_occurred === 0) {
+        editret_indentLess_startingLinePos_end = startingLinePos_end;
     }
 
     // # Update the cursor's indexColumn to reflect the inserted text
-    editor.cursor_indexColumn += EDI_on_tab_bytes.length;
-    editor.cursorVisualColumnIndex += 4;
+    cursor_indexColumn += EDI_on_tab_bytes.length;
+    cursorVisualColumnIndex += 4;
 
-    editor.indent_smallSelectionOffset += 4;
-    editor.indent_largeSelectionOffset += 4;
+    indent_smallSelectionOffset += 4;
+    indent_largeSelectionOffset += 4;
 
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_edit_eventCount_occurred++;
     EDI_render_request(5 /*RenderKind.IndentMore: 5*/);
 }
 
@@ -1191,32 +1192,32 @@ function EDI_indentLess() {
     // selection positions
     let SMALL_pos;
     let LARGE_pos;
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        SMALL_pos = editor.cursor_selectionAnchor;
-        LARGE_pos = editor.cursor_selectionEnd;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        SMALL_pos = cursor_selectionAnchor;
+        LARGE_pos = cursor_selectionEnd;
     }
     else {
-        SMALL_pos = editor.cursor_selectionEnd;
-        LARGE_pos = editor.cursor_selectionAnchor;
+        SMALL_pos = cursor_selectionEnd;
+        LARGE_pos = cursor_selectionAnchor;
     }
 
     EDI_ret_getLineAndColumnIndices_raw(SMALL_pos);
-    let SMALL_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let SMALL_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     EDI_ret_getLineAndColumnIndices_raw(LARGE_pos);
-    let LARGE_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let LARGE_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     // starting index
     let startingIndex = LARGE_lineAndColumnIndices_indexLine;
     EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-    let startingLinePos_start = editor.ret_getLineBoundaryPositions_start;
-    let startingLinePos_end = editor.ret_getLineBoundaryPositions_end;
+    let startingLinePos_start = ret_getLineBoundaryPositions_start;
+    let startingLinePos_end = ret_getLineBoundaryPositions_end;
     if (startingLinePos_start === LARGE_pos) {
         startingIndex -= 1;
         if (startingIndex >= 0) {
             EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-            startingLinePos_start = editor.ret_getLineBoundaryPositions_start; // TODO: This updated start value isn't actually used. Keep it for symmetry with 'startingLinePos_end'?
-            startingLinePos_end = editor.ret_getLineBoundaryPositions_end; // TODO: Well actually this end value is used but you could move the if statement for 'editor.cursor_editLength_characters === 0' and just immediately set 'editor.editret_indentLess_startingLinePos_end' here...
+            startingLinePos_start = ret_getLineBoundaryPositions_start; // TODO: This updated start value isn't actually used. Keep it for symmetry with 'startingLinePos_end'?
+            startingLinePos_end = ret_getLineBoundaryPositions_end; // TODO: Well actually this end value is used but you could move the if statement for 'cursor_editLength_characters === 0' and just immediately set 'editret_indentLess_startingLinePos_end' here...
             // ...This would avoid the symmetry issue because you updated a different value than the "end" so both values are still outdated rather than just 1.
         }
     }
@@ -1224,24 +1225,24 @@ function EDI_indentLess() {
         return;
     }
 
-    editor.indent_SMALL_lineAndColumnIndices_indexLine = SMALL_lineAndColumnIndices_indexLine;
-    editor.indent_startingIndex = startingIndex;
+    indent_SMALL_lineAndColumnIndices_indexLine = SMALL_lineAndColumnIndices_indexLine;
+    indent_startingIndex = startingIndex;
 
-    if (editor.cursor_edit_eventCount_occurred === 0) {
-        editor.editret_indentLess_startingLinePos_end = startingLinePos_end;
+    if (cursor_edit_eventCount_occurred === 0) {
+        editret_indentLess_startingLinePos_end = startingLinePos_end;
     }
 
     // TODO: Some kind of "fake" selection somehow because you really only need to modify the top-left most selection and the bottom-right most selection.
     // Then when you perhaps hit 'ctrl + c' to copy. You'd need to finalize the edit then and there so you copy the text correctly.
     //
-    //if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-    //    editor.cursor_selectionEnd -= ORIGINAL_decrementBy;
+    //if (cursor_selectionAnchor < cursor_selectionEnd) {
+    //    cursor_selectionEnd -= ORIGINAL_decrementBy;
     //}
     //else {
-    //    editor.cursor_selectionAnchor -= ORIGINAL_decrementBy;
+    //    cursor_selectionAnchor -= ORIGINAL_decrementBy;
     //}
 
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_edit_eventCount_occurred++;
     EDI_render_request(6 /*RenderKind.IndentLess: 6*/);
 }
 
@@ -1250,10 +1251,10 @@ function EDI_indentLess() {
  */
 async function EDI_copySelection() {
     if (!EDI_cursor_hasSelection()) {
-        EDI_onMouseDownDetailRankThree(0, false, editor.cursor_indexLine, editor.cursor_indexColumn);
+        EDI_onMouseDownDetailRankThree(0, false, cursor_indexLine, cursor_indexColumn);
     }
-    let selectionAnchor = editor.cursor_selectionAnchor;
-    let selectionEnd = editor.cursor_selectionEnd;
+    let selectionAnchor = cursor_selectionAnchor;
+    let selectionEnd = cursor_selectionEnd;
     let small;
     let large;
     if (selectionAnchor < selectionEnd) {
@@ -1265,7 +1266,7 @@ async function EDI_copySelection() {
         large = selectionAnchor;
     }
     await window.myAPI.editorSetClipboard(EDI_textByteList_bytes, small, large - small, EDI_lineEndString);
-    editor.clipboard_may_have_changed = 1;
+    clipboard_may_have_changed = 1;
 }
 
 /**
@@ -1273,11 +1274,11 @@ async function EDI_copySelection() {
  */
 async function EDI_duplicateSelection() {
     if (!EDI_cursor_hasSelection()) {
-        EDI_onMouseDownDetailRankThree(0, false, editor.cursor_indexLine, editor.cursor_indexColumn);
+        EDI_onMouseDownDetailRankThree(0, false, cursor_indexLine, cursor_indexColumn);
     }
 
-    let selectionAnchor = editor.cursor_selectionAnchor;
-    let selectionEnd = editor.cursor_selectionEnd;
+    let selectionAnchor = cursor_selectionAnchor;
+    let selectionEnd = cursor_selectionEnd;
     let small;
     let large;
     if (selectionAnchor < selectionEnd) {
@@ -1291,26 +1292,26 @@ async function EDI_duplicateSelection() {
 
     let length = large - small;
 
-    editor.cursor_editPosition = large;
+    cursor_editPosition = large;
     EDI_ret_getLineAndColumnIndices_raw(large);
-    let large_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-    let large_lineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-    editor.cursor_editIndexLine = large_lineAndColumnIndices_indexLine;
-    editor.cursor_editIndexColumn = large_lineAndColumnIndices_indexColumn;
-    editor.cursor_editLength_characters = length;
-    editor.cursor_edit_eventCount_occurred++;
+    let large_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+    let large_lineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+    cursor_editIndexLine = large_lineAndColumnIndices_indexLine;
+    cursor_editIndexColumn = large_lineAndColumnIndices_indexColumn;
+    cursor_editLength_characters = length;
+    cursor_edit_eventCount_occurred++;
 
-    editor.cursor_indexLine = large_lineAndColumnIndices_indexLine;
-    editor.cursor_indexColumn = large_lineAndColumnIndices_indexColumn;
-    editor.cursorVisualColumnIndex = large_lineAndColumnIndices_indexColumn;
+    cursor_indexLine = large_lineAndColumnIndices_indexLine;
+    cursor_indexColumn = large_lineAndColumnIndices_indexColumn;
+    cursorVisualColumnIndex = large_lineAndColumnIndices_indexColumn;
 
-    editor.editret_cursor_EDI_duplicate_small = small;
-    editor.editret_cursor_EDI_duplicate_length = length;
+    editret_cursor_EDI_duplicate_small = small;
+    editret_cursor_EDI_duplicate_length = length;
 
-    editor.cursor_selectionAnchor = large;
-    editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
-    editor.cursor_selectionEnd = large + length;
-    editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+    cursor_selectionAnchor = large;
+    cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
+    cursor_selectionEnd = large + length;
+    cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
     EDI_read_duplication();
 
@@ -1319,11 +1320,11 @@ async function EDI_duplicateSelection() {
 }
 
 function EDI_paste() {
-    editor.cursor_editPosition = EDI_getPositionIndex_cursor_raw();
-    editor.cursor_editIndexLine = editor.cursor_indexLine;
-    editor.cursor_editIndexColumn = editor.cursor_indexColumn;
-    editor.cursor_edit_eventCount_occurred++;
-    editor.cursor_editLength_characters = EDI_cursor_EDI_paste_clipboardContent_bytes.length;
+    cursor_editPosition = EDI_getPositionIndex_cursor_raw();
+    cursor_editIndexLine = cursor_indexLine;
+    cursor_editIndexColumn = cursor_indexColumn;
+    cursor_edit_eventCount_occurred++;
+    cursor_editLength_characters = EDI_cursor_EDI_paste_clipboardContent_bytes.length;
 
     // TODO: The previous render logic was actually moving the cursor as well. Just something to keep in mind, you might see a bug related to this.
     // TODO: ^Moving the cursor would be done here.
@@ -1331,54 +1332,54 @@ function EDI_paste() {
 }
 
 function EDI_tabKey() {
-    if (editor.cursor_edit_eventCount_occurred === 0) {
-        editor.cursor_editPosition = EDI_getPositionIndex_cursor_raw();
-        editor.cursor_editIndexLine = editor.cursor_indexLine;
-        editor.cursor_editIndexColumn = editor.cursor_indexColumn;
+    if (cursor_edit_eventCount_occurred === 0) {
+        cursor_editPosition = EDI_getPositionIndex_cursor_raw();
+        cursor_editIndexLine = cursor_indexLine;
+        cursor_editIndexColumn = cursor_indexColumn;
     }
 
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_edit_eventCount_occurred++;
 
     // TODO: I probably don't want these if else statements in here long term.
     if (EDI_on_tab_bytes.length === 4) {
         // 4 space characters are being inserted.
-        editor.cursorVisualColumnIndex += EDI_on_tab_bytes.length;
-        editor.cursor_editLength_characters += EDI_on_tab_bytes.length;
+        cursorVisualColumnIndex += EDI_on_tab_bytes.length;
+        cursor_editLength_characters += EDI_on_tab_bytes.length;
     }
     else {
         // 1 tab character ('\t') is being inserted
         // thus match visual width of the insertion to the next tab-stop.
 
         // Tab Length (L) = 4 - (col (mod 4));
-        let tabLengthL = 4 - (editor.cursorVisualColumnIndex % 4);
-        editor.cursorVisualColumnIndex += tabLengthL;
-        editor.cursor_editLength_characters += EDI_on_tab_bytes.length;
-        if (editor.cursor_edit_eventCount_occurred === 1) {
+        let tabLengthL = 4 - (cursorVisualColumnIndex % 4);
+        cursorVisualColumnIndex += tabLengthL;
+        cursor_editLength_characters += EDI_on_tab_bytes.length;
+        if (cursor_edit_eventCount_occurred === 1) {
             //
             // TODO: Don't do this...
             // ...but the first tab might not be a tab-width of 4.
             // Since this code exists already that gets the tabLength,
-            // and editor.cursor_edit_eventCount_occurred was just incremented,
-            // then if 'editor.cursor_edit_eventCount_occurred === 1' then this is the tab being typed
+            // and cursor_edit_eventCount_occurred was just incremented,
+            // then if 'cursor_edit_eventCount_occurred === 1' then this is the tab being typed
             // of this edit batch.
             //
-            // The 'editor.cursor_editLengthVisual' isn't currently being used for
+            // The 'cursor_editLengthVisual' isn't currently being used for
             // the tab key.
             // Thus I can store the first tab key's tabWidth in there.
             //
             // Then when finalizing the tab edit
             // I know every tab being inserted after the first is indeed a tabWidth of 4
             // so I just multiple 4 by editLength (amount of tabs to insert)
-            // then I subtract 4 and then add 'editor.cursor_editLengthVisual'.
+            // then I subtract 4 and then add 'cursor_editLengthVisual'.
             // or something like that.
             //
-            editor.cursor_editLengthVisual = tabLengthL;
+            cursor_editLengthVisual = tabLengthL;
         }
     }
 
-    editor.cursor_indexColumn += EDI_on_tab_bytes.length;
+    cursor_indexColumn += EDI_on_tab_bytes.length;
 
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(4 /*RenderKind.TabKey: 4*/);
 }
 
@@ -1387,50 +1388,50 @@ function EDI_tabKey() {
  * @param {boolean} shiftKey 
  */
 function EDI_EnterKey(ctrlKey, originalIndexLine, originalIndexColumn) {
-    const lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
+    const lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
 
-    if (editor.cursor_edit_eventCount_occurred === 0) {
-        editor.cursor_enterKeyEventKind = 0 /*EnterKeyEventKind.None: 0*/;
-        editor.cursor_editPosition = EDI_getPositionIndex_cursor_raw();
-        editor.cursor_editIndexLine = editor.cursor_indexLine;
-        editor.cursor_editIndexColumn = editor.cursor_indexColumn;
+    if (cursor_edit_eventCount_occurred === 0) {
+        cursor_enterKeyEventKind = 0 /*EnterKeyEventKind.None: 0*/;
+        cursor_editPosition = EDI_getPositionIndex_cursor_raw();
+        cursor_editIndexLine = cursor_indexLine;
+        cursor_editIndexColumn = cursor_indexColumn;
     }
 
-    if (editor.cursor_enterKeyEventKind === 0) {
-        if (editor.cursor_indexColumn === 0 && lastValidIndexColumn !== 0) {
-            editor.cursor_enterKeyEventKind = 1 /*EnterKeyEventKind.StartOfLine: 1*/;
+    if (cursor_enterKeyEventKind === 0) {
+        if (cursor_indexColumn === 0 && lastValidIndexColumn !== 0) {
+            cursor_enterKeyEventKind = 1 /*EnterKeyEventKind.StartOfLine: 1*/;
         }
         else {
-            if (lastValidIndexColumn === editor.cursor_indexColumn) {
-                if (editor.cursor_editPosition === editor.textByteList_count) {
-                    editor.cursor_enterKeyEventKind = 6 /*EnterKeyEventKind.EndOfFile: 6*/;
+            if (lastValidIndexColumn === cursor_indexColumn) {
+                if (cursor_editPosition === textByteList_count) {
+                    cursor_enterKeyEventKind = 6 /*EnterKeyEventKind.EndOfFile: 6*/;
                 }
                 else {
-                    editor.cursor_enterKeyEventKind = 4 /*EnterKeyEventKind.EndOfLine: 4*/;
+                    cursor_enterKeyEventKind = 4 /*EnterKeyEventKind.EndOfLine: 4*/;
                 }
             }
             else {
-                editor.cursor_enterKeyEventKind = 3 /*EnterKeyEventKind.AmongALine: 3*/;
+                cursor_enterKeyEventKind = 3 /*EnterKeyEventKind.AmongALine: 3*/;
             }
         }
     }
 
     if (!ctrlKey)
-        editor.cursor_indexLine++;
+        cursor_indexLine++;
 
     if (!EDI_cursor_enterKey_newLinePlusIndentation_byteList)
         EDI_cacheIndentation(originalIndexLine, originalIndexColumn, lastValidIndexColumn);
 
     const insertionCount = EDI_cursor_enterKey_newLinePlusIndentation_byteList.length;
 
-    editor.cursor_indexColumn = insertionCount - 1; // minus the newline
-    editor.cursorVisualColumnIndex = editor.cursor_cached_indentation_string_visualWidth; // the indentation_string doesn't include the newline
-    editor.cursor_editLength_characters += insertionCount;
-    editor.cursor_editLineFeedCount++;
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_indexColumn = insertionCount - 1; // minus the newline
+    cursorVisualColumnIndex = cursor_cached_indentation_string_visualWidth; // the indentation_string doesn't include the newline
+    cursor_editLength_characters += insertionCount;
+    cursor_editLineFeedCount++;
+    cursor_edit_eventCount_occurred++;
 
-    editor.cursor_END_editIndexLine = editor.cursor_indexLine;
-    editor.cursor_END_editIndexColumn = editor.cursor_indexColumn;
+    cursor_END_editIndexLine = cursor_indexLine;
+    cursor_END_editIndexColumn = cursor_indexColumn;
 
     EDI_render_request(10 /*RenderKind.Enter: 10*/);
 }
@@ -1439,60 +1440,60 @@ function EDI_EnterKey(ctrlKey, originalIndexLine, originalIndexColumn) {
  * @returns 
  */
 function EDI_removeSelection() {
-    if (editor.cursor_editKind != 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind != 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
 
     let smallPosition;
     let largePosition;
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        smallPosition = editor.cursor_selectionAnchor;
-        largePosition = editor.cursor_selectionEnd;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        smallPosition = cursor_selectionAnchor;
+        largePosition = cursor_selectionEnd;
     }
     else {
-        smallPosition = editor.cursor_selectionEnd;
-        largePosition = editor.cursor_selectionAnchor;
+        smallPosition = cursor_selectionEnd;
+        largePosition = cursor_selectionAnchor;
     }
 
-    editor.editret_RemoveSelection_smallPosition = smallPosition;
-    editor.editret_RemoveSelection_largePosition = largePosition;
+    editret_RemoveSelection_smallPosition = smallPosition;
+    editret_RemoveSelection_largePosition = largePosition;
 
-    editor.cursor_selectionAnchor = 0;
-    editor.cursor_selectionIndexAnchorColumnVISUAL = 0;
-    editor.cursor_selectionEnd = 0;
-    editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+    cursor_selectionAnchor = 0;
+    cursor_selectionIndexAnchorColumnVISUAL = 0;
+    cursor_selectionEnd = 0;
+    cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
     let editLength = largePosition - smallPosition;
     // editLength is 0 in this ...startEdit invocation intentionally, you cannot set the editLength until the end (TODO: remember what the exact reason was and put it here... I think it was because 'EDI_readLineEndPositionList' function is used rather than reading directly)
     EDI_startEdit(4 /*EditKind.RemoveTextNoBatching: 4*/, smallPosition, /*editLength*/ 0);
 
     EDI_ret_getLineAndColumnIndices_raw(smallPosition);
-    let smallLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-    let smallLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-    editor.editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine = smallLineAndColumnIndices_indexLine;
-    editor.editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn = smallLineAndColumnIndices_indexColumn;
+    let smallLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+    let smallLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+    editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine = smallLineAndColumnIndices_indexLine;
+    editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn = smallLineAndColumnIndices_indexColumn;
     // TODO: Why is this set twice (seemingly redundantly) #EDI_removeSelection() (1 of 2)
-    editor.cursor_indexLine = smallLineAndColumnIndices_indexLine;
-    editor.cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
-    editor.cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
-    editor.cursor_editIndexLine = smallLineAndColumnIndices_indexLine;
-    editor.cursor_editIndexColumn = smallLineAndColumnIndices_indexColumn;
+    cursor_indexLine = smallLineAndColumnIndices_indexLine;
+    cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
+    cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
+    cursor_editIndexLine = smallLineAndColumnIndices_indexLine;
+    cursor_editIndexColumn = smallLineAndColumnIndices_indexColumn;
 
     EDI_ret_getLineAndColumnIndices_raw(largePosition);
-    let largeLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-    let largeLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-    editor.cursor_END_editIndexLine = largeLineAndColumnIndices_indexLine;
-    editor.cursor_END_editIndexColumn = largeLineAndColumnIndices_indexColumn;
+    let largeLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+    let largeLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+    cursor_END_editIndexLine = largeLineAndColumnIndices_indexLine;
+    cursor_END_editIndexColumn = largeLineAndColumnIndices_indexColumn;
 
     // TODO: Why is this set twice (seemingly redundantly) #EDI_removeSelection() (2 of 2)
-    editor.cursor_indexLine = smallLineAndColumnIndices_indexLine;
-    editor.cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
-    editor.cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
+    cursor_indexLine = smallLineAndColumnIndices_indexLine;
+    cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
+    cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
 
-    editor.cursor_editLength_characters = editLength;
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_editLength_characters = editLength;
+    cursor_edit_eventCount_occurred++;
 
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
 
     EDI_render_request(9 /*RenderKind.RemoveSelection: 9*/);
 }
@@ -1503,9 +1504,9 @@ function EDI_state_do_Delete(eventCommonData) {
         return;
     }
 
-    let virtual_cursorIndexLine = editor.cursor_indexLine + editor.cursor_editLineFeedCount;
+    let virtual_cursorIndexLine = cursor_indexLine + cursor_editLineFeedCount;
 
-    let virtual_cursorIndexColumn = editor.cursor_editLength_characters - editor.cursor_edit_flagLineChanged;
+    let virtual_cursorIndexColumn = cursor_editLength_characters - cursor_edit_flagLineChanged;
 
     let lineEnd = EDI_getLineEnd_pos_raw(virtual_cursorIndexLine);
     let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(virtual_cursorIndexLine);
@@ -1515,15 +1516,15 @@ function EDI_state_do_Delete(eventCommonData) {
     // but it worth it?
 
     if (virtual_cursorIndexColumn === lastValidIndexColumn) {
-        if (virtual_cursorIndexLine < editor.lineEndPositionList_count - 1) {
+        if (virtual_cursorIndexLine < lineEndPositionList_count - 1) {
 
             // flag the current editlength whenever u change lines so you can check the editlength relative to the line
 
-            editor.cursor_editLength_characters++;
-            editor.cursor_editLineFeedCount++;
+            cursor_editLength_characters++;
+            cursor_editLineFeedCount++;
             EDI_lineEndPositionList_PENDING.insert(EDI_lineEndPositionList_PENDING.count, lineEnd);
 
-            editor.cursor_edit_flagLineChanged = editor.cursor_editLength_characters;
+            cursor_edit_flagLineChanged = cursor_editLength_characters;
         }
         else { // End of file
             return;
@@ -1543,9 +1544,9 @@ function EDI_state_do_Delete(eventCommonData) {
         // I do think there is something problematic with delete key but maybe you can solve it without a "RESET" due to the movement being left to right.
 
         if (eventCommonData.ctrlKey) {
-            // editor.cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
-            let tempIndexColumn = editor.cursor_indexColumn;
-            let tempPosition = editor.cursor_editPosition;
+            // cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
+            let tempIndexColumn = cursor_indexColumn;
+            let tempPosition = cursor_editPosition;
 
             let originalCharacterKind;
             if (tempIndexColumn < lineEnd) {
@@ -1559,9 +1560,9 @@ function EDI_state_do_Delete(eventCommonData) {
 
             tempIndexColumn++;
             tempPosition++;
-            editor.cursor_editLength_characters++;
+            cursor_editLength_characters++;
 
-            while (editor.cursor_indexColumn < lastValidIndexColumn) {
+            while (cursor_indexColumn < lastValidIndexColumn) {
                 if (tempIndexColumn < lineEnd) {
                     thisCharacterKind = CHAR_KIND_TABLE[EDI_textByteList_bytes[tempPosition]];
                 }
@@ -1573,15 +1574,15 @@ function EDI_state_do_Delete(eventCommonData) {
                 }
                 tempIndexColumn++;
                 tempPosition++;
-                editor.cursor_editLength_characters++;
+                cursor_editLength_characters++;
             }
 
-            EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition);
-            EDI_ret_getLineBoundaryPositions_raw(editor.ret_getLineAndColumnIndices_indexLine);
+            EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition);
+            EDI_ret_getLineBoundaryPositions_raw(ret_getLineAndColumnIndices_indexLine);
             EDI_ret_getIndexFromColumn_sameLine_newRxIsLarger(
-                tempIndexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end, editor.cursor_indexColumn, editor.cursorVisualColumnIndex);
-            let columnVisual = editor.ret_getIndexFromX_visualColumns;
-            editor.cursor_editLengthVisual += columnVisual - editor.cursorVisualColumnIndex;
+                tempIndexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
+            let columnVisual = ret_getIndexFromX_visualColumns;
+            cursor_editLengthVisual += columnVisual - cursorVisualColumnIndex;
         }
         else {
             // TODO: When a single delete key (non ctrl) causes a tab of length <4 to fall into a slot of 4 your (visual length of a line tracking) code breaks.
@@ -1601,16 +1602,16 @@ function EDI_state_do_Delete(eventCommonData) {
             // 
             // TODO: You can fix this by doing some sort of reset-ish calculation for consecutive delete key presses that batch you recalculate the entire visual length instead of appending to a previous.
 
-            editor.cursor_editLength_characters++;
-            editor.cursor_editLengthVisual++;
-            if (EDI_textByteList_bytes[editor.cursor_editPosition] === CONST_EDI_ASCII_TAB) {
-                let tabLength = 4 - (editor.cursorVisualColumnIndex % 4);
-                editor.cursor_editLengthVisual += (tabLength - 1);
+            cursor_editLength_characters++;
+            cursor_editLengthVisual++;
+            if (EDI_textByteList_bytes[cursor_editPosition] === CONST_EDI_ASCII_TAB) {
+                let tabLength = 4 - (cursorVisualColumnIndex % 4);
+                cursor_editLengthVisual += (tabLength - 1);
             }
         }
     }
 
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_edit_eventCount_occurred++;
     EDI_render_request(8 /*RenderKind.DeleteLtr: 8*/);
 }
 
@@ -1628,23 +1629,23 @@ function EDI_state_do_Backspace(eventCommonData) {
         return;
     }
 
-    if (editor.cursor_indexColumn === 0) {
-        if (editor.cursor_indexLine > 0) {
+    if (cursor_indexColumn === 0) {
+        if (cursor_indexLine > 0) {
 
             // TODO: this logic is extremely suspect given editIndexLine and editIndexColumn...
             // ...as well if you move the cursor during a pending edit then finalize does it edit the correct positions?
             //
             // wrap to previous line
-            editor.cursor_indexLine--;
-            editor.cursor_indexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
-            editor.cursorVisualColumnIndex = editor.cursor_indexColumn;
-            editor.cursor_editPosition--;
-            editor.cursor_editLength_characters++;
-            editor.cursor_editIndexLine = editor.cursor_indexLine;
-            editor.cursor_editIndexColumn = editor.cursor_indexColumn;
+            cursor_indexLine--;
+            cursor_indexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
+            cursorVisualColumnIndex = cursor_indexColumn;
+            cursor_editPosition--;
+            cursor_editLength_characters++;
+            cursor_editIndexLine = cursor_indexLine;
+            cursor_editIndexColumn = cursor_indexColumn;
 
-            editor.cursor_editLineFeedCount++;
-            EDI_lineEndPositionList_PENDING.insert(0, editor.cursor_editPosition);
+            cursor_editLineFeedCount++;
+            EDI_lineEndPositionList_PENDING.insert(0, cursor_editPosition);
         }
         else {
             return;
@@ -1652,30 +1653,30 @@ function EDI_state_do_Backspace(eventCommonData) {
     }
     else {
         if (eventCommonData.ctrlKey) {
-            // editor.cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
-            let originalCharacterKind = CHAR_KIND_TABLE[EDI_textByteList_bytes[editor.cursor_editPosition - 1]];
-            editor.cursor_editPosition--;
-            editor.cursor_editIndexColumn--;
-            editor.cursor_editLength_characters++;
-            editor.cursor_indexColumn--;
+            // cursor_editPosition is intended to be equal due to the batch requirements / a new edit would also be equal.
+            let originalCharacterKind = CHAR_KIND_TABLE[EDI_textByteList_bytes[cursor_editPosition - 1]];
+            cursor_editPosition--;
+            cursor_editIndexColumn--;
+            cursor_editLength_characters++;
+            cursor_indexColumn--;
 
-            while (editor.cursor_indexColumn > 0) {
-                if (CHAR_KIND_TABLE[EDI_textByteList_bytes[editor.cursor_editPosition - 1]] !== originalCharacterKind) {
+            while (cursor_indexColumn > 0) {
+                if (CHAR_KIND_TABLE[EDI_textByteList_bytes[cursor_editPosition - 1]] !== originalCharacterKind) {
                     break;
                 }
-                editor.cursor_editPosition--;
-                editor.cursor_editIndexColumn--;
-                editor.cursor_editLength_characters++;
-                editor.cursor_indexColumn--;
+                cursor_editPosition--;
+                cursor_editIndexColumn--;
+                cursor_editLength_characters++;
+                cursor_indexColumn--;
             }
 
-            EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition);
-            EDI_ret_getLineBoundaryPositions_raw(editor.ret_getLineAndColumnIndices_indexLine);
-            EDI_ret_getIndexFromColumn_RESET(editor.cursor_indexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
-            let columnVisual = editor.ret_getIndexFromX_visualColumns;
+            EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition);
+            EDI_ret_getLineBoundaryPositions_raw(ret_getLineAndColumnIndices_indexLine);
+            EDI_ret_getIndexFromColumn_RESET(cursor_indexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+            let columnVisual = ret_getIndexFromX_visualColumns;
 
-            editor.cursor_editLengthVisual += (editor.cursorVisualColumnIndex - columnVisual);
-            editor.cursorVisualColumnIndex = columnVisual;
+            cursor_editLengthVisual += (cursorVisualColumnIndex - columnVisual);
+            cursorVisualColumnIndex = columnVisual;
         }
         else {
 
@@ -1686,30 +1687,30 @@ function EDI_state_do_Backspace(eventCommonData) {
             // no matter how many lines you selected it only is the first and last cause
             // any line between doesn't exist any more.
 
-            editor.cursor_editPosition -= 1;
-            editor.cursor_editIndexColumn -= 1;
-            editor.cursor_editLength_characters++;
-            editor.cursor_editLengthVisual++;
-            editor.cursor_indexColumn -= 1;
-            editor.cursorVisualColumnIndex--;
-            if (EDI_textByteList_bytes[editor.cursor_editPosition] === CONST_EDI_ASCII_TAB) {
+            cursor_editPosition -= 1;
+            cursor_editIndexColumn -= 1;
+            cursor_editLength_characters++;
+            cursor_editLengthVisual++;
+            cursor_indexColumn -= 1;
+            cursorVisualColumnIndex--;
+            if (EDI_textByteList_bytes[cursor_editPosition] === CONST_EDI_ASCII_TAB) {
                 // Undo the default path to avoid branching on default path
-                editor.cursor_editLengthVisual--;
-                editor.cursorVisualColumnIndex++;
+                cursor_editLengthVisual--;
+                cursorVisualColumnIndex++;
 
                 // Now actually get the correct answer for tabs
-                EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition);
-                EDI_ret_getLineBoundaryPositions_raw(editor.ret_getLineAndColumnIndices_indexLine);
-                EDI_ret_getIndexFromColumn_RESET(editor.cursor_indexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
-                let columnVisual = editor.ret_getIndexFromX_visualColumns;
+                EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition);
+                EDI_ret_getLineBoundaryPositions_raw(ret_getLineAndColumnIndices_indexLine);
+                EDI_ret_getIndexFromColumn_RESET(cursor_indexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+                let columnVisual = ret_getIndexFromX_visualColumns;
 
-                editor.cursor_editLengthVisual += (editor.cursorVisualColumnIndex - columnVisual);
-                editor.cursorVisualColumnIndex = columnVisual;
+                cursor_editLengthVisual += (cursorVisualColumnIndex - columnVisual);
+                cursorVisualColumnIndex = columnVisual;
             }
         }
     }
 
-    editor.cursor_edit_eventCount_occurred++;
+    cursor_edit_eventCount_occurred++;
     EDI_render_request(7 /*RenderKind.BackspaceRtl: 7*/);
 }
 
@@ -1733,13 +1734,13 @@ function EDI_backspaceDo(eventCommonData) {
  * @param {string} character 
  */
 function EDI_insertDo(character) {
-    EDI_cursor_textInsertionBuffer[editor.cursor_textInsertionBufferCount] = character.charCodeAt(0);
-    editor.cursor_textInsertionBufferCount++;
+    EDI_cursor_textInsertionBuffer[cursor_textInsertionBufferCount] = character.charCodeAt(0);
+    cursor_textInsertionBufferCount++;
 
-    editor.cursor_edit_eventCount_occurred++;
-    editor.cursor_editLength_characters++;
-    editor.cursor_indexColumn++;
-    editor.cursorVisualColumnIndex++;
+    cursor_edit_eventCount_occurred++;
+    cursor_editLength_characters++;
+    cursor_indexColumn++;
+    cursorVisualColumnIndex++;
 }
 
 //#region editEvent
@@ -1760,8 +1761,8 @@ function EDI_editEvent(editKind, eventCommonData) {
 
         shouldFinalizeAllCursors = false;
 
-        if ((editKind === 5 /*EditKind.Tab: 5*/ && editor.cursor_editKind === 6 /*EditKind.IndentMore: 6*/) ||
-            (editKind === 5 /*EditKind.Tab: 5*/ && editor.cursor_editKind === 7 /*EditKind.IndentLess: 7*/ && eventCommonData.shiftKey)) {
+        if ((editKind === 5 /*EditKind.Tab: 5*/ && cursor_editKind === 6 /*EditKind.IndentMore: 6*/) ||
+            (editKind === 5 /*EditKind.Tab: 5*/ && cursor_editKind === 7 /*EditKind.IndentLess: 7*/ && eventCommonData.shiftKey)) {
 
             // TODO: IndentLess when no selection however shiftTab then it does indentLess even still but I haven't gone out of the way to handle that hack...
             // ...maybe it'll be covered maybe it won't.
@@ -1873,11 +1874,11 @@ function EDI_editEvent(editKind, eventCommonData) {
 function EDI_editEvent_theEditIself_InsertLtr(eventCommonData) {
     // You can do this because the function 'EDI_NOTcanBatch_insert' was already checked for all the cursors, if it is possible to batch, the editKind will stay InsertLtr otherwise it is finalized and set to None.
     // TODO: Use if === EditKind.None for copy and paste safety / it might just even be more readable
-    if (editor.cursor_editKind !== 1 /*EditKind.InsertLtr: 1*/) {
+    if (cursor_editKind !== 1 /*EditKind.InsertLtr: 1*/) {
         EDI_startEdit(1 /*EditKind.InsertLtr: 1*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
     }
     EDI_insertDo(eventCommonData.key);
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     EDI_render_request(3 /*RenderKind.InsertLtr: 3*/);
 }
@@ -1887,7 +1888,7 @@ function EDI_editEvent_theEditIself_DeleteLtr(eventCommonData) {
         EDI_removeSelection();
     }
     else {
-        if (editor.cursor_editKind !== 2 /*EditKind.DeleteLtr: 2*/) {
+        if (cursor_editKind !== 2 /*EditKind.DeleteLtr: 2*/) {
             EDI_startEdit(2 /*EditKind.DeleteLtr: 2*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
         }
         EDI_deleteDo(eventCommonData);
@@ -1900,11 +1901,11 @@ function EDI_editEvent_theEditIself_BackspaceRtl(eventCommonData) {
         EDI_removeSelection();
     }
     else {
-        if (editor.cursor_editKind !== 3 /*EditKind.BackspaceRtl: 3*/) {
+        if (cursor_editKind !== 3 /*EditKind.BackspaceRtl: 3*/) {
             EDI_startEdit(3 /*EditKind.BackspaceRtl: 3*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
         }
         EDI_backspaceDo(eventCommonData);
-        editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+        cursor_STORED_visualWidth = cursorVisualColumnIndex;
     }
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
@@ -1912,13 +1913,13 @@ function EDI_editEvent_theEditIself_BackspaceRtl(eventCommonData) {
 function EDI_editEvent_theEditIself_Tab(eventCommonData) {
     if (EDI_cursor_hasSelection()) {
         if (eventCommonData.shiftKey) {
-            if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
+            if (cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
                 EDI_startEdit(7 /*EditKind.IndentLess: 7*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
             }
             EDI_indentLess();
         }
         else {
-            if (editor.cursor_editKind !== 6 /*EditKind.IndentMore: 6*/) {
+            if (cursor_editKind !== 6 /*EditKind.IndentMore: 6*/) {
                 EDI_startEdit(6 /*EditKind.IndentMore: 6*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
             }
             EDI_indentMore();
@@ -1926,14 +1927,14 @@ function EDI_editEvent_theEditIself_Tab(eventCommonData) {
     }
     else {
         if (eventCommonData.shiftKey) {
-            EDI_onMouseDownDetailRankThree(0, false, editor.cursor_indexLine, editor.cursor_indexColumn);
-            if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
+            EDI_onMouseDownDetailRankThree(0, false, cursor_indexLine, cursor_indexColumn);
+            if (cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
                 EDI_startEdit(7 /*EditKind.IndentLess: 7*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
             }
             EDI_indentLess();
         }
         else {
-            if (editor.cursor_editKind !== 5 /*EditKind.Tab: 5*/) {
+            if (cursor_editKind !== 5 /*EditKind.Tab: 5*/) {
                 EDI_startEdit(5 /*EditKind.Tab: 5*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
             }
             EDI_tabKey();
@@ -1943,44 +1944,44 @@ function EDI_editEvent_theEditIself_Tab(eventCommonData) {
 }
 
 function EDI_editEvent_theEditIself_Enter(eventCommonData) {
-    const originalIndexLine = editor.cursor_indexLine;
-    const originalIndexColumn = editor.cursor_indexColumn;
+    const originalIndexLine = cursor_indexLine;
+    const originalIndexColumn = cursor_indexColumn;
 
-    if (editor.cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
+    if (cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
         if (eventCommonData.ctrlKey) {
-            if (editor.cursor_indexColumn !== 0) {
-                editor.cursor_indexColumn = 0;
+            if (cursor_indexColumn !== 0) {
+                cursor_indexColumn = 0;
             }
         }
         else if (eventCommonData.shiftKey) {
-            const lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
-            if (editor.cursor_indexColumn !== lastValidIndexColumn) {
-                editor.cursor_indexColumn = lastValidIndexColumn;
+            const lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
+            if (cursor_indexColumn !== lastValidIndexColumn) {
+                cursor_indexColumn = lastValidIndexColumn;
             }
         }
         EDI_startEdit(8 /*EditKind.Enter: 8*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
     }
 
     EDI_EnterKey(eventCommonData.ctrlKey, originalIndexLine, originalIndexColumn);
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
 function EDI_editEvent_theEditIself_Paste() {
-    if (editor.cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
+    if (cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
         EDI_startEdit(9 /*EditKind.Paste: 9*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
     }
     EDI_paste();
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
 function EDI_editEvent_theEditIself_Duplicate() {
-    if (editor.cursor_editKind !== 10 /*EditKind.Duplicate: 10*/) {
+    if (cursor_editKind !== 10 /*EditKind.Duplicate: 10*/) {
         EDI_startEdit(10 /*EditKind.Duplicate: 10*/, EDI_getPositionIndex_cursor_raw(), /*editLength*/ 0);
     }
     EDI_duplicateSelection();
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
@@ -1988,10 +1989,10 @@ function EDI_editEvent_theEditIself_Duplicate() {
  * @returns 
  */
 function EDI_NOTcanBatch_insert() {
-    return editor.cursor_editKind != 1 /*EditKind.InsertLtr: 1*/ ||
-        editor.cursor_indexLine !== editor.cursor_editIndexLine ||
-        editor.cursor_indexColumn !== editor.cursor_editIndexColumn + editor.cursor_editLength_characters ||
-        editor.cursor_editLength_characters >= CONST_EDI_cursor_GAP_BUFFER_CAPACITY ||
+    return cursor_editKind != 1 /*EditKind.InsertLtr: 1*/ ||
+        cursor_indexLine !== cursor_editIndexLine ||
+        cursor_indexColumn !== cursor_editIndexColumn + cursor_editLength_characters ||
+        cursor_editLength_characters >= CONST_EDI_cursor_GAP_BUFFER_CAPACITY ||
         EDI_cursor_hasSelection();
 }
 
@@ -1999,11 +2000,11 @@ function EDI_NOTcanBatch_insert() {
  * @returns 
  */
 function EDI_NOTcanBatch_enter() {
-    return editor.cursor_enterKeyEventKind === 0 /*EnterKeyEventKind.None: 0*/ ||
-        editor.cursor_editKind !== 8 /*EditKind.Enter: 8*/ ||
-        editor.cursor_indexLine !== editor.cursor_END_editIndexLine ||
-        editor.cursor_indexColumn !== editor.cursor_END_editIndexColumn ||
-        editor.cursor_editLength_characters >= CONST_EDI_cursor_GAP_BUFFER_CAPACITY ||
+    return cursor_enterKeyEventKind === 0 /*EnterKeyEventKind.None: 0*/ ||
+        cursor_editKind !== 8 /*EditKind.Enter: 8*/ ||
+        cursor_indexLine !== cursor_END_editIndexLine ||
+        cursor_indexColumn !== cursor_END_editIndexColumn ||
+        cursor_editLength_characters >= CONST_EDI_cursor_GAP_BUFFER_CAPACITY ||
         !EDI_cursor_enterKey_newLinePlusIndentation_byteList ||
         EDI_cursor_hasSelection();
 }
@@ -2012,9 +2013,9 @@ function EDI_NOTcanBatch_enter() {
  * @returns 
  */
 function EDI_NOTcanBatch_backspace() {
-    return editor.cursor_editKind != 3 /*EditKind.BackspaceRtl: 3*/ ||
-        editor.cursor_indexLine !== editor.cursor_editIndexLine ||
-        editor.cursor_indexColumn !== editor.cursor_editIndexColumn ||
+    return cursor_editKind != 3 /*EditKind.BackspaceRtl: 3*/ ||
+        cursor_indexLine !== cursor_editIndexLine ||
+        cursor_indexColumn !== cursor_editIndexColumn ||
         EDI_cursor_hasSelection();
 }
 
@@ -2022,9 +2023,9 @@ function EDI_NOTcanBatch_backspace() {
  * @returns 
  */
 function EDI_NOTcanBatch_delete() {
-    return editor.cursor_editKind != 2 /*EditKind.DeleteLtr: 2*/ ||
-        editor.cursor_indexLine !== editor.cursor_editIndexLine ||
-        editor.cursor_indexColumn !== editor.cursor_editIndexColumn ||
+    return cursor_editKind != 2 /*EditKind.DeleteLtr: 2*/ ||
+        cursor_indexLine !== cursor_editIndexLine ||
+        cursor_indexColumn !== cursor_editIndexColumn ||
         EDI_cursor_hasSelection();
 }
 
@@ -2042,10 +2043,10 @@ function EDI_editEvent_checkFor_NOTcanBatch_Tab(eventCommonData) {
             return EDI_editEvent_checkFor_NOTcanBatch_IndentLess();
         }
         else {
-            if (editor.cursor_editKind === 5 /*EditKind.Tab: 5*/ &&
-                editor.cursor_editIndexLine === editor.cursor_indexLine &&
-                editor.cursor_editIndexColumn + editor.cursor_editLength_characters === editor.cursor_indexColumn &&
-                editor.cursor_editLength_characters < CONST_EDI_cursor_GAP_BUFFER_CAPACITY) {
+            if (cursor_editKind === 5 /*EditKind.Tab: 5*/ &&
+                cursor_editIndexLine === cursor_indexLine &&
+                cursor_editIndexColumn + cursor_editLength_characters === cursor_indexColumn &&
+                cursor_editLength_characters < CONST_EDI_cursor_GAP_BUFFER_CAPACITY) {
                 return false;
             }
         }
@@ -2061,48 +2062,48 @@ function EDI_editEvent_checkFor_NOTcanBatch_Tab(eventCommonData) {
  * 
  */
 function EDI_editEvent_checkFor_NOTcanBatch_IndentMore() {
-    if (editor.cursor_editKind !== 6 /*EditKind.IndentMore: 6*/) {
+    if (cursor_editKind !== 6 /*EditKind.IndentMore: 6*/) {
         return true;
     }
 
     let SMALL_pos;
     let LARGE_pos;
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        SMALL_pos = editor.cursor_selectionAnchor;
-        LARGE_pos = editor.cursor_selectionEnd;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        SMALL_pos = cursor_selectionAnchor;
+        LARGE_pos = cursor_selectionEnd;
     }
     else {
-        SMALL_pos = editor.cursor_selectionEnd;
-        LARGE_pos = editor.cursor_selectionAnchor;
+        SMALL_pos = cursor_selectionEnd;
+        LARGE_pos = cursor_selectionAnchor;
     }
 
     EDI_ret_getLineAndColumnIndices_raw(SMALL_pos);
-    let SMALL_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let SMALL_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     EDI_ret_getLineAndColumnIndices_raw(LARGE_pos);
-    let LARGE_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let LARGE_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     // start at the LARGE position
     let startingIndex = LARGE_lineAndColumnIndices_indexLine;
     EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-    let startingLinePos_start = editor.ret_getLineBoundaryPositions_start;
+    let startingLinePos_start = ret_getLineBoundaryPositions_start;
     if (startingLinePos_start === LARGE_pos) {
         startingIndex -= 1;
         if (startingIndex >= 0) { // TODO: This if statement is NOT used in this specific case. It was copy and pasted from somewhere that it IS used, i.e.: TODO: remove it from this function?
             EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-            startingLinePos_start = editor.ret_getLineBoundaryPositions_start
+            startingLinePos_start = ret_getLineBoundaryPositions_start
         }
     }
     if (startingIndex < SMALL_lineAndColumnIndices_indexLine) {
         return true;
     }
 
-    if (editor.indent_SMALL_lineAndColumnIndices_indexLine === SMALL_lineAndColumnIndices_indexLine &&
-        editor.indent_startingIndex === startingIndex) {
+    if (indent_SMALL_lineAndColumnIndices_indexLine === SMALL_lineAndColumnIndices_indexLine &&
+        indent_startingIndex === startingIndex) {
         return false;
     }
 
-    // TODO: if "editor.cursor_editLength_characters" > "..." then finalize the edit? or no limit on edit length per batch for indent more?...
+    // TODO: if "cursor_editLength_characters" > "..." then finalize the edit? or no limit on edit length per batch for indent more?...
     // ...maybe there already is one idk
 
     return true;
@@ -2115,49 +2116,49 @@ function EDI_editEvent_checkFor_NOTcanBatch_IndentMore() {
  * 
  */
 function EDI_editEvent_checkFor_NOTcanBatch_IndentLess() {
-    if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
+    if (cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
         return true;
     }
 
     let SMALL_pos;
     let LARGE_pos;
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        SMALL_pos = editor.cursor_selectionAnchor;
-        LARGE_pos = editor.cursor_selectionEnd;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        SMALL_pos = cursor_selectionAnchor;
+        LARGE_pos = cursor_selectionEnd;
     }
     else {
-        SMALL_pos = editor.cursor_selectionEnd;
-        LARGE_pos = editor.cursor_selectionAnchor;
+        SMALL_pos = cursor_selectionEnd;
+        LARGE_pos = cursor_selectionAnchor;
     }
 
     // TODO: You could probably have cache for these things too, like if the batch is "complex" to calculate you cache some of the repeated computation.
     EDI_ret_getLineAndColumnIndices_raw(SMALL_pos);
-    let SMALL_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let SMALL_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     EDI_ret_getLineAndColumnIndices_raw(LARGE_pos);
-    let LARGE_lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
+    let LARGE_lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
 
     // start at the LARGE position
     let startingIndex = LARGE_lineAndColumnIndices_indexLine;
     EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-    let startingLinePos_start = editor.ret_getLineBoundaryPositions_start;
+    let startingLinePos_start = ret_getLineBoundaryPositions_start;
     if (startingLinePos_start === LARGE_pos) {
         startingIndex -= 1;
         if (startingIndex >= 0) { // TODO: This if statement is NOT used in this specific case. It was copy and pasted from somewhere that it IS used, i.e.: TODO: remove it from this function?
             EDI_ret_getLineBoundaryPositions_raw(startingIndex);
-            startingLinePos_start = editor.ret_getLineBoundaryPositions_start;
+            startingLinePos_start = ret_getLineBoundaryPositions_start;
         }
     }
     if (startingIndex < SMALL_lineAndColumnIndices_indexLine) {
         return;
     }
 
-    if (editor.indent_SMALL_lineAndColumnIndices_indexLine === SMALL_lineAndColumnIndices_indexLine &&
-        editor.indent_startingIndex === startingIndex) {
+    if (indent_SMALL_lineAndColumnIndices_indexLine === SMALL_lineAndColumnIndices_indexLine &&
+        indent_startingIndex === startingIndex) {
         return false;
     }
 
-    // TODO: if "editor.cursor_editLength_characters" > "..." then finalize the edit? or no limit on edit length per batch for indent less?...
+    // TODO: if "cursor_editLength_characters" > "..." then finalize the edit? or no limit on edit length per batch for indent less?...
     // ...maybe there already is one idk
 
     return true;
@@ -2183,7 +2184,7 @@ function EDI_finalizeEdit() {
      */
     let indexLine_editOccurredOn = -1;
 
-    switch (editor.cursor_editKind) {
+    switch (cursor_editKind) {
         case 1 /*EditKind.InsertLtr: 1*/:
             indexLine_editOccurredOn = EDI_finalizeEdit_InsertLtr(indexLine_editOccurredOn);
             break;
@@ -2214,18 +2215,18 @@ function EDI_finalizeEdit() {
 }
 
 function EDI_finalizeEdit_InsertLtr(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_InsertLtr();
     }
 
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     indexLine_editOccurredOn = 0;
-    for (let i = editor.lineEndPositionList_count - 1; i >= 0; i--) {
-        if (editor.cursor_editPosition <= EDI_lineEndPositionList_data[i]) {
-            EDI_lineEndPositionList_data[i] += editor.cursor_editLength_characters;
+    for (let i = lineEndPositionList_count - 1; i >= 0; i--) {
+        if (cursor_editPosition <= EDI_lineEndPositionList_data[i]) {
+            EDI_lineEndPositionList_data[i] += cursor_editLength_characters;
         }
         else {
-            if (i === editor.lineEndPositionList_count - 1) {
+            if (i === lineEndPositionList_count - 1) {
                 indexLine_editOccurredOn = i;
             }
             else {
@@ -2234,19 +2235,19 @@ function EDI_finalizeEdit_InsertLtr(indexLine_editOccurredOn) {
             break;
         }
     }
-    EDI_textByteList_insertBytes(editor.cursor_editPosition, EDI_cursor_textInsertionBuffer, /*offset*/ 0, /*length*/ editor.cursor_textInsertionBufferCount);
-    // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-    if (editor.styleBuffer_count !== 0) {
-        EDI_styleBuffer_insertBytes(editor.cursor_editPosition, new Uint8Array(editor.cursor_textInsertionBufferCount), 0, editor.cursor_textInsertionBufferCount);
+    EDI_textByteList_insertBytes(cursor_editPosition, EDI_cursor_textInsertionBuffer, /*offset*/ 0, /*length*/ cursor_textInsertionBufferCount);
+    // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+    if (styleBuffer_count !== 0) {
+        EDI_styleBuffer_insertBytes(cursor_editPosition, new Uint8Array(cursor_textInsertionBufferCount), 0, cursor_textInsertionBufferCount);
     }
 
-    sendTransaction_MessageKind_custom_edit_InsertLtr(editor.cursor_editPosition, EDI_cursor_textInsertionBuffer.subarray(0, editor.cursor_textInsertionBufferCount));
+    sendTransaction_MessageKind_custom_edit_InsertLtr(cursor_editPosition, EDI_cursor_textInsertionBuffer.subarray(0, cursor_textInsertionBufferCount));
 
-    EDI_trackingUint32MaxHeap.updateLength_diff(indexLine_editOccurredOn, editor.cursor_editLength_characters);
+    EDI_trackingUint32MaxHeap.updateLength_diff(indexLine_editOccurredOn, cursor_editLength_characters);
     if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-        (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-        editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-        editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+        (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+        longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+        longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
         requestAnimationFrame(EDI_drawHorizontalScrollbar);
     }
 
@@ -2256,69 +2257,69 @@ function EDI_finalizeEdit_InsertLtr(indexLine_editOccurredOn) {
 }
 
 function EDI_finalizeEdit_Enter(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_EnterKey();
     }
 
     // throws an exception if 'EnterKeyEventKind.None' (...or falsey).
-    if (!editor.cursor_enterKeyEventKind || editor.cursor_enterKeyEventKind === 0 /*EnterKeyEventKind.None: 0*/) { EDI_finalizeEdit_ClearEditState(); throw new Error('if (!enterKeyEventKind...)'); }
+    if (!cursor_enterKeyEventKind || cursor_enterKeyEventKind === 0 /*EnterKeyEventKind.None: 0*/) { EDI_finalizeEdit_ClearEditState(); throw new Error('if (!enterKeyEventKind...)'); }
 
     const per_edit_insertionCount = EDI_cursor_enterKey_newLinePlusIndentation_byteList.length;
 
-    let actualEditPosition = editor.cursor_editPosition;
+    let actualEditPosition = cursor_editPosition;
     let actualLineFeedPosition = actualEditPosition;
-    let actualIndexLine = editor.cursor_editIndexLine;
-    let actualNewLineVisualWidth = editor.cursor_cached_indentation_string_visualWidth;
+    let actualIndexLine = cursor_editIndexLine;
+    let actualNewLineVisualWidth = cursor_cached_indentation_string_visualWidth;
 
     let specialCase_number = 0;
-    let specialCase_firstLineIndexInserted = 0; // TODO: This is probably the lineIndex you end up on after the loop minus some number, maybe 'editor.cursor_editLineFeedCount'.
+    let specialCase_firstLineIndexInserted = 0; // TODO: This is probably the lineIndex you end up on after the loop minus some number, maybe 'cursor_editLineFeedCount'.
 
-    if (editor.cursor_enterKeyEventKind === 4 /*EnterKeyEventKind.EndOfLine: 4*/) {
+    if (cursor_enterKeyEventKind === 4 /*EnterKeyEventKind.EndOfLine: 4*/) {
         actualEditPosition++; // Move past the current line's '\n'
         actualLineFeedPosition = actualEditPosition;
         actualLineFeedPosition += per_edit_insertionCount - 1;
         actualIndexLine++;
     }
-    else if (editor.cursor_enterKeyEventKind === 6 /*EnterKeyEventKind.EndOfFile: 6*/) {
+    else if (cursor_enterKeyEventKind === 6 /*EnterKeyEventKind.EndOfFile: 6*/) {
         specialCase_firstLineIndexInserted = actualIndexLine;
-        const lastLineIndex = editor.lineEndPositionList_count - 1;
+        const lastLineIndex = lineEndPositionList_count - 1;
         specialCase_number = EDI_trackingUint32MaxHeap.getLength(lastLineIndex);
         EDI_trackingUint32MaxHeap.updateLength(lastLineIndex, actualNewLineVisualWidth);
     }
-    else if (editor.cursor_enterKeyEventKind === 1 /*EnterKeyEventKind.StartOfLine: 1*/) {
+    else if (cursor_enterKeyEventKind === 1 /*EnterKeyEventKind.StartOfLine: 1*/) {
         // Contrary to 'EnterKeyEventKind.EndOfLine' this case actually does NOT have to move past the "current line's '\n'"
         // NOTE: Ctrl + Enter keybind is a known case for why this line of code is needed, perhaps there are more that will come later I have no idea.
         actualLineFeedPosition += per_edit_insertionCount - 1;
     }
-    else if (editor.cursor_enterKeyEventKind === 3 /*EnterKeyEventKind.AmongALine: 3*/) {
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_editIndexLine);
-        const lineStart = editor.ret_getLineBoundaryPositions_start;
-        const lineEnd = editor.ret_getLineBoundaryPositions_end;
-        EDI_ret_getIndexFromColumn_RESET(editor.cursor_editIndexColumn, lineStart, lineEnd);
-        let firstSplitVisualWidth = editor.ret_getIndexFromX_visualColumns;
+    else if (cursor_enterKeyEventKind === 3 /*EnterKeyEventKind.AmongALine: 3*/) {
+        EDI_ret_getLineBoundaryPositions_raw(cursor_editIndexLine);
+        const lineStart = ret_getLineBoundaryPositions_start;
+        const lineEnd = ret_getLineBoundaryPositions_end;
+        EDI_ret_getIndexFromColumn_RESET(cursor_editIndexColumn, lineStart, lineEnd);
+        let firstSplitVisualWidth = ret_getIndexFromX_visualColumns;
         let lastValidIndexColumn = lineEnd - lineStart;
         EDI_ret_getIndexFromColumn_sameLine_newRxIsLarger(
             lastValidIndexColumn,
             lineStart,
             lineEnd,
-            editor.cursor_editIndexColumn,
+            cursor_editIndexColumn,
             firstSplitVisualWidth);
-        let lastSplitVisualWidth = editor.ret_getIndexFromX_visualColumns - firstSplitVisualWidth;
-        EDI_trackingUint32MaxHeap.updateLength(editor.cursor_editIndexLine, actualNewLineVisualWidth + lastSplitVisualWidth);
+        let lastSplitVisualWidth = ret_getIndexFromX_visualColumns - firstSplitVisualWidth;
+        EDI_trackingUint32MaxHeap.updateLength(cursor_editIndexLine, actualNewLineVisualWidth + lastSplitVisualWidth);
         specialCase_firstLineIndexInserted = actualIndexLine;
         specialCase_number = firstSplitVisualWidth;
     }
 
-    for (var i = actualIndexLine; i < editor.lineEndPositionList_count; i++) {
-        EDI_lineEndPositionList_data[i] += editor.cursor_editLength_characters;
+    for (var i = actualIndexLine; i < lineEndPositionList_count; i++) {
+        EDI_lineEndPositionList_data[i] += cursor_editLength_characters;
     }
 
     let bytes = EDI_cursor_enterKey_newLinePlusIndentation_byteList;
     const per_edit_length = bytes.length;
     let length = per_edit_length;
 
-    if (editor.cursor_editLineFeedCount > 1) {
-        length *= editor.cursor_editLineFeedCount;
+    if (cursor_editLineFeedCount > 1) {
+        length *= cursor_editLineFeedCount;
         const src_bytes = bytes;
         bytes = new Uint8Array(length);
         // TODO: typed array function usage
@@ -2331,24 +2332,24 @@ function EDI_finalizeEdit_Enter(indexLine_editOccurredOn) {
     }
 
     EDI_textByteList_insertBytes(actualEditPosition, bytes, /*offset*/ 0, length);
-    // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-    if (editor.styleBuffer_count !== 0) {
+    // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+    if (styleBuffer_count !== 0) {
         EDI_styleBuffer_insertBytes(actualEditPosition, new Uint8Array(bytes.length), 0, bytes.length);
     }
 
     sendTransaction_MessageKind_custom_edit_InsertLtr(actualEditPosition, bytes);
 
     // TODO: bulk insertion of lines
-    for (let i = 0; i < editor.cursor_editLineFeedCount; i++) {
+    for (let i = 0; i < cursor_editLineFeedCount; i++) {
         EDI_lineEndPositionList_insert(actualIndexLine, actualLineFeedPosition, actualNewLineVisualWidth);
         actualIndexLine++;
         actualLineFeedPosition += per_edit_insertionCount;
     }
 
-    if (editor.cursor_enterKeyEventKind === 6 /*EnterKeyEventKind.EndOfFile: 6*/) {
+    if (cursor_enterKeyEventKind === 6 /*EnterKeyEventKind.EndOfFile: 6*/) {
         EDI_trackingUint32MaxHeap.updateLength(specialCase_firstLineIndexInserted, specialCase_number);
         if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-            (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+            (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
             // "aaa\n" => 'EDI_lineEndPositionList_insert' causes a temporary longest line index is 1 and the longest line length is 0
             // that needs to be overwritten.
             // The example is "as you type it" so the '\n' gets finalized and that's when you see the wrong answer it is only temporary due to 'EDI_lineEndPositionList_insert'.
@@ -2362,15 +2363,15 @@ function EDI_finalizeEdit_Enter(indexLine_editOccurredOn) {
             // So then EDI_lineEndPositionList_insert(...) internally updates the UI and it doesn't see the "specialCase variable's visual length existing in the heap" anymore
             // and it took the line you just added like if both end up 0 it's just w/e the algorithm picked one or the other due to some tiebreaker cause you only had the 2 lines
             //
-            editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-            editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+            longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+            longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
             requestAnimationFrame(EDI_drawHorizontalScrollbar);
         }
     }
-    else if (editor.cursor_enterKeyEventKind === 3 /*EnterKeyEventKind.AmongALine: 3*/) {
+    else if (cursor_enterKeyEventKind === 3 /*EnterKeyEventKind.AmongALine: 3*/) {
         EDI_trackingUint32MaxHeap.updateLength(specialCase_firstLineIndexInserted, specialCase_number);
         if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-            (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+            (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
             // "gets finalized and that's when you see the wrong answer it is only temporary due to 'EDI_lineEndPositionList_insert'."
             // is happening again for this case too...
             //
@@ -2380,8 +2381,8 @@ function EDI_finalizeEdit_Enter(indexLine_editOccurredOn) {
             // But for some reason the horizontal scrollbar was slightly longer than it should've been and then I inserted 1 character and finalized to cause it to redraw
             // and then it drew properly then ?
             // 
-            editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-            editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+            longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+            longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
             requestAnimationFrame(EDI_drawHorizontalScrollbar);
         }
     }
@@ -2392,7 +2393,7 @@ function EDI_finalizeEdit_Enter(indexLine_editOccurredOn) {
 }
 
 function EDI_finalizeEdit_Tab(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_TabKey();
     }
 
@@ -2400,8 +2401,8 @@ function EDI_finalizeEdit_Tab(indexLine_editOccurredOn) {
     const per_edit_length = bytes.length;
     let length = per_edit_length;
 
-    if (editor.cursor_edit_eventCount_occurred > 1) {
-        length *= editor.cursor_edit_eventCount_occurred;
+    if (cursor_edit_eventCount_occurred > 1) {
+        length *= cursor_edit_eventCount_occurred;
         const src_bytes = bytes;
         bytes = new Uint8Array(length);
         // TODO: typed array function usage
@@ -2412,34 +2413,34 @@ function EDI_finalizeEdit_Tab(indexLine_editOccurredOn) {
         }
     }
 
-    EDI_textByteList_insertBytes(editor.cursor_editPosition, bytes, /*offset*/ 0, /*length*/ length);
-    // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-    if (editor.styleBuffer_count !== 0) {
-        EDI_styleBuffer_insertBytes(editor.cursor_editPosition, new Uint8Array(bytes.length), 0, bytes.length);
+    EDI_textByteList_insertBytes(cursor_editPosition, bytes, /*offset*/ 0, /*length*/ length);
+    // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+    if (styleBuffer_count !== 0) {
+        EDI_styleBuffer_insertBytes(cursor_editPosition, new Uint8Array(bytes.length), 0, bytes.length);
     }
 
-    for (var i = editor.cursor_editIndexLine; i < editor.lineEndPositionList_count; i++) {
+    for (var i = cursor_editIndexLine; i < lineEndPositionList_count; i++) {
         EDI_lineEndPositionList_data[i] += length;
     }
 
-    sendTransaction_MessageKind_custom_edit_InsertLtr(editor.cursor_editPosition, bytes);
+    sendTransaction_MessageKind_custom_edit_InsertLtr(cursor_editPosition, bytes);
 
-    let editLengthVisual = length * editor.ontab_visualWidth_perCharacter;
-    if (editor.ontab_visualWidth_perCharacter === 4) {
+    let editLengthVisual = length * ontab_visualWidth_perCharacter;
+    if (ontab_visualWidth_perCharacter === 4) {
         editLengthVisual -= 4;
-        let tabWidthOfFirstTab = editor.cursor_editLengthVisual;
+        let tabWidthOfFirstTab = cursor_editLengthVisual;
         editLengthVisual += tabWidthOfFirstTab;
     }
 
-    EDI_trackingUint32MaxHeap.updateLength_diff(editor.cursor_editIndexLine, editLengthVisual);
+    EDI_trackingUint32MaxHeap.updateLength_diff(cursor_editIndexLine, editLengthVisual);
     if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-        (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-        editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-        editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+        (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+        longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+        longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
         requestAnimationFrame(EDI_drawHorizontalScrollbar);
     }
 
-    indexLine_editOccurredOn = editor.cursor_editIndexLine;
+    indexLine_editOccurredOn = cursor_editIndexLine;
 
     EDI_finalizeEdit_ClearEditState();
 
@@ -2447,14 +2448,14 @@ function EDI_finalizeEdit_Tab(indexLine_editOccurredOn) {
 }
 
 function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_IndentMore();
     }
 
-    let startingIndex = editor.indent_startingIndex;
-    editor.indent_startingIndex = 0;
-    let SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
-    editor.indent_SMALL_lineAndColumnIndices_indexLine = 0;
+    let startingIndex = indent_startingIndex;
+    indent_startingIndex = 0;
+    let SMALL_lineAndColumnIndices_indexLine = indent_SMALL_lineAndColumnIndices_indexLine;
+    indent_SMALL_lineAndColumnIndices_indexLine = 0;
 
     let bytes = EDI_on_tab_bytes;
     const per_edit_length = bytes.length;
@@ -2464,10 +2465,10 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
 
     let bytesLength = per_edit_length;
 
-    if (editor.cursor_edit_eventCount_occurred > 1) {
-        ORIGINAL_incrementBy *= editor.cursor_edit_eventCount_occurred;
-        incrementBy *= editor.cursor_edit_eventCount_occurred;
-        bytesLength *= editor.cursor_edit_eventCount_occurred;
+    if (cursor_edit_eventCount_occurred > 1) {
+        ORIGINAL_incrementBy *= cursor_edit_eventCount_occurred;
+        incrementBy *= cursor_edit_eventCount_occurred;
+        bytesLength *= cursor_edit_eventCount_occurred;
         const src_bytes = bytes;
         bytes = new Uint8Array(bytesLength);
         // TODO: typed array function usage
@@ -2478,8 +2479,8 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
         }
     }
 
-    let startingLinePos_end = editor.editret_indentLess_startingLinePos_end;
-    editor.editret_indentLess_startingLinePos_end = 0;
+    let startingLinePos_end = editret_indentLess_startingLinePos_end;
+    editret_indentLess_startingLinePos_end = 0;
 
     // # Determine the total count of text that will be inserted, prior to actually beginning the edit.
     // ...
@@ -2496,12 +2497,12 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
     //         # The next iteration is a smaller indexLine so you decrement because you have the insertion of one less line to consider.
     for (var lineI = startingIndex; lineI >= SMALL_lineAndColumnIndices_indexLine; lineI--) {
         EDI_ret_getLineBoundaryPositions_raw(lineI);
-        const line_start = editor.ret_getLineBoundaryPositions_start;
+        const line_start = ret_getLineBoundaryPositions_start;
 
         // # Insert the text on the respective line.
         EDI_textByteList_insertBytes(line_start, bytes, 0 /*offset*/, bytesLength /*length*/);
-        // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-        if (editor.styleBuffer_count !== 0) {
+        // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+        if (styleBuffer_count !== 0) {
             EDI_styleBuffer_insertBytes(line_start, perEdit_styleBuffer_changes, 0, bytesLength);
         }
 
@@ -2517,43 +2518,43 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
     }
 
     // # Any line that is not part of the selected set of lines, and is at a greater indexLine, needs to have their line end position entry updated.
-    for (var lineI = startingIndex + 1; lineI < editor.lineEndPositionList_count; lineI++) {
+    for (var lineI = startingIndex + 1; lineI < lineEndPositionList_count; lineI++) {
         EDI_lineEndPositionList_data[lineI] += ORIGINAL_incrementBy;
     }
 
     // Change large
-    if (editor.cursor_selectionEnd > editor.cursor_selectionAnchor) {
-        editor.cursor_selectionEnd += ORIGINAL_incrementBy;
-        editor.cursor_selectionIndexEndColumn += bytesLength;
-        editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    if (cursor_selectionEnd > cursor_selectionAnchor) {
+        cursor_selectionEnd += ORIGINAL_incrementBy;
+        cursor_selectionIndexEndColumn += bytesLength;
+        cursor_selectionIndexEndColumnVISUAL += (4 * cursor_edit_eventCount_occurred);
     }
-    else if (editor.cursor_selectionAnchor > editor.cursor_selectionEnd) {
-        editor.cursor_selectionAnchor += ORIGINAL_incrementBy;
-        editor.cursor_selectionIndexAnchorColumn += bytesLength;
-        editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    else if (cursor_selectionAnchor > cursor_selectionEnd) {
+        cursor_selectionAnchor += ORIGINAL_incrementBy;
+        cursor_selectionIndexAnchorColumn += bytesLength;
+        cursor_selectionIndexAnchorColumnVISUAL += (4 * cursor_edit_eventCount_occurred);
     }
 
     // Change small
-    if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
-        editor.cursor_selectionEnd += bytesLength;
-        editor.cursor_selectionIndexEndColumn += bytesLength;
-        editor.cursor_selectionIndexEndColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    if (cursor_selectionEnd < cursor_selectionAnchor) {
+        cursor_selectionEnd += bytesLength;
+        cursor_selectionIndexEndColumn += bytesLength;
+        cursor_selectionIndexEndColumnVISUAL += (4 * cursor_edit_eventCount_occurred);
     }
-    else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        editor.cursor_selectionAnchor += bytesLength;
-        editor.cursor_selectionIndexAnchorColumn += bytesLength;
-        editor.cursor_selectionIndexAnchorColumnVISUAL += (4 * editor.cursor_edit_eventCount_occurred);
+    else if (cursor_selectionAnchor < cursor_selectionEnd) {
+        cursor_selectionAnchor += bytesLength;
+        cursor_selectionIndexAnchorColumn += bytesLength;
+        cursor_selectionIndexAnchorColumnVISUAL += (4 * cursor_edit_eventCount_occurred);
     }
 
     // 'startingIndex' is the larger index, the loop that this variable comes from goes in reverse.
     // This information doesn't matter much here but I'm ensuring an understanding incase the future necessitates it.
     //
     if (startingIndex === SMALL_lineAndColumnIndices_indexLine) {
-        EDI_trackingUint32MaxHeap.updateLength_diff(editor.cursor_editIndexLine, bytesLength * editor.ontab_visualWidth_perCharacter);
+        EDI_trackingUint32MaxHeap.updateLength_diff(cursor_editIndexLine, bytesLength * ontab_visualWidth_perCharacter);
         if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-            (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-            editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-            editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+            (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+            longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+            longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
             requestAnimationFrame(EDI_drawHorizontalScrollbar);
         }
     }
@@ -2564,25 +2565,25 @@ function EDI_finalizeEdit_IndentMore(indexLine_editOccurredOn) {
 }
 
 function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_IndentLess();
     }
 
-    let startingIndex = editor.indent_startingIndex;
-    editor.indent_startingIndex = 0;
-    let SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
-    editor.indent_SMALL_lineAndColumnIndices_indexLine = 0;
+    let startingIndex = indent_startingIndex;
+    indent_startingIndex = 0;
+    let SMALL_lineAndColumnIndices_indexLine = indent_SMALL_lineAndColumnIndices_indexLine;
+    indent_SMALL_lineAndColumnIndices_indexLine = 0;
 
     // !!!!!! watch out for the big breaks when hitting a tab presuming that_four is 4
     let maxVirtualColumnIndex = 4;
-    maxVirtualColumnIndex *= editor.cursor_edit_eventCount_occurred;
-    let largestRank = editor.cursor_edit_eventCount_occurred;
+    maxVirtualColumnIndex *= cursor_edit_eventCount_occurred;
+    let largestRank = cursor_edit_eventCount_occurred;
 
     // loop over the lines to sum the "amount" of whitespace being removed
     let DETERMINE_decrementBy = 0;
     for (var lineI = SMALL_lineAndColumnIndices_indexLine; lineI <= startingIndex; lineI++) {
         EDI_ret_getLineBoundaryPositions_raw(lineI);
-        const line_start = editor.ret_getLineBoundaryPositions_start;
+        const line_start = ret_getLineBoundaryPositions_start;
         let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(lineI);
         let upperLimitIndexColumn;
         if (lastValidIndexColumn > maxVirtualColumnIndex) {
@@ -2645,7 +2646,7 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
         mostRecent_decrementedVisualWidthAbsolute = 0;
         let innerRemoveCount = 0;
         EDI_ret_getLineBoundaryPositions_raw(lineI);
-        const line_start = editor.ret_getLineBoundaryPositions_start;
+        const line_start = ret_getLineBoundaryPositions_start;
         let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(lineI);
         let upperLimitIndexColumn;
         if (lastValidIndexColumn > maxVirtualColumnIndex) {
@@ -2694,8 +2695,8 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
         }
 
         EDI_textByteList_removeAt(line_start, innerRemoveCount);
-        // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-        if (editor.styleBuffer_count !== 0) {
+        // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+        if (styleBuffer_count !== 0) {
             EDI_styleBuffer_removeAt(line_start, innerRemoveCount);
         }
 
@@ -2715,43 +2716,43 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
         }
     }
 
-    for (var lineI = startingIndex + 1; lineI < editor.lineEndPositionList_count; lineI++) {
+    for (var lineI = startingIndex + 1; lineI < lineEndPositionList_count; lineI++) {
         EDI_lineEndPositionList_data[lineI] -= ORIGINAL_decrementBy;
     }
 
     // Change large
-    if (editor.cursor_selectionEnd > editor.cursor_selectionAnchor) {
-        editor.cursor_selectionEnd -= ORIGINAL_decrementBy;
-        editor.cursor_selectionIndexEndColumn -= largeLineByteDiff;
-        editor.cursor_selectionIndexEndColumnVISUAL -= largeLineByteDiffVisual;
+    if (cursor_selectionEnd > cursor_selectionAnchor) {
+        cursor_selectionEnd -= ORIGINAL_decrementBy;
+        cursor_selectionIndexEndColumn -= largeLineByteDiff;
+        cursor_selectionIndexEndColumnVISUAL -= largeLineByteDiffVisual;
     }
-    else if (editor.cursor_selectionAnchor > editor.cursor_selectionEnd) {
-        editor.cursor_selectionAnchor -= ORIGINAL_decrementBy;
-        editor.cursor_selectionIndexAnchorColumn -= largeLineByteDiff;
-        editor.cursor_selectionIndexAnchorColumnVISUAL -= largeLineByteDiffVisual;
+    else if (cursor_selectionAnchor > cursor_selectionEnd) {
+        cursor_selectionAnchor -= ORIGINAL_decrementBy;
+        cursor_selectionIndexAnchorColumn -= largeLineByteDiff;
+        cursor_selectionIndexAnchorColumnVISUAL -= largeLineByteDiffVisual;
     }
 
     // Change small
-    if (editor.cursor_selectionEnd < editor.cursor_selectionAnchor) {
-        editor.cursor_selectionEnd -= smallLineByteDiff;
-        editor.cursor_selectionIndexEndColumn -= smallLineByteDiff;
-        editor.cursor_selectionIndexEndColumnVISUAL -= smallLineByteDiffVisual;
+    if (cursor_selectionEnd < cursor_selectionAnchor) {
+        cursor_selectionEnd -= smallLineByteDiff;
+        cursor_selectionIndexEndColumn -= smallLineByteDiff;
+        cursor_selectionIndexEndColumnVISUAL -= smallLineByteDiffVisual;
     }
-    else if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        editor.cursor_selectionAnchor -= smallLineByteDiff;
-        editor.cursor_selectionIndexAnchorColumn -= smallLineByteDiff;
-        editor.cursor_selectionIndexAnchorColumnVISUAL -= smallLineByteDiffVisual;
+    else if (cursor_selectionAnchor < cursor_selectionEnd) {
+        cursor_selectionAnchor -= smallLineByteDiff;
+        cursor_selectionIndexAnchorColumn -= smallLineByteDiff;
+        cursor_selectionIndexAnchorColumnVISUAL -= smallLineByteDiffVisual;
     }
 
     // 'startingIndex' is the larger index, the loop that this variable comes from goes in reverse.
     // This information doesn't matter much here but I'm ensuring an understanding incase the future necessitates it.
     //
     if (startingIndex === SMALL_lineAndColumnIndices_indexLine) {
-        EDI_trackingUint32MaxHeap.updateLength_diff(editor.cursor_editIndexLine, -1 * mostRecent_decrementedVisualWidthAbsolute);
+        EDI_trackingUint32MaxHeap.updateLength_diff(cursor_editIndexLine, -1 * mostRecent_decrementedVisualWidthAbsolute);
         if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-            (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-            editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-            editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+            (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+            longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+            longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
             requestAnimationFrame(EDI_drawHorizontalScrollbar);
         }
     }
@@ -2763,41 +2764,41 @@ function EDI_finalizeEdit_IndentLess(indexLine_editOccurredOn) {
 
 /** TODO: the finalize for paste is also very bad, not just the event/render */
 function EDI_finalizeEdit_Paste(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_DuplicateOrPaste();
     }
 
     let content = EDI_cursor_EDI_paste_clipboardContent_string;
 
-    let linesInsertedCount = editor.cursor_EDI_paste_clipboardContent_totalLineEndCount;
+    let linesInsertedCount = cursor_EDI_paste_clipboardContent_totalLineEndCount;
     let insertionLength = EDI_cursor_EDI_paste_clipboardContent_string.length;
 
     let editLengthVisual = 0;
 
-    EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition);
-    EDI_ret_getLineBoundaryPositions_raw(editor.ret_getLineAndColumnIndices_indexLine);
-    EDI_ret_getIndexFromColumn_RESET(editor.cursor_editIndexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
-    let columnVisual = editor.ret_getIndexFromX_visualColumns;
+    EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition);
+    EDI_ret_getLineBoundaryPositions_raw(ret_getLineAndColumnIndices_indexLine);
+    EDI_ret_getIndexFromColumn_RESET(cursor_editIndexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+    let columnVisual = ret_getIndexFromX_visualColumns;
 
-    EDI_textByteList_insertBytes(editor.cursor_editPosition, EDI_cursor_EDI_paste_clipboardContent_bytes, 0, EDI_cursor_EDI_paste_clipboardContent_bytes.length);
-    // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-    if (editor.styleBuffer_count !== 0) {
-        EDI_styleBuffer_insertBytes(editor.cursor_editPosition, EDI_cursor_EDI_paste_clipboardContent_bytes, 0, EDI_cursor_EDI_paste_clipboardContent_bytes.length);
+    EDI_textByteList_insertBytes(cursor_editPosition, EDI_cursor_EDI_paste_clipboardContent_bytes, 0, EDI_cursor_EDI_paste_clipboardContent_bytes.length);
+    // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+    if (styleBuffer_count !== 0) {
+        EDI_styleBuffer_insertBytes(cursor_editPosition, EDI_cursor_EDI_paste_clipboardContent_bytes, 0, EDI_cursor_EDI_paste_clipboardContent_bytes.length);
     }
 
-    for (var i = editor.cursor_editIndexLine /*+ linesInsertedCount*/; i < editor.lineEndPositionList_count; i++) {
+    for (var i = cursor_editIndexLine /*+ linesInsertedCount*/; i < lineEndPositionList_count; i++) {
         EDI_lineEndPositionList_data[i] += insertionLength;
     }
 
-    sendTransaction_MessageKind_custom_edit_InsertLtr(editor.cursor_editPosition, EDI_cursor_EDI_paste_clipboardContent_bytes);
+    sendTransaction_MessageKind_custom_edit_InsertLtr(cursor_editPosition, EDI_cursor_EDI_paste_clipboardContent_bytes);
 
-    indexLine_editOccurredOn = editor.cursor_editIndexLine;
+    indexLine_editOccurredOn = cursor_editIndexLine;
     // TODO: 'EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths[0]' is wrong
     EDI_trackingUint32MaxHeap.updateLength_diff(indexLine_editOccurredOn, EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths[0]);
     if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-        (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-        editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-        editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+        (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+        longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+        longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
         requestAnimationFrame(EDI_drawHorizontalScrollbar);
     }
 
@@ -2805,9 +2806,9 @@ function EDI_finalizeEdit_Paste(indexLine_editOccurredOn) {
     // I need to get there in phases though
     //
     for (let i = 0; i < EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS.length - 1; i++) {
-        let linePosition = editor.cursor_editPosition + EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS[i];
+        let linePosition = cursor_editPosition + EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS[i];
         let lineVisualLength = EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths[i + 1]; // TODO: 'EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths[0]' is wrong
-        EDI_lineEndPositionList_insert(editor.cursor_editIndexLine + i, linePosition, lineVisualLength);
+        EDI_lineEndPositionList_insert(cursor_editIndexLine + i, linePosition, lineVisualLength);
     }
 
     EDI_finalizeEdit_ClearEditState();
@@ -2816,17 +2817,17 @@ function EDI_finalizeEdit_Paste(indexLine_editOccurredOn) {
 }
 
 function EDI_finalizeEdit_Duplicate(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         EDI_render_do_DuplicateOrPaste();
     }
 
-    let small = editor.editret_cursor_EDI_duplicate_small;
-    let length = editor.editret_cursor_EDI_duplicate_length;
+    let small = editret_cursor_EDI_duplicate_small;
+    let length = editret_cursor_EDI_duplicate_length;
 
-    editor.editret_cursor_EDI_duplicate_small = 0;
-    editor.editret_cursor_EDI_duplicate_length = 0;
+    editret_cursor_EDI_duplicate_small = 0;
+    editret_cursor_EDI_duplicate_length = 0;
 
-    let linesInsertedCount = editor.cursor_EDI_duplication_totalLineEndCount;
+    let linesInsertedCount = cursor_EDI_duplication_totalLineEndCount;
     let insertionLength = EDI_cursor_EDI_duplication_bytes.length;
 
     let editLengthVisual = 0;
@@ -2834,30 +2835,30 @@ function EDI_finalizeEdit_Duplicate(indexLine_editOccurredOn) {
     // it's stored at +1
 
     // TODO: The state that is retrieved via this paragraph of code I think already exists in this function somewhere. i.e.: needs optimization (remove redundancy)
-    EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition);
-    EDI_ret_getLineBoundaryPositions_raw(editor.ret_getLineAndColumnIndices_indexLine);
-    EDI_ret_getIndexFromColumn_RESET(editor.cursor_editIndexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
-    let columnVisual = editor.ret_getIndexFromX_visualColumns;
+    EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition);
+    EDI_ret_getLineBoundaryPositions_raw(ret_getLineAndColumnIndices_indexLine);
+    EDI_ret_getIndexFromColumn_RESET(cursor_editIndexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+    let columnVisual = ret_getIndexFromX_visualColumns;
 
-    EDI_textByteList_duplicateWithin(small, editor.cursor_editPosition, length);
-    // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-    if (editor.styleBuffer_count !== 0) {
-        EDI_styleBuffer_insertBytes(editor.cursor_editPosition, new Uint8Array(length), 0, length);
+    EDI_textByteList_duplicateWithin(small, cursor_editPosition, length);
+    // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+    if (styleBuffer_count !== 0) {
+        EDI_styleBuffer_insertBytes(cursor_editPosition, new Uint8Array(length), 0, length);
     }
 
-    for (var i = editor.cursor_editIndexLine /*+ linesInsertedCount*/; i < editor.lineEndPositionList_count; i++) {
+    for (var i = cursor_editIndexLine /*+ linesInsertedCount*/; i < lineEndPositionList_count; i++) {
         EDI_lineEndPositionList_data[i] += insertionLength;
     }
 
-    sendTransaction_MessageKind_custom_edit_InsertLtr(editor.cursor_editPosition, EDI_cursor_EDI_duplication_bytes);
+    sendTransaction_MessageKind_custom_edit_InsertLtr(cursor_editPosition, EDI_cursor_EDI_duplication_bytes);
 
-    indexLine_editOccurredOn = editor.cursor_editIndexLine;
+    indexLine_editOccurredOn = cursor_editIndexLine;
     // TODO: 'EDI_cursor_EDI_duplication_arrayLineVisualLengths[0]' is wrong
     EDI_trackingUint32MaxHeap.updateLength_diff(indexLine_editOccurredOn, EDI_cursor_EDI_duplication_arrayLineVisualLengths[0]);
     if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-        (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-        editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-        editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+        (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+        longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+        longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
         requestAnimationFrame(EDI_drawHorizontalScrollbar);
     }
 
@@ -2865,9 +2866,9 @@ function EDI_finalizeEdit_Duplicate(indexLine_editOccurredOn) {
     // I need to get there in phases though
     //
     for (let i = 0; i < EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS.length - 1; i++) {
-        let linePosition = editor.cursor_editPosition + EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS[i];
+        let linePosition = cursor_editPosition + EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS[i];
         let lineVisualLength = EDI_cursor_EDI_duplication_arrayLineVisualLengths[i + 1]; // TODO: 'EDI_cursor_EDI_duplication_arrayLineVisualLengths[0]' is wrong
-        EDI_lineEndPositionList_insert(editor.cursor_editIndexLine + i, linePosition, lineVisualLength);
+        EDI_lineEndPositionList_insert(cursor_editIndexLine + i, linePosition, lineVisualLength);
     }
 
     EDI_finalizeEdit_ClearEditState();
@@ -2876,14 +2877,14 @@ function EDI_finalizeEdit_Duplicate(indexLine_editOccurredOn) {
 }
 
 function EDI_finalizeEdit_DeleteLtr_BackspaceRtl_RemoveTextNoBatching(indexLine_editOccurredOn) {
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        if (editor.cursor_editKind === 4 /*EditKind.RemoveTextNoBatching: 4*/) {
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        if (cursor_editKind === 4 /*EditKind.RemoveTextNoBatching: 4*/) {
             EDI_render_do_RemoveSelection();
         }
-        else if (editor.cursor_editKind === 2 /*EditKind.DeleteLtr: 2*/) {
+        else if (cursor_editKind === 2 /*EditKind.DeleteLtr: 2*/) {
             EDI_render_do_Delete();
         }
-        else if (editor.cursor_editKind === 3 /*EditKind.BackspaceRtl: 3*/) {
+        else if (cursor_editKind === 3 /*EditKind.BackspaceRtl: 3*/) {
             EDI_render_do_Backspace();
         }
     }
@@ -2891,39 +2892,39 @@ function EDI_finalizeEdit_DeleteLtr_BackspaceRtl_RemoveTextNoBatching(indexLine_
     // TODO: surely u'd get this before doing the edit?
     let startLineAndColumnIndices_indexLine;
     let startLineAndColumnIndices_indexColumn;
-    if (editor.cursor_editKind === 4 /*EditKind.RemoveTextNoBatching: 4*/) {
-        startLineAndColumnIndices_indexLine = editor.cursor_editIndexLine;
-        startLineAndColumnIndices_indexColumn = editor.cursor_editIndexColumn;
+    if (cursor_editKind === 4 /*EditKind.RemoveTextNoBatching: 4*/) {
+        startLineAndColumnIndices_indexLine = cursor_editIndexLine;
+        startLineAndColumnIndices_indexColumn = cursor_editIndexColumn;
     }
     else {
-        EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition);
-        startLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-        startLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+        EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition);
+        startLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+        startLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
     }
     let endLineAndColumnIndices_indexLine;
     let endLineAndColumnIndices_indexColumn;
-    if (editor.cursor_editKind === 4 /*EditKind.RemoveTextNoBatching: 4*/) {
-        endLineAndColumnIndices_indexLine = editor.cursor_END_editIndexLine;
-        endLineAndColumnIndices_indexColumn = editor.cursor_END_editIndexColumn;
+    if (cursor_editKind === 4 /*EditKind.RemoveTextNoBatching: 4*/) {
+        endLineAndColumnIndices_indexLine = cursor_END_editIndexLine;
+        endLineAndColumnIndices_indexColumn = cursor_END_editIndexColumn;
     }
     else {
-        EDI_ret_getLineAndColumnIndices_raw(editor.cursor_editPosition + editor.cursor_editLength_characters);
-        endLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-        endLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+        EDI_ret_getLineAndColumnIndices_raw(cursor_editPosition + cursor_editLength_characters);
+        endLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+        endLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
     }
 
-    if (editor.cursor_editLineFeedCount > 0) {
+    if (cursor_editLineFeedCount > 0) {
         let count = 0;
         let lastMatchedIndexLine = 0;
         for (let i = EDI_lineEndPositionList_PENDING.count - 1; i >= 0; i--) {
             let lineEndPos = EDI_lineEndPositionList_PENDING.data[i];
-            if (editor.cursor_editPosition <= lineEndPos && editor.cursor_editPosition + editor.cursor_editLength_characters > lineEndPos) {
+            if (cursor_editPosition <= lineEndPos && cursor_editPosition + cursor_editLength_characters > lineEndPos) {
                 EDI_ret_getLineAndColumnIndices_raw(lineEndPos);
-                lastMatchedIndexLine = editor.ret_getLineAndColumnIndices_indexLine;
+                lastMatchedIndexLine = ret_getLineAndColumnIndices_indexLine;
                 count++;
                 EDI_lineEndPositionList_PENDING.removeAt(i, 1);
             }
-            else if (editor.cursor_editPosition > lineEndPos) {
+            else if (cursor_editPosition > lineEndPos) {
                 break;
             }
         }
@@ -2931,12 +2932,12 @@ function EDI_finalizeEdit_DeleteLtr_BackspaceRtl_RemoveTextNoBatching(indexLine_
             EDI_lineEndPositionList_removeAt(lastMatchedIndexLine, count);
         }
     }
-    for (let i = editor.lineEndPositionList_count - 1; i >= 0; i--) {
-        if (editor.cursor_editPosition < EDI_lineEndPositionList_data[i]) {
-            EDI_lineEndPositionList_data[i] -= editor.cursor_editLength_characters;
+    for (let i = lineEndPositionList_count - 1; i >= 0; i--) {
+        if (cursor_editPosition < EDI_lineEndPositionList_data[i]) {
+            EDI_lineEndPositionList_data[i] -= cursor_editLength_characters;
         }
         else {
-            if (i === editor.lineEndPositionList_count - 1) {
+            if (i === lineEndPositionList_count - 1) {
                 indexLine_editOccurredOn = i;
             }
             else {
@@ -2946,20 +2947,20 @@ function EDI_finalizeEdit_DeleteLtr_BackspaceRtl_RemoveTextNoBatching(indexLine_
         }
     }
 
-    EDI_textByteList_removeAt(editor.cursor_editPosition, editor.cursor_editLength_characters);
-    // TODO: ensure 'EDI_styleBuffer' count has 'editor.cursor_editPosition' in range / ensure it is equal with 'editor.textByteList' count/capacity?
-    if (editor.styleBuffer_count !== 0) {
-        EDI_styleBuffer_removeAt(editor.cursor_editPosition, editor.cursor_editLength_characters);
+    EDI_textByteList_removeAt(cursor_editPosition, cursor_editLength_characters);
+    // TODO: ensure 'EDI_styleBuffer' count has 'cursor_editPosition' in range / ensure it is equal with 'textByteList' count/capacity?
+    if (styleBuffer_count !== 0) {
+        EDI_styleBuffer_removeAt(cursor_editPosition, cursor_editLength_characters);
     }
 
-    sendTransaction_MessageKind_custom_edit_Remove(editor.cursor_editPosition, editor.cursor_editLength_characters);
+    sendTransaction_MessageKind_custom_edit_Remove(cursor_editPosition, cursor_editLength_characters);
 
     if (startLineAndColumnIndices_indexLine === endLineAndColumnIndices_indexLine) {
-        EDI_trackingUint32MaxHeap.updateLength_diff(editor.cursor_editIndexLine, -1 * editor.cursor_editLengthVisual);
+        EDI_trackingUint32MaxHeap.updateLength_diff(cursor_editIndexLine, -1 * cursor_editLengthVisual);
         if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-            (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-            editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-            editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+            (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+            longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+            longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
             requestAnimationFrame(EDI_drawHorizontalScrollbar);
         }
     }
@@ -2969,60 +2970,60 @@ function EDI_finalizeEdit_DeleteLtr_BackspaceRtl_RemoveTextNoBatching(indexLine_
     return indexLine_editOccurredOn;
 }
 
-/** This function needs the 'editor.cursor_editKind' that was finalized, and will set it to 'EditKind.None' internally, so don't do it yourself within a specific finalizeEdit function. */
+/** This function needs the 'cursor_editKind' that was finalized, and will set it to 'EditKind.None' internally, so don't do it yourself within a specific finalizeEdit function. */
 function EDI_finalizeEdit_ClearEditState() {
 
-    if (editor.cursor_editKind !== 9 /*EditKind.Paste: 9*/) {
+    if (cursor_editKind !== 9 /*EditKind.Paste: 9*/) {
         // TODO: You can over time have this be a longer living cache but for now just get accuracy while still allowing me to paste, move cursor, paste, move cursor, etc...
         EDI_cursor_EDI_paste_clipboardContent_string = null;
         EDI_cursor_EDI_paste_clipboardContent_bytes = null;
         EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS = null;
         EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = null;
-        editor.clipboard_may_have_changed = 1;
+        clipboard_may_have_changed = 1;
         EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
     }
 
     if (true) { // if true to explicitly point out the pattern matching of the above and that this one intentionally will always clear.
-        editor.duplication_may_have_changed = 1;
+        duplication_may_have_changed = 1;
         //EDI_cursor_EDI_duplication_string = null;
         EDI_cursor_EDI_duplication_bytes = null;
-        editor.cursor_EDI_duplication_totalLineEndCount = 0;
+        cursor_EDI_duplication_totalLineEndCount = 0;
         EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS = null;
         EDI_cursor_EDI_duplication_arrayLineVisualLengths = null;
         //EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
     }
 
-    if (editor.cursor_editKind === 6 /*EditKind.IndentMore: 6*/) {
-        editor.indent_largeSelectionOffset = 0;
-        editor.indent_smallSelectionOffset = 0;
+    if (cursor_editKind === 6 /*EditKind.IndentMore: 6*/) {
+        indent_largeSelectionOffset = 0;
+        indent_smallSelectionOffset = 0;
     }
     
-    if (editor.cursor_editKind === 7 /*EditKind.IndentLess: 7*/) {
-        editor.indent_less_remember_column_indices = null;
-        editor.indent_largeSelectionOffset = 0;
-        editor.indent_smallSelectionOffset = 0;
+    if (cursor_editKind === 7 /*EditKind.IndentLess: 7*/) {
+        indent_less_remember_column_indices = null;
+        indent_largeSelectionOffset = 0;
+        indent_smallSelectionOffset = 0;
     }
 
-    editor.cursor_editKind = 0 /*EditKind.None: 0*/;
-    editor.cursor_editLength_characters = 0;
-    editor.cursor_editLengthVisual = 0;
-    editor.cursor_editPosition = 0;
-    editor.cursor_editIndexLine = 0;
-    editor.cursor_editIndexColumn = 0;
+    cursor_editKind = 0 /*EditKind.None: 0*/;
+    cursor_editLength_characters = 0;
+    cursor_editLengthVisual = 0;
+    cursor_editPosition = 0;
+    cursor_editIndexLine = 0;
+    cursor_editIndexColumn = 0;
 
-    editor.cursor_edit_eventCount_occurred = 0;
-    editor.cursor_edit_eventCount_drawn = 0;
-    editor.cursor_edit_eventCount_drawingStateContinuationValue = 0;
+    cursor_edit_eventCount_occurred = 0;
+    cursor_edit_eventCount_drawn = 0;
+    cursor_edit_eventCount_drawingStateContinuationValue = 0;
 
-    editor.cursor_END_editIndexLine = 0;
-    editor.cursor_END_editIndexColumn = 0;
-    editor.cursor_textInsertionBufferCount = 0;
-    editor.editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = 0;
-    editor.cursor_editLineFeedCount = 0;
+    cursor_END_editIndexLine = 0;
+    cursor_END_editIndexColumn = 0;
+    cursor_textInsertionBufferCount = 0;
+    editret_cursor_gapBufferWriteToSpanElement_SpanTextContentRelativeIndex = 0;
+    cursor_editLineFeedCount = 0;
     EDI_lineEndPositionList_PENDING.clear();
 
     // TODO: You do indeed have to clear this because of ctrl or shift cases of enter.
-    editor.cursor_enterKeyEventKind = 0 /*EnterKeyEventKind.None: 0*/;
+    cursor_enterKeyEventKind = 0 /*EnterKeyEventKind.None: 0*/;
 
     // TODO: I want to put these in the paste case directly and above the 'EDI_finalizeEdit_ClearEditState' invocation...
     // ...but 'EDI_cursor_clear' needs to "clear an unfinalized edit" (I think that would be the sensible behavior at least)...
@@ -3031,7 +3032,7 @@ function EDI_finalizeEdit_ClearEditState() {
     EDI_cursor_enterKey_newLinePlusIndentation_byteList = null;
     EDI_cursor_cached_indentation_string = null;
 
-    editor.cursor_edit_flagLineChanged = 0;
+    cursor_edit_flagLineChanged = 0;
 }
 //#endregion
 
@@ -3071,13 +3072,13 @@ function EDI_getCharacterCurrent_KIND(indexColumn, positionIndex, lineEnd) {
  * 'ret_' will overwrite one another do not mix the function invocations without having read the values first
  * 
  * Returns 'true' if success otherwise 'false' the "return" values are indexLine, and indexColumn; which are stored in 'fieldBuffer.js'
- * as 'editor.ret_getLineAndColumnIndices_indexLine = indexLine;' and 'editor.ret_getLineAndColumnIndices_indexColumn = indexColumn;'.
+ * as 'ret_getLineAndColumnIndices_indexLine = indexLine;' and 'ret_getLineAndColumnIndices_indexColumn = indexColumn;'.
  * 
  * TODO: Local variables for this looping logic?
  */
 function EDI_ret_getLineAndColumnIndices_raw(positionIndex) {
     let left = 0;
-    let right = editor.lineEndPositionList_count - 1;
+    let right = lineEndPositionList_count - 1;
 
     let indexLine = -1;
     let indexColumn = -1;
@@ -3119,13 +3120,13 @@ function EDI_ret_getLineAndColumnIndices_raw(positionIndex) {
         indexColumn = positionIndex - (local_EDI_lineEndPositionList_data[indexLine - 1] + 1);
     }
 
-    editor.ret_getLineAndColumnIndices_indexLine = indexLine;
-    editor.ret_getLineAndColumnIndices_indexColumn = indexColumn;
+    ret_getLineAndColumnIndices_indexLine = indexLine;
+    ret_getLineAndColumnIndices_indexColumn = indexColumn;
     return true;
 }
 
 export function EDI_getLastValidIndexColumn_raw(indexLine) {
-    if (indexLine < editor.lineEndPositionList_count) {
+    if (indexLine < lineEndPositionList_count) {
         if (indexLine === 0) {
             return EDI_lineEndPositionList_data[indexLine] - 0;
         }
@@ -3139,36 +3140,36 @@ export function EDI_getLastValidIndexColumn_raw(indexLine) {
 /**
  * 'ret_' will overwrite one another do not mix the function invocations without having read the values first
  * 
- * 'editor.ret_getLineBoundaryPositions_start' is the position of the first character on that line.
+ * 'ret_getLineBoundaryPositions_start' is the position of the first character on that line.
  * 
- * 'editor.ret_getLineBoundaryPositions_end' is the position of the "line end" (i.e.: ascii code for '\n' or EOF).
+ * 'ret_getLineBoundaryPositions_end' is the position of the "line end" (i.e.: ascii code for '\n' or EOF).
  * 
  * The inclusivity/exclusivity is in reference to whether the position
  * points to non-line-end-text that exists on the line
  * 
  * NOTE: In performance critical sections this code is explicitly inlined and modified to be as performant as it seemingly can get for that specific section of code.
  * 
- * @returns nothing: the results are stored in 'editor.ret_getLineBoundaryPositions_start' inclusive and 'editor.ret_getLineBoundaryPositions_end' exclusive.
+ * @returns nothing: the results are stored in 'ret_getLineBoundaryPositions_start' inclusive and 'ret_getLineBoundaryPositions_end' exclusive.
  */
 export function EDI_ret_getLineBoundaryPositions_raw(indexLine) {
-    if (indexLine < editor.lineEndPositionList_count) {
+    if (indexLine < lineEndPositionList_count) {
         if (indexLine === 0) {
-            editor.ret_getLineBoundaryPositions_start = 0;
-            editor.ret_getLineBoundaryPositions_end = EDI_lineEndPositionList_data[indexLine] - 0;
+            ret_getLineBoundaryPositions_start = 0;
+            ret_getLineBoundaryPositions_end = EDI_lineEndPositionList_data[indexLine] - 0;
             return;
         }
         else {
-            editor.ret_getLineBoundaryPositions_start = EDI_lineEndPositionList_data[indexLine - 1] + 1;
-            editor.ret_getLineBoundaryPositions_end = EDI_lineEndPositionList_data[indexLine];
+            ret_getLineBoundaryPositions_start = EDI_lineEndPositionList_data[indexLine - 1] + 1;
+            ret_getLineBoundaryPositions_end = EDI_lineEndPositionList_data[indexLine];
             return;
         }
     }
-    editor.ret_getLineBoundaryPositions_start = 0;
-    editor.ret_getLineBoundaryPositions_end = 0;
+    ret_getLineBoundaryPositions_start = 0;
+    ret_getLineBoundaryPositions_end = 0;
 }
 
 function EDI_getLineStart_pos_raw(indexLine) {
-    if (indexLine < editor.lineEndPositionList_count) {
+    if (indexLine < lineEndPositionList_count) {
         if (indexLine === 0) {
             return 0;
         }
@@ -3180,7 +3181,7 @@ function EDI_getLineStart_pos_raw(indexLine) {
 }
 
 function EDI_getLineEnd_pos_raw(indexLine) {
-    if (indexLine < editor.lineEndPositionList_count) {
+    if (indexLine < lineEndPositionList_count) {
         if (indexLine === 0) {
             return EDI_lineEndPositionList_data[indexLine] - 0;
         }
@@ -3199,7 +3200,7 @@ function EDI_getPositionIndex_Overload(indexLine, indexColumn) {
  * @returns 
  */
 export function EDI_getPositionIndex_cursor_raw() {
-    return EDI_getLineStart_pos_raw(editor.cursor_indexLine) + editor.cursor_indexColumn;
+    return EDI_getLineStart_pos_raw(cursor_indexLine) + cursor_indexColumn;
 }
 
 /**
@@ -3230,7 +3231,7 @@ function EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(lineS
     let visualColumns = 0;
     let positionIndex = lineStart;
     let charWidth = EDI_characterWidth;
-    let rx = editor.cursor_STORED_visualWidth * charWidth;
+    let rx = cursor_STORED_visualWidth * charWidth;
 
     while (positionIndex < lineEnd) {
         let charLength = 1;
@@ -3246,8 +3247,8 @@ function EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(lineS
 
         // If the click is before the midpoint of this character/tab, target this index
         if (rx < charMidpointX) {
-            editor.cursor_indexColumn = indexColumn;
-            editor.cursorVisualColumnIndex = visualColumns;
+            cursor_indexColumn = indexColumn;
+            cursorVisualColumnIndex = visualColumns;
             return;
         }
 
@@ -3257,18 +3258,18 @@ function EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(lineS
     }
 
     // If clicked past the end of the line text
-    editor.cursor_indexColumn = indexColumn;
-    editor.cursorVisualColumnIndex = visualColumns;
+    cursor_indexColumn = indexColumn;
+    cursorVisualColumnIndex = visualColumns;
 }
 
 /**
  * 'ret_' will overwrite one another do not mix the function invocations without having read the values first
  * 
- * 'editor.ret_getIndexFromX_indexColumn'
+ * 'ret_getIndexFromX_indexColumn'
  * 
- * 'editor.ret_getIndexFromX_visualColumns'
+ * 'ret_getIndexFromX_visualColumns'
  * 
- * @returns nothing: the results are stored in 'editor.ret_getIndexFromX_indexColumn' and 'editor.ret_getIndexFromX_visualColumns'.
+ * @returns nothing: the results are stored in 'ret_getIndexFromX_indexColumn' and 'ret_getIndexFromX_visualColumns'.
  */
 function EDI_ret_getIndexFromColumn_sameLine_newRxIsLarger(targetColumn, lineStart, lineEnd, startColumn, startVisualColumns) {
     let indexColumn = startColumn;
@@ -3290,8 +3291,8 @@ function EDI_ret_getIndexFromColumn_sameLine_newRxIsLarger(targetColumn, lineSta
 
         // If the click is before the midpoint of this character/tab, target this index
         if (targetColumn === indexColumn) {
-            editor.ret_getIndexFromX_indexColumn = indexColumn;
-            editor.ret_getIndexFromX_visualColumns = visualColumns;
+            ret_getIndexFromX_indexColumn = indexColumn;
+            ret_getIndexFromX_visualColumns = visualColumns;
             return;
         }
 
@@ -3301,18 +3302,18 @@ function EDI_ret_getIndexFromColumn_sameLine_newRxIsLarger(targetColumn, lineSta
     }
 
     // If clicked past the end of the line text
-    editor.ret_getIndexFromX_indexColumn = indexColumn;
-    editor.ret_getIndexFromX_visualColumns = visualColumns;
+    ret_getIndexFromX_indexColumn = indexColumn;
+    ret_getIndexFromX_visualColumns = visualColumns;
 }
 
 /**
  * 'ret_' will overwrite one another do not mix the function invocations without having read the values first
  * 
- * 'editor.ret_getIndexFromX_indexColumn'
+ * 'ret_getIndexFromX_indexColumn'
  * 
- * 'editor.ret_getIndexFromX_visualColumns'
+ * 'ret_getIndexFromX_visualColumns'
  * 
- * @returns nothing: the results are stored in 'editor.ret_getIndexFromX_indexColumn' and 'editor.ret_getIndexFromX_visualColumns'.
+ * @returns nothing: the results are stored in 'ret_getIndexFromX_indexColumn' and 'ret_getIndexFromX_visualColumns'.
  */
 function EDI_ret_getIndexFromColumn_RESET(targetColumn, lineStart, lineEnd) {
     let indexColumn = 0;
@@ -3328,8 +3329,8 @@ function EDI_ret_getIndexFromColumn_RESET(targetColumn, lineStart, lineEnd) {
 
         // If the click is before the midpoint of this character/tab, target this index
         if (targetColumn === indexColumn) {
-            editor.ret_getIndexFromX_indexColumn = indexColumn;
-            editor.ret_getIndexFromX_visualColumns = visualColumns;
+            ret_getIndexFromX_indexColumn = indexColumn;
+            ret_getIndexFromX_visualColumns = visualColumns;
             return;
         }
 
@@ -3339,18 +3340,18 @@ function EDI_ret_getIndexFromColumn_RESET(targetColumn, lineStart, lineEnd) {
     }
 
     // If clicked past the end of the line text
-    editor.ret_getIndexFromX_indexColumn = indexColumn;
-    editor.ret_getIndexFromX_visualColumns = visualColumns;
+    ret_getIndexFromX_indexColumn = indexColumn;
+    ret_getIndexFromX_visualColumns = visualColumns;
 }
 
 /**
  * 'ret_' will overwrite one another do not mix the function invocations without having read the values first
  * 
- * 'editor.ret_getIndexFromX_indexColumn'
+ * 'ret_getIndexFromX_indexColumn'
  * 
- * 'editor.ret_getIndexFromX_visualColumns'
+ * 'ret_getIndexFromX_visualColumns'
  * 
- * @returns nothing: the results are stored in 'editor.ret_getIndexFromX_indexColumn' and 'editor.ret_getIndexFromX_visualColumns'.
+ * @returns nothing: the results are stored in 'ret_getIndexFromX_indexColumn' and 'ret_getIndexFromX_visualColumns'.
  */
 export function EDI_ret_getIndexFromX_RESET(rx, lineStart, lineEnd) {
     let indexColumn = 0;
@@ -3372,8 +3373,8 @@ export function EDI_ret_getIndexFromX_RESET(rx, lineStart, lineEnd) {
 
         // If the click is before the midpoint of this character/tab, target this index
         if (rx < charMidpointX) {
-            editor.ret_getIndexFromX_indexColumn = indexColumn;
-            editor.ret_getIndexFromX_visualColumns = visualColumns;
+            ret_getIndexFromX_indexColumn = indexColumn;
+            ret_getIndexFromX_visualColumns = visualColumns;
             return;
         }
 
@@ -3383,8 +3384,8 @@ export function EDI_ret_getIndexFromX_RESET(rx, lineStart, lineEnd) {
     }
 
     // If clicked past the end of the line text
-    editor.ret_getIndexFromX_indexColumn = indexColumn;
-    editor.ret_getIndexFromX_visualColumns = visualColumns;
+    ret_getIndexFromX_indexColumn = indexColumn;
+    ret_getIndexFromX_visualColumns = visualColumns;
 }
 
 /** 'ret_' will overwrite one another do not mix the function invocations without having read the values first */
@@ -3408,8 +3409,8 @@ export function EDI_ret_getIndexFromX_sameLine_newRxIsLarger(goalRx, lineStart, 
 
         // If the click is before the midpoint of this character/tab, target this index
         if (goalRx < charMidpointX) {
-            editor.ret_getIndexFromX_indexColumn = indexColumn;
-            editor.ret_getIndexFromX_visualColumns = visualColumns;
+            ret_getIndexFromX_indexColumn = indexColumn;
+            ret_getIndexFromX_visualColumns = visualColumns;
             return;
         }
 
@@ -3419,18 +3420,18 @@ export function EDI_ret_getIndexFromX_sameLine_newRxIsLarger(goalRx, lineStart, 
     }
 
     // If clicked past the end of the line text
-    editor.ret_getIndexFromX_indexColumn = indexColumn;
-    editor.ret_getIndexFromX_visualColumns = visualColumns;
+    ret_getIndexFromX_indexColumn = indexColumn;
+    ret_getIndexFromX_visualColumns = visualColumns;
 }
 
 /**
  * 'ret_' will overwrite one another do not mix the function invocations without having read the values first
  * 
- * 'editor.ret_getIndexFromX_indexColumn'
+ * 'ret_getIndexFromX_indexColumn'
  * 
- * 'editor.ret_getIndexFromX_visualColumns'
+ * 'ret_getIndexFromX_visualColumns'
  * 
- * @returns nothing: the results are stored in 'editor.ret_getIndexFromX_indexColumn' and 'editor.ret_getIndexFromX_visualColumns'.
+ * @returns nothing: the results are stored in 'ret_getIndexFromX_indexColumn' and 'ret_getIndexFromX_visualColumns'.
  */
 function EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(goalRx, lineStart, startColumn, startVisualColumns) {
     let indexColumn = startColumn;
@@ -3452,8 +3453,8 @@ function EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(goalRx, lineStart, startC
 
         // If the click is before the midpoint of this character/tab, target this index
         if (goalRx >= charMidpointX) {
-            editor.ret_getIndexFromX_indexColumn = indexColumn;
-            editor.ret_getIndexFromX_visualColumns = visualColumns;
+            ret_getIndexFromX_indexColumn = indexColumn;
+            ret_getIndexFromX_visualColumns = visualColumns;
             return;
         }
 
@@ -3463,21 +3464,21 @@ function EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(goalRx, lineStart, startC
     }
 
     // If clicked past the end of the line text
-    editor.ret_getIndexFromX_indexColumn = indexColumn;
-    editor.ret_getIndexFromX_visualColumns = visualColumns;
+    ret_getIndexFromX_indexColumn = indexColumn;
+    ret_getIndexFromX_visualColumns = visualColumns;
 }
 
 /**
  * This clears the cursor's selection.
  */
 export function EDI_moveCursor_position(intValue) {
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         // TODO: Timing issue, someone typing while they scroll
         EDI_finalizeEdit();
     }
     EDI_ret_getLineAndColumnIndices_raw(intValue);
-    let lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-    let lineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+    let lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+    let lineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
     EDI_moveCursor_indexLine_indexColumn(lineAndColumnIndices_indexLine, lineAndColumnIndices_indexColumn);
 }
 
@@ -3485,34 +3486,34 @@ export function EDI_moveCursor_position(intValue) {
  * This clears the cursor's selection.
  */
 function EDI_moveCursor_indexLine_indexColumn(indexLine, indexColumn) {
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         // TODO: Timing issue, someone typing while they scroll
         EDI_finalizeEdit();
     }
 
-    if (indexLine > editor.lineEndPositionList_count) {
-        indexLine = editor.lineEndPositionList_count - 1;
+    if (indexLine > lineEndPositionList_count) {
+        indexLine = lineEndPositionList_count - 1;
     }
 
     let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(indexLine);
 
     if (indexColumn > lastValidIndexColumn) {
-        editor.cursor_indexColumn = lastValidIndexColumn;
+        cursor_indexColumn = lastValidIndexColumn;
     }
     else {
-        editor.cursor_indexColumn = indexColumn;
+        cursor_indexColumn = indexColumn;
     }
 
-    editor.cursor_indexLine = indexLine;
+    cursor_indexLine = indexLine;
 
-    EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-    const lineStart = editor.ret_getLineBoundaryPositions_start;
-    const lineEnd = editor.ret_getLineBoundaryPositions_end;
-    EDI_ret_getIndexFromColumn_RESET(editor.cursor_indexColumn, lineStart, lineEnd);
-    editor.cursorVisualColumnIndex = editor.ret_getIndexFromX_visualColumns;
+    EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+    const lineStart = ret_getLineBoundaryPositions_start;
+    const lineEnd = ret_getLineBoundaryPositions_end;
+    EDI_ret_getIndexFromColumn_RESET(cursor_indexColumn, lineStart, lineEnd);
+    cursorVisualColumnIndex = ret_getIndexFromX_visualColumns;
 
     // TODO: selectionAnchor = selectionEnd; EDI_drawCursor(/*NOTscrollCursorIntoView*/ false); # being the way to clear a selection should be documented / wrapped by a method for ease of use / readability?
-    editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
+    cursor_selectionAnchor = cursor_selectionEnd;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
@@ -3524,9 +3525,9 @@ function EDI_moveCursor_indexLine_indexColumn(indexLine, indexColumn) {
  * - EDI_cursor_cached_indentation_string
  */
 function EDI_measureEndExclusiveIndentationIndexColumn() {
-    let upperLimitIndexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
-    EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-    const line_start = editor.ret_getLineBoundaryPositions_start;
+    let upperLimitIndexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
+    EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+    const line_start = ret_getLineBoundaryPositions_start;
 
     let count = 0;
     let indentation_string_visualWidth = 0;
@@ -3548,7 +3549,7 @@ function EDI_measureEndExclusiveIndentationIndexColumn() {
         }
     }
 
-    editor.cursor_cached_indentation_string_visualWidth = indentation_string_visualWidth;
+    cursor_cached_indentation_string_visualWidth = indentation_string_visualWidth;
 
     return count;
 }
@@ -3592,21 +3593,21 @@ function EDI_decode_textonly(start, length) {
  * @param {*} editLength 
  */
 function EDI_startEdit(editKind, editPosition, editLength) {
-    editor.cursor_editKind = editKind;
-    editor.cursor_editPosition = editPosition;
-    editor.cursor_editIndexLine = editor.cursor_indexLine;
-    editor.cursor_editIndexColumn = editor.cursor_indexColumn;
-    editor.cursor_editLength_characters = editLength;
+    cursor_editKind = editKind;
+    cursor_editPosition = editPosition;
+    cursor_editIndexLine = cursor_indexLine;
+    cursor_editIndexColumn = cursor_indexColumn;
+    cursor_editLength_characters = editLength;
 }
 //#endregion
 
 function EDI_autocomplete_get_filter() {
     let wordToLeftOfCursor = '';
-    if (editor.cursor_editKind === 0 /*EditKind.None: 0*/ || editor.cursor_editKind === 1 /*EditKind.InsertLtr: 1*/) {
-        // TODO: this is just to say 'editor.cursor_editIndexColumn'? (in the case of 'EditKind.InsertLtr')
-        let columnNoEdit = editor.cursor_indexColumn - editor.cursor_editLength_characters;
+    if (cursor_editKind === 0 /*EditKind.None: 0*/ || cursor_editKind === 1 /*EditKind.InsertLtr: 1*/) {
+        // TODO: this is just to say 'cursor_editIndexColumn'? (in the case of 'EditKind.InsertLtr')
+        let columnNoEdit = cursor_indexColumn - cursor_editLength_characters;
         if (columnNoEdit > 0) {
-            let position = EDI_getPositionIndex_cursor_raw() - editor.cursor_editLength_characters;
+            let position = EDI_getPositionIndex_cursor_raw() - cursor_editLength_characters;
             let typeOfLeftCharacter = EDI_getCharacterPrevious_KIND(columnNoEdit, position);
             if (typeOfLeftCharacter === 3 /*CharacterKind.LetterOrDigit: 3*/) {
                 let another_column = columnNoEdit - 1;
@@ -3627,7 +3628,7 @@ function EDI_autocomplete_get_filter() {
             }
         }
     }
-    return wordToLeftOfCursor + EDI_decoder.decode(EDI_cursor_textInsertionBuffer.subarray(0, editor.cursor_textInsertionBufferCount));
+    return wordToLeftOfCursor + EDI_decoder.decode(EDI_cursor_textInsertionBuffer.subarray(0, cursor_textInsertionBufferCount));
 }
 
 //#region cursorDrawing
@@ -3646,9 +3647,9 @@ function EDI_render_do_cursor_flag_scrollIntoViewExplicit() {
 }
 
 export function EDI_cursor_hasSelection() {
-    return editor.cursor_selectionAnchor >= 0 &&
-        editor.cursor_selectionEnd >= 0 &&
-        editor.cursor_selectionAnchor != editor.cursor_selectionEnd;
+    return cursor_selectionAnchor >= 0 &&
+        cursor_selectionEnd >= 0 &&
+        cursor_selectionAnchor != cursor_selectionEnd;
 }
 
 /**
@@ -3662,69 +3663,69 @@ export function EDI_cursor_hasSelection() {
  * 
  * Somewhat duplicated code: This messes with the language features if I invoke clear() in the constructor, it puts "| undefined" on all the types.
  * 
- * TODO: What does this old comment mean: "The code that clears the editor is dependent on this method NOT clearing 'editor.cursor_selectionDivExists'"
+ * TODO: What does this old comment mean: "The code that clears the editor is dependent on this method NOT clearing 'cursor_selectionDivExists'"
  */
 function EDI_cursor_clear() {
-    editor.cursor_indexLine = 0;
-    editor.cursor_indexColumn = 0;
-    editor.cursorVisualColumnIndex = 0;
-    editor.cursor_STORED_visualWidth = 0;
-    // TODO: You can't include 'editor.cursor_cursorTranslateYValue' or 'EDI_cursor_cursorTranslateXValue' here. Otherwise changing a file won't redraw the cursor at 0,0
-    //editor.cursor_cursorTranslateYValue = 0;
+    cursor_indexLine = 0;
+    cursor_indexColumn = 0;
+    cursorVisualColumnIndex = 0;
+    cursor_STORED_visualWidth = 0;
+    // TODO: You can't include 'cursor_cursorTranslateYValue' or 'EDI_cursor_cursorTranslateXValue' here. Otherwise changing a file won't redraw the cursor at 0,0
+    //cursor_cursorTranslateYValue = 0;
     //EDI_cursor_cursorTranslateXValue = 0;
-    editor.cursor_selectionAnchor = 0;
-    editor.cursor_selectionEnd = 0;
-    editor.cursor_selectionIndexAnchorColumnVISUAL = 0;
-    editor.cursor_selectionIndexEndColumnVISUAL = 0;
-    editor.cursor_DRAWN_selectionAnchor = 0;
-    editor.cursor_DRAWN_selectionEnd = 0;
-    editor.cursor_DRAWN_selection_virtualIndexLine = 0;
-    editor.cursor_DRAWN_selection_virtualCount = 0;
-    editor.cursor_selectionIndexAnchorColumnVISUAL_DRAWN = 0;
-    editor.cursor_selectionIndexEndColumnVISUAL_DRAWN = 0;
-    editor.cursor_editKind = 0 /*EditKind.None: 0*/;
-    editor.cursor_editLength_characters = 0;
-    editor.cursor_editPosition = 0;
-    editor.cursor_editIndexLine = 0;
-    editor.cursor_editIndexColumn = 0;
-    editor.cursor_edit_eventCount_occurred = 0;
-    editor.cursor_edit_eventCount_drawn = 0;
-    editor.cursor_edit_eventCount_drawingStateContinuationValue = 0;
-    editor.cursor_END_editIndexLine = 0;
-    editor.cursor_END_editIndexColumn = 0;
+    cursor_selectionAnchor = 0;
+    cursor_selectionEnd = 0;
+    cursor_selectionIndexAnchorColumnVISUAL = 0;
+    cursor_selectionIndexEndColumnVISUAL = 0;
+    cursor_DRAWN_selectionAnchor = 0;
+    cursor_DRAWN_selectionEnd = 0;
+    cursor_DRAWN_selection_virtualIndexLine = 0;
+    cursor_DRAWN_selection_virtualCount = 0;
+    cursor_selectionIndexAnchorColumnVISUAL_DRAWN = 0;
+    cursor_selectionIndexEndColumnVISUAL_DRAWN = 0;
+    cursor_editKind = 0 /*EditKind.None: 0*/;
+    cursor_editLength_characters = 0;
+    cursor_editPosition = 0;
+    cursor_editIndexLine = 0;
+    cursor_editIndexColumn = 0;
+    cursor_edit_eventCount_occurred = 0;
+    cursor_edit_eventCount_drawn = 0;
+    cursor_edit_eventCount_drawingStateContinuationValue = 0;
+    cursor_END_editIndexLine = 0;
+    cursor_END_editIndexColumn = 0;
 
-    editor.cursor_textInsertionBufferCount = 0;
+    cursor_textInsertionBufferCount = 0;
 
     EDI_cursor_enterKey_newLinePlusIndentation_byteList = null;
     EDI_cursor_cached_indentation_string = null;
-    editor.cursor_enterKeyEventKind = 0 /*EnterKeyEventKind.None: 0*/;
+    cursor_enterKeyEventKind = 0 /*EnterKeyEventKind.None: 0*/;
 
-    editor.cursor_editLineFeedCount = 0;
-    editor.cursor_edit_flagLineChanged = 0;
+    cursor_editLineFeedCount = 0;
+    cursor_edit_flagLineChanged = 0;
 
     EDI_cursor_EDI_paste_clipboardContent_string = null;
     EDI_cursor_EDI_paste_clipboardContent_bytes = null;
     EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS = null;
     EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = null;
     EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
-    editor.clipboard_may_have_changed = 1;
+    clipboard_may_have_changed = 1;
 
-    editor.duplication_may_have_changed = 1;
+    duplication_may_have_changed = 1;
     //EDI_cursor_EDI_duplication_string = null;
     EDI_cursor_EDI_duplication_bytes = null;
-    editor.cursor_EDI_duplication_totalLineEndCount = 0;
+    cursor_EDI_duplication_totalLineEndCount = 0;
     EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS = null;
     EDI_cursor_EDI_duplication_arrayLineVisualLengths = null;
     // EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
 
-    editor.editret_cursor_EDI_duplicate_small = 0;
-    editor.editret_cursor_EDI_duplicate_length = 0;
+    editret_cursor_EDI_duplicate_small = 0;
+    editret_cursor_EDI_duplicate_length = 0;
 }
 
 function EDI_cursorBlinkingTrailingEdge() {
-    editor.isChecking_cursorBlinkTrailingEdge = 0;
+    isChecking_cursorBlinkTrailingEdge = 0;
     // TODO: does modifying animationPlayState benefit from rAF?
-    //if (editor.editorHasFocus) {
+    //if (editorHasFocus) {
     //    EDI_cursor_cursorElement.style.animationPlayState = 'running';
     //}
     // TODO: (rAF) / it is possible that you paint more than the debug text due to combining that text modification with the same rAF frame...
@@ -3760,22 +3761,22 @@ async function EDI_MenuOnClick(isCancelled, menuOption, request) {
             EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
             return;
         case 12 /*CommandKind.Find: 12*/:
-            EDI_findOverlay_showSetter(!editor.findOverlay_show);
+            EDI_findOverlay_showSetter(!findOverlay_show);
             return;
     }
 }
 
 async function EDI_read_clipboard() {
-    if (editor.clipboard_may_have_changed === 1) {
-        editor.clipboard_may_have_changed = 0;
+    if (clipboard_may_have_changed === 1) {
+        clipboard_may_have_changed = 0;
         EDI_finalizeEdit();
         EDI_cursor_EDI_paste_clipboardContent_string = await window.myAPI.readClipboard();
         // TODO: what are the possible returned values of 'await window.myAPI.readClipboard();'? Is it nullable?
         EDI_cursor_EDI_paste_clipboardContent_string = EDI_cursor_EDI_paste_clipboardContent_string.replaceAll('\r\n', '\n');
         EDI_cursor_EDI_paste_clipboardContent_bytes = EDI_encoder.encode(EDI_cursor_EDI_paste_clipboardContent_string);
-        editor.cursor_EDI_paste_clipboardContent_totalLineEndCount = countNewlines(EDI_cursor_EDI_paste_clipboardContent_string);
-        EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS = new Array(1 + editor.cursor_EDI_paste_clipboardContent_totalLineEndCount);
-        EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = new Array(1 + editor.cursor_EDI_paste_clipboardContent_totalLineEndCount);
+        cursor_EDI_paste_clipboardContent_totalLineEndCount = countNewlines(EDI_cursor_EDI_paste_clipboardContent_string);
+        EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS = new Array(1 + cursor_EDI_paste_clipboardContent_totalLineEndCount);
+        EDI_cursor_EDI_paste_clipboardContent_arrayLineVisualLengths = new Array(1 + cursor_EDI_paste_clipboardContent_totalLineEndCount);
         EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
 
         let lineEndIndex = 0;
@@ -3807,18 +3808,18 @@ async function EDI_read_clipboard() {
 }
 
 function EDI_read_duplication() {
-    if (editor.duplication_may_have_changed === 1) {
-        editor.duplication_may_have_changed = 0;
+    if (duplication_may_have_changed === 1) {
+        duplication_may_have_changed = 0;
 
         // Timing don't do this like u did in the other
         //EDI_finalizeEdit();
 
-        const large = editor.editret_cursor_EDI_duplicate_small + editor.editret_cursor_EDI_duplicate_length;
-        EDI_cursor_EDI_duplication_bytes = EDI_textByteList_bytes.subarray(editor.editret_cursor_EDI_duplicate_small, large);
+        const large = editret_cursor_EDI_duplicate_small + editret_cursor_EDI_duplicate_length;
+        EDI_cursor_EDI_duplication_bytes = EDI_textByteList_bytes.subarray(editret_cursor_EDI_duplicate_small, large);
 
-        editor.cursor_EDI_duplication_totalLineEndCount = countNewlines(EDI_decoder.decode(EDI_cursor_EDI_duplication_bytes));
-        EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS = new Array(1 + editor.cursor_EDI_duplication_totalLineEndCount);
-        EDI_cursor_EDI_duplication_arrayLineVisualLengths = new Array(1 + editor.cursor_EDI_duplication_totalLineEndCount);
+        cursor_EDI_duplication_totalLineEndCount = countNewlines(EDI_decoder.decode(EDI_cursor_EDI_duplication_bytes));
+        EDI_cursor_EDI_duplication_arrayLinePositions_OFFSETS = new Array(1 + cursor_EDI_duplication_totalLineEndCount);
+        EDI_cursor_EDI_duplication_arrayLineVisualLengths = new Array(1 + cursor_EDI_duplication_totalLineEndCount);
         EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
 
         let lineEndIndex = 0;
@@ -3851,10 +3852,10 @@ function EDI_read_duplication() {
 
 function EDI_requestLspComplete() {
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    //if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    //if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
     //    EDI_finalizeEdit();
     //}
-    //window.myAPI.editorCompletionRequest(editor.cursor_indexLine, editor.cursor_indexColumn);
+    //window.myAPI.editorCompletionRequest(cursor_indexLine, cursor_indexColumn);
     AUTOCOMPLETE_show();
     sendTransaction_MessageKind_custom_autocomplete(EDI_getPositionIndex_cursor_raw());
 }
@@ -3866,7 +3867,7 @@ function EDI_requestLspComplete() {
 function EDI_doEditorGoToDefinitionRequest(ctrlKey) {
     if (!ctrlKey) {
         // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-        if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+        if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
             EDI_finalizeEdit();
         }
         sendTransaction_MessageKind_textDocument_definition(EDI_getPositionIndex_cursor_raw());
@@ -3878,33 +3879,33 @@ function EDI_doEditorGoToDefinitionRequest(ctrlKey) {
 
 function EDI_requestLspHover() {
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
-    let event_clientY = editor.EDI_mouseOver_event_clientY;
-    let event_clientX = editor.EDI_mouseOver_event_clientX;
+    let event_clientY = EDI_mouseOver_event_clientY;
+    let event_clientX = EDI_mouseOver_event_clientX;
 
     ///////////
     ///////////
     // # GET INDICES
     ///////////
     ///////////
-    if (editor.recentBoundingClientRect_isNull) {
-        let boundingClientRect = editor.baseElement.getBoundingClientRect();
-        editor.recentBoundingClientRect_left = boundingClientRect.left;
-        editor.recentBoundingClientRect_top = boundingClientRect.top;
-        editor.recentBoundingClientRect_isNull = false;
+    if (recentBoundingClientRect_isNull) {
+        let boundingClientRect = baseElement.getBoundingClientRect();
+        recentBoundingClientRect_left = boundingClientRect.left;
+        recentBoundingClientRect_top = boundingClientRect.top;
+        recentBoundingClientRect_isNull = false;
     }
 
-    let rY = event_clientY - editor.recentBoundingClientRect_top + EDI_lastReadNumber_scrollTop;
-    let rX = event_clientX - editor.recentBoundingClientRect_left - editor.gutterWidthTotal + EDI_lastReadNumber_scrollLeft;
+    let rY = event_clientY - recentBoundingClientRect_top + EDI_lastReadNumber_scrollTop;
+    let rX = event_clientX - recentBoundingClientRect_left - gutterWidthTotal + EDI_lastReadNumber_scrollLeft;
 
-    let indexLine = Math.floor(rY / editor.lineHeight);
+    let indexLine = Math.floor(rY / lineHeight);
     let indexColumn = Math.round(rX / EDI_characterWidth);
 
     if (indexLine < 0) return;
     if (indexColumn < 0) return;
-    if (indexLine >= editor.lineEndPositionList_count) return;
+    if (indexLine >= lineEndPositionList_count) return;
     // ----
     let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(indexLine);
     if (indexColumn > lastValidIndexColumn) return;
@@ -3916,7 +3917,7 @@ function EDI_requestLspHover() {
     ///////////
 
     // Indices are wrong... they're likely outdated
-    if (editor.mousemove_eventListener_isActive === 0) {
+    if (mousemove_eventListener_isActive === 0) {
         //window.myAPI.editorHoverRequest(indexLine, indexColumn);
     }
 }
@@ -3926,16 +3927,16 @@ function EDI_hideTooltip() {
 }
 
 function EDI_onfocus() {
-    editor.editorHasFocus = 1;
-    editor.clipboard_may_have_changed = 1;
+    editorHasFocus = 1;
+    clipboard_may_have_changed = 1;
 }
 
 function EDI_onblur() {
-    editor.editorHasFocus = 0;
-    editor.clipboard_may_have_changed = 1;
+    editorHasFocus = 0;
+    clipboard_may_have_changed = 1;
 
-    // TODO: Consider: onblur => `editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);`?
-    // TODO: Consider: `editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);` be put on window?
+    // TODO: Consider: onblur => `baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);`?
+    // TODO: Consider: `baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);` be put on window?
     // TODO: Google AI: "Are you attaching your drag-selection mousemove and mouseup listeners to window or document so selection keeps working smoothly if the user drags outside the editor boundaries?"
     //       ^is this to say that mouseup listeners on window might solve the issue of having to check whether they mouseup off of the Editor UI? If so does this always work? Are there any edge cases where it still gets missed?
 }
@@ -3960,9 +3961,9 @@ export function EDI_getFinalizedEditsAndRawSaveFileData(NOTfinalizePendingEdits)
     }
     return {
         uint8arrayTextBytes: EDI_textByteList_bytes,
-        countOfBytesInUse: editor.textByteList_count,
+        countOfBytesInUse: textByteList_count,
         lineEndString: EDI_lineEndString,
-        fileStartsWithBom: Boolean(editor.fileStartsWithBom)
+        fileStartsWithBom: Boolean(fileStartsWithBom)
     };
 }
 //#endregion
@@ -3994,24 +3995,24 @@ function EDI_onpaste_doPreventDefault(event) {
 function EDI_registerHandlers() {
     EDI_scroll_viewport.addEventListener('scroll', EDI_scrollViewport_scroll, { passive: true });
     // TODO: text area to capture all the languages
-    editor.imeInput.addEventListener('input', EDI_onInput);
-    editor.imeInput.addEventListener('keydown', EDI_onKeyDown);
-    editor.imeInput.addEventListener('paste', EDI_onpaste_doPreventDefault);
-    editor.imeInput.addEventListener('focus', EDI_onfocus);
-    editor.imeInput.addEventListener('blur', EDI_onblur);
-    editor.imeInput.addEventListener('compositionstart', EDI_onCompositionStart);
-    editor.imeInput.addEventListener('compositionupdate', EDI_onCompositionUpdate);
-    editor.imeInput.addEventListener('compositionend', EDI_onCompositionEnd);
+    imeInput.addEventListener('input', EDI_onInput);
+    imeInput.addEventListener('keydown', EDI_onKeyDown);
+    imeInput.addEventListener('paste', EDI_onpaste_doPreventDefault);
+    imeInput.addEventListener('focus', EDI_onfocus);
+    imeInput.addEventListener('blur', EDI_onblur);
+    imeInput.addEventListener('compositionstart', EDI_onCompositionStart);
+    imeInput.addEventListener('compositionupdate', EDI_onCompositionUpdate);
+    imeInput.addEventListener('compositionend', EDI_onCompositionEnd);
 
-    editor.baseElement.addEventListener('mousedown', EDI_onMouseDown);
+    baseElement.addEventListener('mousedown', EDI_onMouseDown);
 
-    //editor.baseElement.addEventListener('contextmenu', EDI_onContextMenu);
-    //editor.baseElement.addEventListener('mouseover', EDI_mouseOver);
-    //editor.baseElement.addEventListener('mouseleave', EDI_mouseLeave);
+    //baseElement.addEventListener('contextmenu', EDI_onContextMenu);
+    //baseElement.addEventListener('mouseover', EDI_mouseOver);
+    //baseElement.addEventListener('mouseleave', EDI_mouseLeave);
 
     window.addEventListener('resize', EDI_onResize);
 
-    // NOTE: This handler is conditionally added and removed on the fly: `editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);`
+    // NOTE: This handler is conditionally added and removed on the fly: `baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);`
 }
 //#endregion
 
@@ -4031,16 +4032,16 @@ function EDI_textByteList_insertBytes(index, incomingBs, offset, length) {
     }
 
     // 2. Validate that the target insertion index makes sense
-    if (index < 0 || index > editor.textByteList_count) {
+    if (index < 0 || index > textByteList_count) {
         throw new RangeError(
-            //`Invalid insertion index: index ${index} must be between 0 and current count ${editor.textByteList_count}.`
+            //`Invalid insertion index: index ${index} must be between 0 and current count ${textByteList_count}.`
         );
     }
 
     EDI_textByteList_ensureCapacityForInsertion(index, length);
 
-    if (index !== editor.textByteList_count) {
-        EDI_textByteList_copyTo(EDI_textByteList_bytes, index, EDI_textByteList_bytes, index + length, editor.textByteList_count - index);
+    if (index !== textByteList_count) {
+        EDI_textByteList_copyTo(EDI_textByteList_bytes, index, EDI_textByteList_bytes, index + length, textByteList_count - index);
     }
 
     // TODO: Google AI is telling me:
@@ -4055,7 +4056,7 @@ function EDI_textByteList_insertBytes(index, incomingBs, offset, length) {
         : incomingBs.subarray(offset, offset + length);
     EDI_textByteList_bytes.set(segmentToInsert, index);
 
-    editor.textByteList_count += length;
+    textByteList_count += length;
 }
 /**
  * Does not clear trailing information.
@@ -4063,12 +4064,12 @@ function EDI_textByteList_insertBytes(index, incomingBs, offset, length) {
  * count === 0 immediately returns
  */
 function EDI_textByteList_removeAt(index, count) {
-    if (index > editor.textByteList_count) { throw new Error('removeAt(...): index > editor.textByteList_count'); }
-    if (index + count > editor.textByteList_count) { throw new Error('removeAt(...): index + count > editor.textByteList_count'); }
+    if (index > textByteList_count) { throw new Error('removeAt(...): index > textByteList_count'); }
+    if (index + count > textByteList_count) { throw new Error('removeAt(...): index + count > textByteList_count'); }
     if (count === 0) { return; }
 
-    if (index + count === editor.textByteList_count) {
-        let shiftableCount = editor.textByteList_count - (index + count);
+    if (index + count === textByteList_count) {
+        let shiftableCount = textByteList_count - (index + count);
         if (shiftableCount > 0) {
             EDI_textByteList_copyTo(
                 EDI_textByteList_bytes,
@@ -4084,10 +4085,10 @@ function EDI_textByteList_removeAt(index, count) {
             index + count,
             EDI_textByteList_bytes,
             index,
-            editor.textByteList_count - (index + count));
+            textByteList_count - (index + count));
     }
 
-    editor.textByteList_count -= count;
+    textByteList_count -= count;
 }
 /**
  * 
@@ -4110,31 +4111,31 @@ function EDI_textByteList_duplicateWithin(sourceStart, destinationStart, length)
 
     EDI_textByteList_ensureCapacityForInsertion(destinationStart, length);
 
-    if (destinationStart !== editor.textByteList_count) {
-        EDI_textByteList_copyTo(EDI_textByteList_bytes, destinationStart, EDI_textByteList_bytes, destinationStart + length, editor.textByteList_count - destinationStart);
+    if (destinationStart !== textByteList_count) {
+        EDI_textByteList_copyTo(EDI_textByteList_bytes, destinationStart, EDI_textByteList_bytes, destinationStart + length, textByteList_count - destinationStart);
     }
 
     EDI_textByteList_copyTo(EDI_textByteList_bytes, sourceStart, EDI_textByteList_bytes, destinationStart, length);
 
-    editor.textByteList_count += length;
+    textByteList_count += length;
 }
 function EDI_textByteList_ensureCapacityForInsertion(index, count) {
     // TODO: sparse insertions?
-    const requiredCapacity = Math.max(editor.textByteList_count + count, index);
+    const requiredCapacity = Math.max(textByteList_count + count, index);
 
     // If we already have enough capacity, do absolutely nothing
-    if (requiredCapacity <= editor.textByteList_capacity) {
+    if (requiredCapacity <= textByteList_capacity) {
         return;
     }
 
-    let capacityNew = editor.textByteList_capacity;
+    let capacityNew = textByteList_capacity;
 
     // 1. Scale geometrically by 1.125x (current + current / 8)
     capacityNew = capacityNew + (capacityNew >> 3);
 
     // 2. Minimum growth step: Ensure it grows by at least 1024 bytes 
     //    so small files don't reallocate on every single keystroke.
-    const minGrowth = editor.textByteList_capacity + 1024;
+    const minGrowth = textByteList_capacity + 1024;
     if (capacityNew < minGrowth) {
         capacityNew = minGrowth;
     }
@@ -4147,17 +4148,17 @@ function EDI_textByteList_ensureCapacityForInsertion(index, count) {
     }
 
     // Safety check against integer overflow / negative bounds
-    if (capacityNew < editor.textByteList_capacity) {
+    if (capacityNew < textByteList_capacity) {
         throw new Error('ensureCapacityForInsertion(...): Capacity overflowed or went negative');
     }
 
     // Allocate and copy EXACTLY ONCE
     let bytesNew = new Uint8Array(capacityNew);
-    EDI_textByteList_copyTo(EDI_textByteList_bytes, 0, bytesNew, 0, editor.textByteList_count);
+    EDI_textByteList_copyTo(EDI_textByteList_bytes, 0, bytesNew, 0, textByteList_count);
 
     // Commit the changes to your global/module state
     EDI_textByteList_bytes = bytesNew;
-    editor.textByteList_capacity = capacityNew;
+    textByteList_capacity = capacityNew;
 }
 /**
  * inclusive/exclusive
@@ -4194,16 +4195,16 @@ function EDI_styleBuffer_insertBytes(index, incomingBs, offset, length) {
     }
 
     // 2. Validate that the target insertion index makes sense
-    if (index < 0 || index > editor.styleBuffer_count) {
+    if (index < 0 || index > styleBuffer_count) {
         throw new RangeError(
-            //`Invalid insertion index: index ${index} must be between 0 and current count ${editor.styleBuffer_count}.`
+            //`Invalid insertion index: index ${index} must be between 0 and current count ${styleBuffer_count}.`
         );
     }
 
     EDI_styleBuffer_ensureCapacityForInsertion(index, length);
 
-    if (index !== editor.styleBuffer_count) {
-        EDI_styleBuffer_copyTo(EDI_styleBuffer, index, EDI_styleBuffer, index + length, editor.styleBuffer_count - index);
+    if (index !== styleBuffer_count) {
+        EDI_styleBuffer_copyTo(EDI_styleBuffer, index, EDI_styleBuffer, index + length, styleBuffer_count - index);
     }
 
     // TODO: Google AI is telling me:
@@ -4218,7 +4219,7 @@ function EDI_styleBuffer_insertBytes(index, incomingBs, offset, length) {
         : incomingBs.subarray(offset, offset + length);
     EDI_styleBuffer.set(segmentToInsert, index);
 
-    editor.styleBuffer_count += length;
+    styleBuffer_count += length;
 }
 /**
  * Does not clear trailing information.
@@ -4226,12 +4227,12 @@ function EDI_styleBuffer_insertBytes(index, incomingBs, offset, length) {
  * count === 0 immediately returns
  */
 function EDI_styleBuffer_removeAt(index, count) {
-    if (index > editor.styleBuffer_count) { throw new Error('removeAt(...): index > editor.styleBuffer_count'); }
-    if (index + count > editor.styleBuffer_count) { throw new Error('removeAt(...): index + count > editor.styleBuffer_count'); }
+    if (index > styleBuffer_count) { throw new Error('removeAt(...): index > styleBuffer_count'); }
+    if (index + count > styleBuffer_count) { throw new Error('removeAt(...): index + count > styleBuffer_count'); }
     if (count === 0) { return; }
 
-    if (index + count === editor.styleBuffer_count) {
-        let shiftableCount = editor.styleBuffer_count - (index + count);
+    if (index + count === styleBuffer_count) {
+        let shiftableCount = styleBuffer_count - (index + count);
         if (shiftableCount > 0) {
             EDI_styleBuffer_copyTo(
                 EDI_styleBuffer,
@@ -4247,28 +4248,28 @@ function EDI_styleBuffer_removeAt(index, count) {
             index + count,
             EDI_styleBuffer,
             index,
-            editor.styleBuffer_count - (index + count));
+            styleBuffer_count - (index + count));
     }
 
-    editor.styleBuffer_count -= count;
+    styleBuffer_count -= count;
 }
 function EDI_styleBuffer_ensureCapacityForInsertion(index, count) {
     // TODO: sparse insertions?
-    const requiredCapacity = Math.max(editor.styleBuffer_count + count, index);
+    const requiredCapacity = Math.max(styleBuffer_count + count, index);
 
     // If we already have enough capacity, do absolutely nothing
-    if (requiredCapacity <= editor.styleBuffer_capacity) {
+    if (requiredCapacity <= styleBuffer_capacity) {
         return;
     }
 
-    let capacityNew = editor.styleBuffer_capacity;
+    let capacityNew = styleBuffer_capacity;
 
     // 1. Scale geometrically by 1.125x (current + current / 8)
     capacityNew = capacityNew + (capacityNew >> 3);
 
     // 2. Minimum growth step: Ensure it grows by at least 1024 bytes 
     //    so small files don't reallocate on every single keystroke.
-    const minGrowth = editor.styleBuffer_capacity + 1024;
+    const minGrowth = styleBuffer_capacity + 1024;
     if (capacityNew < minGrowth) {
         capacityNew = minGrowth;
     }
@@ -4281,17 +4282,17 @@ function EDI_styleBuffer_ensureCapacityForInsertion(index, count) {
     }
 
     // Safety check against integer overflow / negative bounds
-    if (capacityNew < editor.styleBuffer_capacity) {
+    if (capacityNew < styleBuffer_capacity) {
         throw new Error('ensureCapacityForInsertion(...): Capacity overflowed or went negative');
     }
 
     // Allocate and copy EXACTLY ONCE
     let bytesNew = new Uint8Array(capacityNew);
-    EDI_styleBuffer_copyTo(EDI_styleBuffer, 0, bytesNew, 0, editor.styleBuffer_count);
+    EDI_styleBuffer_copyTo(EDI_styleBuffer, 0, bytesNew, 0, styleBuffer_count);
 
     // Commit the changes to your global/module state
     EDI_styleBuffer = bytesNew;
-    editor.styleBuffer_capacity = capacityNew;
+    styleBuffer_capacity = capacityNew;
 }
 /**
  * inclusive/exclusive
@@ -4324,8 +4325,8 @@ function EDI_lineEndPositionList_insert(lineIndex, position, lineLengthVisual) {
     EDI_trackingUint32MaxHeap.batchInsertLines(lineIndex, 1);
 
     // 2. Shift your linear text data arrays down to open a hole in your document structure
-    if (lineIndex !== editor.lineEndPositionList_count) {
-        EDI_lineEndPositionList_copyTo(EDI_lineEndPositionList_data, lineIndex, EDI_lineEndPositionList_data, lineIndex + 1, editor.lineEndPositionList_count - lineIndex);
+    if (lineIndex !== lineEndPositionList_count) {
+        EDI_lineEndPositionList_copyTo(EDI_lineEndPositionList_data, lineIndex, EDI_lineEndPositionList_data, lineIndex + 1, lineEndPositionList_count - lineIndex);
     }
 
     // 3. Now it is safe to insert the new line into the heap.
@@ -4334,13 +4335,13 @@ function EDI_lineEndPositionList_insert(lineIndex, position, lineLengthVisual) {
 
     // 4. Update the linear data metrics
     EDI_lineEndPositionList_data[lineIndex] = position;
-    editor.lineEndPositionList_count++;
+    lineEndPositionList_count++;
 
     // TODO: probably remove this and let the invoker do it themselves if warranted.
     if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-        (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-        editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-        editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+        (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+        longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+        longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
     }
 }
 
@@ -4350,8 +4351,8 @@ function EDI_lineEndPositionList_insert(lineIndex, position, lineLengthVisual) {
  * count === 0 immediately returns
  */
 function EDI_lineEndPositionList_removeAt(index, count) {
-    if (index > editor.lineEndPositionList_count) { throw new Error('removeAt(...): index > editor.lineEndPositionList_count'); }
-    if (index + count > editor.lineEndPositionList_count) { throw new Error('removeAt(...): index + count > editor.lineEndPositionList_count'); }
+    if (index > lineEndPositionList_count) { throw new Error('removeAt(...): index > lineEndPositionList_count'); }
+    if (index + count > lineEndPositionList_count) { throw new Error('removeAt(...): index + count > lineEndPositionList_count'); }
     if (count === 0) { return; }
 
     const endDeletedRange = index + count;
@@ -4359,7 +4360,7 @@ function EDI_lineEndPositionList_removeAt(index, count) {
     // 1. Process the heap internally (it compacts, re-heapifies, and re-syncs its own map)
     EDI_trackingUint32MaxHeap.batchRemoveLines(index, count);
 
-    let shiftableCount = editor.lineEndPositionList_count - endDeletedRange;
+    let shiftableCount = lineEndPositionList_count - endDeletedRange;
     if (shiftableCount > 0) {
         EDI_lineEndPositionList_copyTo(
             EDI_lineEndPositionList_data,
@@ -4370,40 +4371,40 @@ function EDI_lineEndPositionList_removeAt(index, count) {
         );
     }
 
-    editor.lineEndPositionList_count -= count;
+    lineEndPositionList_count -= count;
 
     if (EDI_trackingUint32MaxHeap.tryPooledPeek() &&
-        (editor.longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || editor.longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
-        editor.longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
-        editor.longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
+        (longestLine_length !== EDI_trackingUint32MaxHeap.unpack_pool_length || longestLine_indexLine !== EDI_trackingUint32MaxHeap.unpack_pool_lineIndex)) {
+        longestLine_indexLine = EDI_trackingUint32MaxHeap.unpack_pool_lineIndex;
+        longestLine_length = EDI_trackingUint32MaxHeap.unpack_pool_length;
     }
 }
 function EDI_lineEndPositionList_ensureCapacityForInsertion(index, count) {
     // TODO: sparse insertions?
-    const requiredCapacity = Math.max(editor.lineEndPositionList_count + count, index);
+    const requiredCapacity = Math.max(lineEndPositionList_count + count, index);
 
     // If we already have enough capacity, do absolutely nothing
-    if (requiredCapacity <= editor.lineEndPositionList_capacity) {
+    if (requiredCapacity <= lineEndPositionList_capacity) {
         return;
     }
 
     // Calculate the new capacity by doubling until it fits
-    let capacityNew = editor.lineEndPositionList_capacity || 1; // Prevent infinite loops if capacity is 0
+    let capacityNew = lineEndPositionList_capacity || 1; // Prevent infinite loops if capacity is 0
     while (capacityNew < requiredCapacity) {
         capacityNew *= 2;
     }
 
     // Safety check against integer overflow / negative bounds
-    if (capacityNew < editor.lineEndPositionList_capacity) {
+    if (capacityNew < lineEndPositionList_capacity) {
         throw new Error('ensureCapacityForInsertion(...): Capacity overflowed or went negative');
     }
 
     // Allocate and copy EXACTLY ONCE
     let dataNew = new Uint32Array(capacityNew);
-    EDI_lineEndPositionList_copyTo(EDI_lineEndPositionList_data, 0, dataNew, 0, editor.lineEndPositionList_count);
+    EDI_lineEndPositionList_copyTo(EDI_lineEndPositionList_data, 0, dataNew, 0, lineEndPositionList_count);
     // Commit the changes to your global/module state
     EDI_lineEndPositionList_data = dataNew;
-    editor.lineEndPositionList_capacity = capacityNew;
+    lineEndPositionList_capacity = capacityNew;
 }
 /**
  * inclusive/exclusive
@@ -4507,20 +4508,20 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     const dpr = window.devicePixelRatio || 1;
 
     // 1. Get the real bounding dimensions of your visible viewport frame
-    const viewportRect = editor.viewport.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
     const viewWidth = viewportRect.width;
     const viewHeight = viewportRect.height;
 
     // Define layout widths
-    const gutterLayoutWidth = editor.gutterWidthTotal;
+    const gutterLayoutWidth = gutterWidthTotal;
     const textLayoutWidth = Math.max(0, viewWidth - gutterLayoutWidth);
 
     // Sync the HTML wrapper elements so there is no hardcoded 60px gap
-    editor.gutter.style.width = gutterLayoutWidth + 'px';
-    editor.text.style.left = gutterLayoutWidth + 'px';
+    gutter.style.width = gutterLayoutWidth + 'px';
+    text.style.left = gutterLayoutWidth + 'px';
 
     // --- 2. CONFIG DIGEST FOR GUTTER CANVAS ---
-    const gutterCanvas = editor.gutter_canvas;
+    const gutterCanvas = gutter_canvas;
     gutterCanvas.style.width = gutterLayoutWidth + 'px';
     gutterCanvas.width = Math.round(gutterLayoutWidth * dpr);
     if (!heightIsUnchanged) {
@@ -4529,7 +4530,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     }
 
     // --- 3. CONFIG DIGEST FOR TEXT CANVAS ---
-    const textCanvas = editor.text_canvas;
+    const textCanvas = text_canvas;
     textCanvas.style.width = textLayoutWidth + 'px';
     textCanvas.width = Math.round(textLayoutWidth * dpr);
     if (!heightIsUnchanged) {
@@ -4538,7 +4539,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     }
 
     // --- 4. CONFIG DIGEST FOR CURSOR CANVAS ---
-    const cursorCanvas = editor.cursor_canvas;
+    const cursorCanvas = cursor_canvas;
     cursorCanvas.style.width = textLayoutWidth + 'px';
     cursorCanvas.width = Math.round(textLayoutWidth * dpr);
     if (!heightIsUnchanged) {
@@ -4549,7 +4550,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     // --- 5. SCALE & RESTORE DRAWING CONTEXTS ---
     // Changing canvas.width resets all context states (scale, font, baseline, fillStyle)
     const ctxGutter = gutterCanvas.getContext('2d', { alpha: false });
-    editor.gutter_canvasCtx = ctxGutter;
+    gutter_canvasCtx = ctxGutter;
     ctxGutter.scale(dpr, dpr);
     ctxGutter.font = '14px monospace';
     ctxGutter.textBaseline = 'top';
@@ -4559,7 +4560,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     ctxGutter.fillStyle = '#858585';
 
     const ctxText = textCanvas.getContext('2d', { alpha: false });
-    editor.text_canvasCtx = ctxText;
+    text_canvasCtx = ctxText;
     ctxText.scale(dpr, dpr);
     ctxText.font = '14px monospace';
     ctxText.textBaseline = 'top';
@@ -4568,7 +4569,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     ctxText.fillStyle = '#ffffff';
 
     const ctxCursor = cursorCanvas.getContext('2d');
-    editor.cursor_canvasCtx = ctxCursor;
+    cursor_canvasCtx = ctxCursor;
     ctxCursor.scale(dpr, dpr);
     //ctxCursor.fillStyle = '#528bff';
     ctxCursor.fillStyle = '#f2a72f'; // Solid cursor accent color
@@ -4577,19 +4578,19 @@ function EDI_resizeCanvases(heightIsUnchanged) {
     const metrics = ctxGutter.measureText('M');
     const fontHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
     const linePadding = 6;
-    editor.lineHeight = fontHeight + linePadding;
+    lineHeight = fontHeight + linePadding;
     EDI_characterWidth = ctxText.measureText('M').width;
 
-    editor.lastReadNumber_offsetWidth = Math.floor(editor.text.offsetWidth);
-    editor.lastReadNumber_offsetHeight = Math.floor(editor.text.offsetHeight);
-    editor.virtualCount = Math.ceil(editor.lastReadNumber_offsetHeight / editor.lineHeight);
+    lastReadNumber_offsetWidth = Math.floor(text.offsetWidth);
+    lastReadNumber_offsetHeight = Math.floor(text.offsetHeight);
+    virtualCount = Math.ceil(lastReadNumber_offsetHeight / lineHeight);
 
     if (!heightIsUnchanged) {
-        EDI_lineStringCache = new Array(editor.virtualCount);
-        EDI_line_NUMBER_StringCache = new Array(editor.virtualCount);
+        EDI_lineStringCache = new Array(virtualCount);
+        EDI_line_NUMBER_StringCache = new Array(virtualCount);
 
         const local_EDI_tokenColors = f.EDI_tokenColors;
-        const local_virtualCount = editor.virtualCount;
+        const local_virtualCount = virtualCount;
         for (let i = 0; i < local_virtualCount; i++) {
             const lineSpans = [];
             lineSpans.push({ text: '', color: local_EDI_tokenColors[0] });
@@ -4621,7 +4622,7 @@ function EDI_resizeCanvases(heightIsUnchanged) {
  * 
  * If the scroll and mouse down events are handled prior to my rAF
  * 
- * and I've moved all the editor.virtualIndexLine logic from here to the rAF
+ * and I've moved all the virtualIndexLine logic from here to the rAF
  * then the user will "click the wrong line".
  * 
  * "I don't want to limit the speed of editing to that of the screen's refresh rate"
@@ -4653,12 +4654,12 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
     let ringBufferIndex = recycled_ringBufferIndex - 1;
     let lineIndex = recycled_itemIndex + linesRemovedCount;
 
-    const local_virtualCount = editor.virtualCount;
+    const local_virtualCount = virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
 
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
-    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+    const local_EDI_lineEndPositionList_count = lineEndPositionList_count;
 
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
@@ -4666,7 +4667,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
 
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
 
-    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= editor.lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
+    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
     let new_lineStart = 0;
     let new_lineEnd = -1;
     let new_lowerBound = lineIndex;
@@ -4730,12 +4731,12 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
     let ringBufferIndex = recycled_ringBufferIndex - 1;
     let lineIndex = recycled_itemIndex + linesRemovedCount;
 
-    const local_virtualCount = editor.virtualCount;
+    const local_virtualCount = virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
 
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
-    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+    const local_EDI_lineEndPositionList_count = lineEndPositionList_count;
 
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
@@ -4743,7 +4744,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
 
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
 
-    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= editor.lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
+    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
     let new_lineStart = 0;
     let new_lineEnd = -1;
     let new_lowerBound = lineIndex;
@@ -4823,22 +4824,20 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
  */
 function EDI_render_do_Scroll() {
 
-    const local_editor = editor;
+    const local_lineHeight = lineHeight;
+    virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
 
-    const local_lineHeight = local_editor.lineHeight;
-    local_editor.virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
+    const local_prevVli = ONSCROLLvirtualIndexLine;
+    const local_currVli = virtualIndexLine;
+    ONSCROLLvirtualIndexLine = local_currVli;
 
-    const local_prevVli = local_editor.ONSCROLLvirtualIndexLine;
-    const local_currVli = local_editor.virtualIndexLine;
-    local_editor.ONSCROLLvirtualIndexLine = local_currVli;
-
-    if (local_editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
 
     let diff = local_currVli - local_prevVli;
 
-    const local_virtualCount = local_editor.virtualCount;
+    const local_virtualCount = virtualCount;
     let new_lowerBound = 0;
 
     if (diff !== 0) {
@@ -4848,12 +4847,12 @@ function EDI_render_do_Scroll() {
         }
         else if (diff > 0) {
             new_lowerBound = local_prevVli + local_virtualCount;
-            local_editor.ringBuffer_indexZero = (local_editor.ringBuffer_indexZero + diff) % local_virtualCount;
+            ringBuffer_indexZero = (ringBuffer_indexZero + diff) % local_virtualCount;
         }
         else {
             new_lowerBound = local_currVli;
             diff *= -1;
-            local_editor.ringBuffer_indexZero = (local_editor.ringBuffer_indexZero - diff + local_virtualCount) % local_virtualCount;
+            ringBuffer_indexZero = (ringBuffer_indexZero - diff + local_virtualCount) % local_virtualCount;
         }
     }
     else {
@@ -4862,12 +4861,12 @@ function EDI_render_do_Scroll() {
         diff = 0;
     }
 
-    const ctxText = local_editor.text_canvasCtx;
+    const ctxText = text_canvasCtx;
     
-    const view_startLineIndex = local_editor.virtualIndexLine;
-    const view_upperLineIndexExclusive = view_startLineIndex + local_editor.virtualCount;
+    const view_startLineIndex = virtualIndexLine;
+    const view_upperLineIndexExclusive = view_startLineIndex + local_virtualCount;
 
-    const topPadding = local_editor.textTopPadding;
+    const topPadding = textTopPadding;
 
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
@@ -4875,22 +4874,22 @@ function EDI_render_do_Scroll() {
     const original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
     let vertical = original_vertical;
 
-    const ctxGutter = local_editor.gutter_canvasCtx;
-    //ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
+    const ctxGutter = gutter_canvasCtx;
+    //ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
-    ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
+    ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
     ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
 
     ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
-    ctxText.fillRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
+    ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
     
-    const rightEdgeX = editor.gutterWidthTotal - EDI_gutterPaddingRight;
+    const rightEdgeX = gutterWidthTotal - EDI_gutterPaddingRight;
     
-    const editorLastReadNumberOffsetWidth = local_editor.lastReadNumber_offsetWidth;
+    const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
     
     new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
 
-    let ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
+    let ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -4907,7 +4906,7 @@ function EDI_render_do_Scroll() {
     // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works (i.e.: not "alternating" back and forth between two separate canvas contexts).
 
     vertical = original_vertical;
-    ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
+    ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -4935,8 +4934,8 @@ function EDI_render_do_Scroll() {
         vertical += local_lineHeight;
     }
 
-    const cursorCanvas = local_editor.cursor_canvas;
-    const ctxCursor = local_editor.cursor_canvasCtx;
+    const cursorCanvas = cursor_canvas;
+    const ctxCursor = cursor_canvasCtx;
     ctxCursor.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     if (EDI_cursor_hasSelection()) {
@@ -4944,9 +4943,9 @@ function EDI_render_do_Scroll() {
         EDI_createStyleForSelection(ctxCursor, original_vertical, local_lineHeight, view_startLineIndex);
     }
 
-    const cursorLine = local_editor.cursor_indexLine;
+    const cursorLine = cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
-        const cursorX = (local_editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
+        const cursorX = (cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
@@ -4955,19 +4954,16 @@ function EDI_render_do_Scroll() {
 }
 
 function EDI_render_do_RedrawCacheAsIs() {
+    const local_lineHeight = lineHeight;
 
-    const local_editor = editor;
+    const local_virtualCount = virtualCount;
 
-    const local_lineHeight = local_editor.lineHeight;
-
-    const local_virtualCount = local_editor.virtualCount;
-
-    const ctxText = local_editor.text_canvasCtx;
+    const ctxText = text_canvasCtx;
     
-    const view_startLineIndex = local_editor.virtualIndexLine;
-    const view_upperLineIndexExclusive = view_startLineIndex + local_editor.virtualCount;
+    const view_startLineIndex = virtualIndexLine;
+    const view_upperLineIndexExclusive = view_startLineIndex + local_virtualCount;
 
-    const topPadding = local_editor.textTopPadding;
+    const topPadding = textTopPadding;
 
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
@@ -4975,22 +4971,22 @@ function EDI_render_do_RedrawCacheAsIs() {
     const original_vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
     let vertical = original_vertical;
 
-    const ctxGutter = local_editor.gutter_canvasCtx;
-    //ctxGutter.clearRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height);
+    const ctxGutter = gutter_canvasCtx;
+    //ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
-    ctxGutter.fillRect(0, 0, local_editor.gutter_canvas.width, local_editor.gutter_canvas.height); 
+    ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
     ctxGutter.fillStyle = f.APP_colors.gutterForegroundColor;
 
     ctxText.fillStyle = f.APP_colors.editorBackgroundColor;
-    ctxText.fillRect(0, 0, local_editor.text_canvas.width, local_editor.text_canvas.height);
+    ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
     
-    const rightEdgeX = editor.gutterWidthTotal - EDI_gutterPaddingRight;
+    const rightEdgeX = gutterWidthTotal - EDI_gutterPaddingRight;
     
-    const editorLastReadNumberOffsetWidth = local_editor.lastReadNumber_offsetWidth;
+    const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
     
     //new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
 
-    let ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
+    let ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -5007,7 +5003,7 @@ function EDI_render_do_RedrawCacheAsIs() {
     // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works (i.e.: not "alternating" back and forth between two separate canvas contexts).
 
     vertical = original_vertical;
-    ringBufferIndex = local_editor.ringBuffer_indexZero - 1;
+    ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
@@ -5035,8 +5031,8 @@ function EDI_render_do_RedrawCacheAsIs() {
         vertical += local_lineHeight;
     }
 
-    const cursorCanvas = local_editor.cursor_canvas;
-    const ctx = local_editor.cursor_canvasCtx;
+    const cursorCanvas = cursor_canvas;
+    const ctx = cursor_canvasCtx;
     ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     if (EDI_cursor_hasSelection()) {
@@ -5044,9 +5040,9 @@ function EDI_render_do_RedrawCacheAsIs() {
         EDI_createStyleForSelection(ctx, original_vertical, local_lineHeight, view_startLineIndex);
     }
 
-    const cursorLine = local_editor.cursor_indexLine;
+    const cursorLine = cursor_indexLine;
     if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
-        const cursorX = (local_editor.cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
+        const cursorX = (cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
@@ -5057,9 +5053,9 @@ function EDI_render_do_RedrawCacheAsIs() {
 function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLineIndex) {
 
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
-    const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count;
+    const local_EDI_lineEndPositionList_count = lineEndPositionList_count;
             
-    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= editor.lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
+    // If you intend to use the variables 'new_lineStart' or 'new_lineEnd': Important detail to consider: the lines that are >= lineEndPositionList_count will continually increment new_lineStart by 1 So if you expect this to accurately represent the EOF position when it is in view, it probably does NOT.
     let new_lineStart = 0;
     let new_lineEnd = -1;
     if (new_lowerBound < local_EDI_lineEndPositionList_count && new_lowerBound !== 0) {
@@ -5068,7 +5064,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
             
     const new_loopLimit = loopLimit_argument;
             
-    const local_virtualCount = editor.virtualCount;
+    const local_virtualCount = virtualCount;
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     const local_EDI_tokenColors = f.EDI_tokenColors;
@@ -5078,7 +5074,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
 
     const limit = 2048; // chunkSize
 
-    let ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
+    let ringBufferIndex = (ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= local_virtualCount) {
         ringBufferIndex -= local_virtualCount;
     }
@@ -5240,35 +5236,35 @@ Google AI:
 zero canvas drawing:
 ```js
 const subPixelY = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
-editor.text_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
-editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
+text_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
+gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
 ```
 */
 
 /*function EDI_render_Gutter(ringBufferIndex) {
-    const local_lineHeight = editor.lineHeight;
+    const local_lineHeight = lineHeight;
 
     // 3. Let your context handle the scroll natively inside the static window
-    const ctxGutter = editor.gutter_canvas.getContext('2d');
-    ctxGutter.clearRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height);
+    const ctxGutter = gutter_canvas.getContext('2d');
+    ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
 
     ctxGutter.fillStyle = f.APP_colors.gutterBackgroundColor;
-    ctxGutter.fillRect(0, 0, editor.gutter_canvas.width, editor.gutter_canvas.height); 
+    ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
     ctxGutter.fillStyle = '#858585';
 
-    let lineIndex = editor.virtualIndexLine;
+    let lineIndex = virtualIndexLine;
     
     // This remainder calculation handles the smooth pixel-by-pixel shift 
     // without moving the physical HTML canvas element!
     let vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
 
-    const lineCount = editor.lineEndPositionList_count;
-    const upperLineIndexExclusive = lineIndex + editor.virtualCount;
+    const lineCount = lineEndPositionList_count;
+    const upperLineIndexExclusive = lineIndex + virtualCount;
     const splitIndex = Math.min(upperLineIndexExclusive, lineCount);
-    const local_EDI_textTopPadding = editor.textTopPadding;
+    const local_EDI_textTopPadding = textTopPadding;
 
     //const original_ringBufferIndex = ringBufferIndex;
-    //const local_ArrayFrom_textElement_children_length = editor.virtualCount;
+    //const local_ArrayFrom_textElement_children_length = virtualCount;
 
     // Render pure line numbers
     for (let i = lineIndex; i < splitIndex; i++) {
@@ -5295,17 +5291,17 @@ editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
 }*/
 
 /*function EDI_render_TextContent(ringBufferIndex, lowerBound, loopLimit, lineStart, lineEnd) {
-    const ctxText = editor.text_canvas.getContext('2d');
-    ctxText.clearRect(0, 0, editor.text_canvas.width, editor.text_canvas.height);
+    const ctxText = text_canvas.getContext('2d');
+    ctxText.clearRect(0, 0, text_canvas.width, text_canvas.height);
 
-    const local_lineHeight = editor.lineHeight;
-    const lineCount = editor.lineEndPositionList_count;
+    const local_lineHeight = lineHeight;
+    const lineCount = lineEndPositionList_count;
     
-    const startLineIndex = editor.virtualIndexLine;
-    const upperLineIndexExclusive = Math.min(startLineIndex + editor.virtualCount, lineCount);
+    const startLineIndex = virtualIndexLine;
+    const upperLineIndexExclusive = Math.min(startLineIndex + virtualCount, lineCount);
 
     let viewportY = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
-    const topPadding = editor.textTopPadding;
+    const topPadding = textTopPadding;
 
     const local_EDI_lineEndPositionList_data = EDI_lineEndPositionList_data;
     const local_EDI_decoder_CUSTOM = EDI_decoder_CUSTOM;
@@ -5316,7 +5312,7 @@ editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
     let virtualIndex = -1;
 
     const original_ringBufferIndex = ringBufferIndex;
-    const local_ArrayFrom_textElement_children_length = editor.virtualCount;
+    const local_ArrayFrom_textElement_children_length = virtualCount;
 
     // calculate the text of the newly scrolled into view lines
     const local_loopLimit = loopLimit;
@@ -5390,7 +5386,7 @@ editor.gutter_canvas.style.transform = `translate3d(0, ${subPixelY}px, 0)`;
         lineEnd = local_EDI_lineEndPositionList_data[startLineIndex - 1];
     }
 
-    ringBufferIndex = editor.ringBuffer_indexZero - 1;
+    ringBufferIndex = ringBuffer_indexZero - 1;
 
     for (let i = startLineIndex; i < upperLineIndexExclusive; i++) {
         
@@ -5441,35 +5437,35 @@ function EDI_render_do_SetText() {
     EDI_render_do_Clear();
 
     update_verticalVirtualizationBoundary();
-    EDI_drawGutter_Width(editor.lineEndPositionList_count);
+    EDI_drawGutter_Width(lineEndPositionList_count);
     EDI_drawHorizontalScrollbar();
     EDI_render_force_fullscreen_redraw();
 }
 
 function EDI_render_do_IndentMore() {
     
-    if (editor.cursor_editKind !== 6 /*EditKind.IndentMore: 6*/) {
+    if (cursor_editKind !== 6 /*EditKind.IndentMore: 6*/) {
         return;
     }
 
-    if (editor.cursor_edit_eventCount_drawn >= editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn >= cursor_edit_eventCount_occurred) {
         return;
     }
 
-    const startingIndex = editor.indent_startingIndex; // startingIndex is the larger index
-    const SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
+    const startingIndex = indent_startingIndex; // startingIndex is the larger index
+    const SMALL_lineAndColumnIndices_indexLine = indent_SMALL_lineAndColumnIndices_indexLine;
 
     // TODO: Consider having this string available rather than making it everytime this function is invoked.
     //let EDI_on_tab_string = EDI_decoder.decode(EDI_on_tab_bytes);
     let EDI_on_tab_string = '    '; // you need spaces for the UI to render correctly, regardless of if user has tabs or spaces
 
     // TODO: create 'EDI_on_tab_string' based on the amount of remaining eventCount to be drawn.
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        editor.cursor_edit_eventCount_drawn++;
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        cursor_edit_eventCount_drawn++;
         
-        let lineI = editor.virtualIndexLine - 1;
-        let ringBufferIndex = editor.ringBuffer_indexZero - 1;
-        const ringBufferLength = editor.virtualCount;
+        let lineI = virtualIndexLine - 1;
+        let ringBufferIndex = ringBuffer_indexZero - 1;
+        const ringBufferLength = virtualCount;
         for (let ringBufferCounter = 0; ringBufferCounter < ringBufferLength; ringBufferCounter++) {
             lineI++;
             ringBufferIndex++;
@@ -5495,30 +5491,30 @@ function EDI_render_do_IndentMore() {
 }
 
 function EDI_render_do_IndentLess() {
-    if (editor.cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
+    if (cursor_editKind !== 7 /*EditKind.IndentLess: 7*/) {
         return;
     }
 
-    const startingIndex = editor.indent_startingIndex; // startingIndex is the larger index
-    const SMALL_lineAndColumnIndices_indexLine = editor.indent_SMALL_lineAndColumnIndices_indexLine;
+    const startingIndex = indent_startingIndex; // startingIndex is the larger index
+    const SMALL_lineAndColumnIndices_indexLine = indent_SMALL_lineAndColumnIndices_indexLine;
 
-    if (editor.cursor_edit_eventCount_drawn === 0) {
-        const virtualCount = editor.virtualCount;
+    if (cursor_edit_eventCount_drawn === 0) {
+        const virtualCount = virtualCount;
         const indent_less_remember_column_indices = new Array(virtualCount);
         for (let i = 0; i < virtualCount; i++) {
             indent_less_remember_column_indices[i] = 0;
         }
-        editor.indent_less_remember_column_indices = indent_less_remember_column_indices;
+        indent_less_remember_column_indices = indent_less_remember_column_indices;
     }
 
-    const indent_less_remember_column_indices = editor.indent_less_remember_column_indices;
+    const indent_less_remember_column_indices = indent_less_remember_column_indices;
 
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        editor.cursor_edit_eventCount_drawn++;
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        cursor_edit_eventCount_drawn++;
 
-        let lineI = editor.virtualIndexLine - 1;
-        let ringBufferIndex = editor.ringBuffer_indexZero - 1;
-        const ringBufferLength = editor.virtualCount;
+        let lineI = virtualIndexLine - 1;
+        let ringBufferIndex = ringBuffer_indexZero - 1;
+        const ringBufferLength = virtualCount;
         for (let ringBufferCounter = 0; ringBufferCounter < ringBufferLength; ringBufferCounter++) {
             lineI++;
             ringBufferIndex++;
@@ -5542,7 +5538,7 @@ function EDI_render_do_IndentLess() {
             //outer: for (let i = 0; i < firstSpanLength; i++) {
             let visualInnerRemoveCount = 0;
             EDI_ret_getLineBoundaryPositions_raw(lineI);
-            const line_start = editor.ret_getLineBoundaryPositions_start;
+            const line_start = ret_getLineBoundaryPositions_start;
             let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(lineI);
             let upperLimitIndexColumn;
             if (lastValidIndexColumn > 4) {
@@ -5585,13 +5581,13 @@ function EDI_render_do_IndentLess() {
 // write code to trigger finalize redraw to test that the finalize sets the selection correctly.
 // - [ ] v2 => write code to do above but redetermine the selection drawing from the selection data in and of itself (the selection positions) so you know it doesn't just "look" correct.
             if (lineI === startingIndex) {
-                editor.indent_largeSelectionOffset -= visualInnerRemoveCount;
+                indent_largeSelectionOffset -= visualInnerRemoveCount;
             } // is an if if
             if (lineI === SMALL_lineAndColumnIndices_indexLine) {
-                editor.indent_smallSelectionOffset -= visualInnerRemoveCount;
+                indent_smallSelectionOffset -= visualInnerRemoveCount;
             } // is an if if if
-            if (lineI === editor.cursor_indexLine) {
-                editor.cursorVisualColumnIndex -= visualInnerRemoveCount;
+            if (lineI === cursor_indexLine) {
+                cursorVisualColumnIndex -= visualInnerRemoveCount;
             }
 
             indent_less_remember_column_indices[ringBufferIndex] = i;
@@ -5655,8 +5651,8 @@ function EDI_render_do_IndentLess() {
             }
 
             while (remainingCharacterRemovals > 0) {
-                //editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
-                // you can't do the editor.cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
+                //cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
+                // you can't do the cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
                 
                 if (isAtEndOfLine) {
                     throw new Error();
@@ -5691,8 +5687,8 @@ function EDI_render_do_IndentLess() {
         }
 
         /////////////////////// P_3
-        editor.cursor_DRAWN_selectionAnchor = editor.cursor_selectionAnchor;
-        editor.cursor_DRAWN_selectionEnd = editor.cursor_selectionEnd;
+        cursor_DRAWN_selectionAnchor = cursor_selectionAnchor;
+        cursor_DRAWN_selectionEnd = cursor_selectionEnd;
         /////////////////////// P_3
     }
 
@@ -5704,52 +5700,52 @@ function EDI_render_do_IndentLess() {
 
 function EDI_render_do_DuplicateOrPaste() {
 
-    if (editor.cursor_editKind !== 10 /*EditKind.Duplicate: 10*/ && editor.cursor_editKind !== 9 /*EditKind.Paste: 9*/) {
+    if (cursor_editKind !== 10 /*EditKind.Duplicate: 10*/ && cursor_editKind !== 9 /*EditKind.Paste: 9*/) {
         return;
     }
 
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        editor.cursor_edit_eventCount_drawn++;
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        cursor_edit_eventCount_drawn++;
 
         let byteArray = null;
         let insert_character_count = 0;
         let linesInsertedCount = 0;
 
-        if (editor.cursor_editKind === 10 /*EditKind.Duplicate: 10*/) {
-            editor.cursor_edit_eventCount_drawn++;
+        if (cursor_editKind === 10 /*EditKind.Duplicate: 10*/) {
+            cursor_edit_eventCount_drawn++;
             byteArray = EDI_cursor_EDI_duplication_bytes;
             insert_character_count = byteArray.length;
-            linesInsertedCount = editor.cursor_EDI_duplication_totalLineEndCount;
+            linesInsertedCount = cursor_EDI_duplication_totalLineEndCount;
             // TODO: for duplicate: (this never would cache too cause finalize clear edit state is if (true) for duplicate to clear state.)
             // EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = new Array(EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS.length);
         }
-        else if (editor.cursor_editKind === 9 /*EditKind.Paste: 9*/) {
-            editor.cursor_edit_eventCount_drawn++;
+        else if (cursor_editKind === 9 /*EditKind.Paste: 9*/) {
+            cursor_edit_eventCount_drawn++;
             byteArray = EDI_cursor_EDI_paste_clipboardContent_bytes;
             insert_character_count = EDI_cursor_EDI_paste_clipboardContent_string.length;
-            linesInsertedCount = editor.cursor_EDI_paste_clipboardContent_totalLineEndCount;
+            linesInsertedCount = cursor_EDI_paste_clipboardContent_totalLineEndCount;
             if (EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray === null) {
                 EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = new Array(EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS.length);
             }
         }
 
         // 1. Target the specific line row index where the typing is taking place
-        let activeLine = editor.cursor_indexLine;
+        let activeLine = cursor_indexLine;
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-        let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-        if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
-        else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let activeLine_ringBufferIndex = activeLine - virtualIndexLine;
+        if (activeLine_ringBufferIndex >= virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+        else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
 
         let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
 
         // 2. Determine the column position where the *first character of this edit burst* began
         // We use indexColumn minus the absolute total length of characters typed in this current edit session
-        let editStartColumn = editor.cursorVisualColumnIndex;// - editor.cursor_editLength_characters;
+        let editStartColumn = cursorVisualColumnIndex;// - cursor_editLength_characters;
         
         // Find the precise column location of the characters we are about to insert right now
-        let currentEditColumn = editStartColumn;// + editor.cursor_edit_eventCount_drawingStateContinuationValue;
+        let currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
 
         let runningColumnIdx = 0;
         let targetedSpan = null;
@@ -5773,7 +5769,7 @@ function EDI_render_do_DuplicateOrPaste() {
         }
 
         // 5. Commit the continuation value forward so the next frame knows where to pick up
-        editor.cursor_edit_eventCount_drawingStateContinuationValue = editor.cursor_editLength_characters;
+        cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
         if (targetedSpan === null) {
             // TODO: silent error bad
@@ -5787,9 +5783,9 @@ function EDI_render_do_DuplicateOrPaste() {
 
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-        let ringBufferIndex = activeLine - editor.virtualIndexLine;
-        if (ringBufferIndex >= editor.virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
-        else ringBufferIndex = (ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let ringBufferIndex = activeLine - virtualIndexLine;
+        if (ringBufferIndex >= virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
+        else ringBufferIndex = (ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (ringBufferIndex < 0) { return; } // line is not in viewport
 
 
@@ -5811,8 +5807,8 @@ function EDI_render_do_DuplicateOrPaste() {
         for (let n_index = ringBufferIndex;;) {
             availableRingBufferNodesVisuallyAfterExpandedOne++;
             n_index = n_index + 1;
-            if (n_index >= editor.virtualCount) {
-                n_index -= editor.virtualCount;
+            if (n_index >= virtualCount) {
+                n_index -= virtualCount;
             }
             if (n_index === final_ringBufferIndexItem) {
                 break;
@@ -5820,8 +5816,8 @@ function EDI_render_do_DuplicateOrPaste() {
         }
 
         const next_ringBufferIndex = ringBufferIndex + 1;
-        if (next_ringBufferIndex >= editor.virtualCount) {
-            next_ringBufferIndex -= editor.virtualCount;
+        if (next_ringBufferIndex >= virtualCount) {
+            next_ringBufferIndex -= virtualCount;
         }
 
         if (insertionCount > 0) {
@@ -5838,8 +5834,8 @@ function EDI_render_do_DuplicateOrPaste() {
                     EDI_lineStringCache[n_ringBufferIndex].length = 1;
                     EDI_lineStringCache[n_ringBufferIndex][0].text = '';
                     n_ringBufferIndex = n_ringBufferIndex + 1;
-                    if (n_ringBufferIndex >= editor.virtualCount) {
-                        n_ringBufferIndex -= editor.virtualCount;
+                    if (n_ringBufferIndex >= virtualCount) {
+                        n_ringBufferIndex -= virtualCount;
                     }
                 }
                 EDI_render_do_RedrawCacheAsIs();
@@ -5869,7 +5865,7 @@ function EDI_render_do_DuplicateOrPaste() {
         let linefeedLength = 0;
 
         /** TODO: All this variable needs to be is a boolean for whether you're at the end of the line or not. */
-        let last_valid_indexColumn_currentLine_isAt = editor.cursor_indexColumn === EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
+        let last_valid_indexColumn_currentLine_isAt = cursor_indexColumn === EDI_getLastValidIndexColumn_raw(cursor_indexLine);
 
         // TODO: An optimization to check whether you even need to redraw any lines perhaps is possible but it would add too much complexity at the moment and so it isn't being considered...
         // ...i.e.: if you're inserting so many lines that you know you'll scroll or that only a small amount of lines need to be redrawn due to predicting a scroll event.
@@ -5913,32 +5909,32 @@ function EDI_render_do_DuplicateOrPaste() {
                     
                 
 
-                    editor.cursor_indexColumn = 0;
-                    editor.cursorVisualColumnIndex = 0;
-                    editor.w_indexColumn_SpanTextContentRelative = 0;
+                    cursor_indexColumn = 0;
+                    cursorVisualColumnIndex = 0;
+                    w_indexColumn_SpanTextContentRelative = 0;
 
 
                     // you're only gonna need the lastSplitText for the final line
 
                     // 1. Target the specific line row index where the typing is taking place
                     // TODO: Ensure that this isn't used in the finalize, (it shouldn't be but just double check)
-                    editor.cursor_indexLine += 1;
-                    activeLine = editor.cursor_indexLine;
+                    cursor_indexLine += 1;
+                    activeLine = cursor_indexLine;
 
                     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-                    let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-                    if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
-                    else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+                    let activeLine_ringBufferIndex = activeLine - virtualIndexLine;
+                    if (activeLine_ringBufferIndex >= virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+                    else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
                     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
 
                     let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
 
                     // 2. Determine the column position where the *first character of this edit burst* began
                     // We use indexColumn minus the absolute total length of characters typed in this current edit session
-                    editStartColumn = 0;// - editor.cursor_editLength_characters;
+                    editStartColumn = 0;// - cursor_editLength_characters;
                     
                     // Find the precise column location of the characters we are about to insert right now
-                    currentEditColumn = 0;// + editor.cursor_edit_eventCount_drawingStateContinuationValue;
+                    currentEditColumn = 0;// + cursor_edit_eventCount_drawingStateContinuationValue;
 
                     let runningColumnIdx = 0;
                     let targetedSpan = null;
@@ -5962,7 +5958,7 @@ function EDI_render_do_DuplicateOrPaste() {
                     }
 
                     // 5. Commit the continuation value forward so the next frame knows where to pick up
-                    editor.cursor_edit_eventCount_drawingStateContinuationValue = editor.cursor_editLength_characters;
+                    cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
                     if (targetedSpan === null) {
                         // TODO: silent error bad
@@ -6019,12 +6015,12 @@ function EDI_render_do_DuplicateOrPaste() {
         }
 
         if (linesInsertedCount > 0) {
-            update_verticalVirtualizationBoundary(editor.lineEndPositionList_count + linesInsertedCount);
-            EDI_lineWasInsertedValidateGutter(editor.lineEndPositionList_count + linesInsertedCount);
+            update_verticalVirtualizationBoundary(lineEndPositionList_count + linesInsertedCount);
+            EDI_lineWasInsertedValidateGutter(lineEndPositionList_count + linesInsertedCount);
         }
     }
 
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
 
     //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
     EDI_render_do_RedrawCacheAsIs();
@@ -6035,8 +6031,8 @@ function EDI_render_do_DuplicateOrPaste() {
 function EDI_handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBufferIndex, final_indexItem, indexItem_of_expanded_node, ringBufferIndex_of_expanded_node, recycleCount) {
     let displaced_itemIndex = indexItem_of_expanded_node + 1;
     let displaced_ringBufferIndex = ringBufferIndex_of_expanded_node + 1;
-    if (displaced_ringBufferIndex >= editor.virtualCount) {
-        displaced_ringBufferIndex -= editor.virtualCount;
+    if (displaced_ringBufferIndex >= virtualCount) {
+        displaced_ringBufferIndex -= virtualCount;
     }
 
     // TODO: calculate the earliest recycled node faster than just "looping a minus 1 over and over"
@@ -6046,7 +6042,7 @@ function EDI_handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBu
         recycle_itemIndex--;
         recycle_ringBufferIndex--;
         if (recycle_ringBufferIndex < 0) {
-            recycle_ringBufferIndex = editor.virtualCount - 1;
+            recycle_ringBufferIndex = virtualCount - 1;
         }
     }
 
@@ -6058,7 +6054,7 @@ function EDI_handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBu
     
     let endOfDisplacedBlock = inclusive_earliest_recycle_ringBufferIndex - 1;
     if (endOfDisplacedBlock < 0) {
-        endOfDisplacedBlock = editor.virtualCount - 1;
+        endOfDisplacedBlock = virtualCount - 1;
     }
 
     EDI_reverseBufferSegment(displaced_ringBufferIndex, endOfDisplacedBlock);                   // Reverse Displaced(s)
@@ -6069,8 +6065,8 @@ function EDI_handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBu
     // Since everything was reversed in earlier steps this is the way to do exactly that.
     for (let i = 0; i < recycleCount; i++) {
         displaced_ringBufferIndex++;
-        if (displaced_ringBufferIndex >= editor.virtualCount) {
-            displaced_ringBufferIndex -= editor.virtualCount
+        if (displaced_ringBufferIndex >= virtualCount) {
+            displaced_ringBufferIndex -= virtualCount
         }
         displaced_itemIndex++;
     }
@@ -6083,8 +6079,8 @@ function EDI_handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBu
         displaced_itemIndex++;
 
         displaced_ringBufferIndex++;
-        if (displaced_ringBufferIndex >= editor.virtualCount) {
-            displaced_ringBufferIndex -= editor.virtualCount
+        if (displaced_ringBufferIndex >= virtualCount) {
+            displaced_ringBufferIndex -= virtualCount
         }
     }
 }
@@ -6102,8 +6098,8 @@ function EDI_duplicate_and_paste_writeWord(word, functionState) {
     //// Decode only the new slice of un-drawn keys typed during this frame frame burst
     //const freshlyTypedString = EDI_decoder.decode(
     //    EDI_cursor_textInsertionBuffer.subarray(
-    //        editor.cursor_edit_eventCount_drawingStateContinuationValue, 
-    //        editor.cursor_editLength_characters
+    //        cursor_edit_eventCount_drawingStateContinuationValue, 
+    //        cursor_editLength_characters
     //    )
     //);
 //
@@ -6117,50 +6113,50 @@ function EDI_duplicate_and_paste_writeWord(word, functionState) {
     // Tab expansion
         
     //targetedSpan.text = ;
-    //w_div.firstChild.insertData(editor.w_indexColumn_SpanTextContentRelative, word);
+    //w_div.firstChild.insertData(w_indexColumn_SpanTextContentRelative, word);
 
-    editor.cursor_indexColumn += wordLength;
-    editor.cursorVisualColumnIndex += wordLength;
-    editor.w_indexColumn_SpanTextContentRelative += wordLength;
+    cursor_indexColumn += wordLength;
+    cursorVisualColumnIndex += wordLength;
+    w_indexColumn_SpanTextContentRelative += wordLength;
 }
 
 function EDI_render_do_TabKey() {
-    if (editor.cursor_editKind !== 5 /*EditKind.Tab: 5*/) {
+    if (cursor_editKind !== 5 /*EditKind.Tab: 5*/) {
         return;
     }
 
-    if (editor.cursor_edit_eventCount_drawn >= editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn >= cursor_edit_eventCount_occurred) {
         return;
     }
 
     // You need spaces when updating the cache otherwise they won't render correctly.
     const EDI_on_tab_string = '    ';
 
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        editor.cursor_edit_eventCount_drawn++;
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        cursor_edit_eventCount_drawn++;
 
         // 1. Target the specific line row index where the typing is taking place
-        const activeLine = editor.cursor_indexLine;
+        const activeLine = cursor_indexLine;
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-        let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-        if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
-        else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let activeLine_ringBufferIndex = activeLine - virtualIndexLine;
+        if (activeLine_ringBufferIndex >= virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+        else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
         let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
 
         // 2. Determine the column position where the *first character of this edit burst* began
         // We use indexColumn minus the absolute total length of characters typed in this current edit session
-        //const editStartColumn = editor.cursor_indexColumn - editor.cursor_editLength_characters;
-        const editStartColumn = editor.cursorVisualColumnIndex - editor.cursor_editLengthVisual;// - editor.cursor_editLength_characters;
+        //const editStartColumn = cursor_indexColumn - cursor_editLength_characters;
+        const editStartColumn = cursorVisualColumnIndex - cursor_editLengthVisual;// - cursor_editLength_characters;
 
-        if (editor.cursor_edit_eventCount_occurred > 1) {
-            editStartColumn -= (4 * (editor.cursor_edit_eventCount_occurred - 1));
+        if (cursor_edit_eventCount_occurred > 1) {
+            editStartColumn -= (4 * (cursor_edit_eventCount_occurred - 1));
         }
         
         // Find the precise column location of the characters we are about to insert right now
-        const currentEditColumn = editStartColumn;// + editor.cursor_edit_eventCount_drawingStateContinuationValue;
+        const currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
 
         let runningColumnIdx = 0;
         let targetedSpan = null;
@@ -6186,8 +6182,8 @@ function EDI_render_do_TabKey() {
         // 4. If we successfully isolated the text slice segment inside the cache, modify it
         if (targetedSpan !== null) {
             // Decode only the new slice of un-drawn keys typed during this frame frame burst
-            const freshlyTypedString = editor.cursor_edit_eventCount_drawn === 1
-                ? (editor.cursor_editLengthVisual === 4 ? EDI_on_tab_string : ' '.repeat(editor.cursor_editLengthVisual))
+            const freshlyTypedString = cursor_edit_eventCount_drawn === 1
+                ? (cursor_editLengthVisual === 4 ? EDI_on_tab_string : ' '.repeat(cursor_editLengthVisual))
                 : EDI_on_tab_string;
 
             // Splice the text inline directly into the string reference inside the cache array frame
@@ -6198,7 +6194,7 @@ function EDI_render_do_TabKey() {
         }
 
         // 5. Commit the continuation value forward so the next frame knows where to pick up
-        editor.cursor_edit_eventCount_drawingStateContinuationValue = editor.cursor_editLength_characters;
+        cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
         // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
         EDI_render_do_RedrawCacheAsIs();
@@ -6211,19 +6207,19 @@ function EDI_render_do_EnterKey() {
     // TODO: This is wrong because you haven't inserted the lines yet so you just redraw the exact same height more or less (it does "work somewhat" cause you can miss and then at some point you'll probably hit enter again and see it fix something but that's still wrong.).
     update_verticalVirtualizationBoundary();
 
-    if (editor.cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
+    if (cursor_editKind !== 8 /*EditKind.Enter: 8*/) {
         return;
     }
 
-    // TODO: instead of a loop, handle the rendering in a more optimized bulk operation that renders the remaining 'editor.cursor_editLineFeedCount - editor.cursor_edit_eventCount_drawn'
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        editor.cursor_edit_eventCount_drawn++;
+    // TODO: instead of a loop, handle the rendering in a more optimized bulk operation that renders the remaining 'cursor_editLineFeedCount - cursor_edit_eventCount_drawn'
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        cursor_edit_eventCount_drawn++;
 
-        const local_EDI_lineEndPositionList_count = editor.lineEndPositionList_count + editor.cursor_edit_eventCount_drawn - 1;
+        const local_EDI_lineEndPositionList_count = lineEndPositionList_count + cursor_edit_eventCount_drawn - 1;
         // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-        let tilde_ringBufferIndex = local_EDI_lineEndPositionList_count - editor.virtualIndexLine;
-        if (tilde_ringBufferIndex >= editor.virtualCount || tilde_ringBufferIndex < 0) tilde_ringBufferIndex = -1;
-        else tilde_ringBufferIndex = (tilde_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let tilde_ringBufferIndex = local_EDI_lineEndPositionList_count - virtualIndexLine;
+        if (tilde_ringBufferIndex >= virtualCount || tilde_ringBufferIndex < 0) tilde_ringBufferIndex = -1;
+        else tilde_ringBufferIndex = (tilde_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (tilde_ringBufferIndex > 0) {
             EDI_line_NUMBER_StringCache[tilde_ringBufferIndex] = '' + (local_EDI_lineEndPositionList_count + 1);
         }
@@ -6231,7 +6227,7 @@ function EDI_render_do_EnterKey() {
         
         // TODO: Rewrite this comment in a way that isn't rambling:
         //
-        // Currently this is written in a way that ignores 'editor.cursor_enterKeyEventKind' for the 'render'.
+        // Currently this is written in a way that ignores 'cursor_enterKeyEventKind' for the 'render'.
         // This is because consecutive enter key events are not necessarily rendered the same way.
         // For example, if the cursor is among a line. And you render the first enter key event.
         // The cursor is among a line.
@@ -6253,15 +6249,15 @@ function EDI_render_do_EnterKey() {
         //if (isASingledOutCase) { throw new Error(); } // "isASingledOutCase case"
 
         // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-        let current_ringBufferIndex = editor.cursor_editIndexLine - editor.virtualIndexLine;
-        if (current_ringBufferIndex >= editor.virtualCount || current_ringBufferIndex < 0) current_ringBufferIndex = -1;
-        else current_ringBufferIndex = (current_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let current_ringBufferIndex = cursor_editIndexLine - virtualIndexLine;
+        if (current_ringBufferIndex >= virtualCount || current_ringBufferIndex < 0) current_ringBufferIndex = -1;
+        else current_ringBufferIndex = (current_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (current_ringBufferIndex < 0) { return; } // TODO: line is not in viewport (for enter key it still needs to be handled maybe probably)
 
         // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-        let final_ringBufferIndex = editor.virtualCount - 1;
-        if (final_ringBufferIndex >= editor.virtualCount || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
-        else final_ringBufferIndex = (final_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let final_ringBufferIndex = virtualCount - 1;
+        if (final_ringBufferIndex >= virtualCount || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
+        else final_ringBufferIndex = (final_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (final_ringBufferIndex < 0) { return; } // ???
 
         // TODO: (when holding enter key) Among a line, where you have indentation will recreate the same 'spanText' over and over, very wasteful. This includes the wasteful steps of substringing...
@@ -6273,7 +6269,7 @@ function EDI_render_do_EnterKey() {
 
         // TODO: EDI_cursor_cached_indentation_string ensure post rewrite that it is in each conditional branch (as of writing this comment I know it isn't)
 
-        if (editor.cursor_editIndexColumn === 0) { // start of line
+        if (cursor_editIndexColumn === 0) { // start of line
             // pending line feeds use them for the line numbers eventually
 
             let loop_ringBufferIndex = final_ringBufferIndex;
@@ -6282,7 +6278,7 @@ function EDI_render_do_EnterKey() {
             while (true) {
                 let previous_ringBufferIndex = loop_ringBufferIndex - 1;
                 if (previous_ringBufferIndex < 0) {
-                    previous_ringBufferIndex = editor.virtualCount - 1;
+                    previous_ringBufferIndex = virtualCount - 1;
                 }
 
                 EDI_lineStringCache[loop_ringBufferIndex] = EDI_lineStringCache[previous_ringBufferIndex];
@@ -6305,25 +6301,25 @@ function EDI_render_do_EnterKey() {
             else {
                 currentLineSpans.push({ text: spanText, color: f.EDI_tokenColors[0] });
             }
-            //EDI_lineWasInsertedValidateGutter(editor.lineEndPositionList_count + editor.cursor_editLineFeedCount);
+            //EDI_lineWasInsertedValidateGutter(lineEndPositionList_count + cursor_editLineFeedCount);
         }
         else {
-            let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_editIndexLine);
+            let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(cursor_editIndexLine);
 
-            if (lastValidIndexColumn === editor.cursor_editIndexColumn) { // end of line
+            if (lastValidIndexColumn === cursor_editIndexColumn) { // end of line
                 let loop_ringBufferIndex = final_ringBufferIndex;
 
                 let final_lineSpans = EDI_lineStringCache[final_ringBufferIndex];
 
                 let next_ringBufferIndex = current_ringBufferIndex + 1;
-                if (next_ringBufferIndex >= editor.virtualCount) {
-                    next_ringBufferIndex -= editor.virtualCount;
+                if (next_ringBufferIndex >= virtualCount) {
+                    next_ringBufferIndex -= virtualCount;
                 }
 
                 while (loop_ringBufferIndex !== next_ringBufferIndex) {
                     let previous_ringBufferIndex = loop_ringBufferIndex - 1;
                     if (previous_ringBufferIndex < 0) {
-                        previous_ringBufferIndex = editor.virtualCount - 1;
+                        previous_ringBufferIndex = virtualCount - 1;
                     }
 
                     EDI_lineStringCache[loop_ringBufferIndex] = EDI_lineStringCache[previous_ringBufferIndex];
@@ -6346,18 +6342,18 @@ function EDI_render_do_EnterKey() {
             else { // among a line
 
                 // among a line uses 'walkLineUntilIndexColumn', this function takes a cursor and accesses the fields: 'indexLine', and 'indexColumn'.
-                // This is problematic because one needs to use editor.cursor_editIndexColumn for this renderKind.
+                // This is problematic because one needs to use cursor_editIndexColumn for this renderKind.
                 // Since only this case needs the logic I'm going to isolate it to here.
                 //
                 // Remember 'indexLine', and 'indexColumn'.
                 // Set them to the edit respective fields.
                 //
                 // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (1 of 2)
-                let remember_cursorIndexLine = editor.cursor_indexLine;
-                let remember_cursorIndexColumn = editor.cursor_indexColumn;
+                let remember_cursorIndexLine = cursor_indexLine;
+                let remember_cursorIndexColumn = cursor_indexColumn;
 
-                editor.cursor_indexLine = editor.cursor_editIndexLine;
-                editor.cursor_indexColumn = editor.cursor_editIndexColumn;
+                cursor_indexLine = cursor_editIndexLine;
+                cursor_indexColumn = cursor_editIndexColumn;
 
                 
                 let relativeInsertIndex = 0;
@@ -6366,7 +6362,7 @@ function EDI_render_do_EnterKey() {
                 let targetedSpanIndex = 0;
 
                 // 1. Target the specific line row index where the typing is taking place
-                const activeLine = editor.cursor_indexLine;
+                const activeLine = cursor_indexLine;
 
                 let lineSpans = EDI_lineStringCache[current_ringBufferIndex];
 
@@ -6377,10 +6373,10 @@ function EDI_render_do_EnterKey() {
 
                     // 2. Determine the column position where the *first character of this edit burst* began
                     // We use indexColumn minus the absolute total length of characters typed in this current edit session
-                    const editStartColumn = editor.cursor_indexColumn;// - editor.cursor_editLength_characters;
+                    const editStartColumn = cursor_indexColumn;// - cursor_editLength_characters;
                     
                     // Find the precise column location of the characters we are about to insert right now
-                    const currentEditColumn = editStartColumn;// + editor.cursor_edit_eventCount_drawingStateContinuationValue;
+                    const currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
 
                     let runningColumnIdx = 0;
 
@@ -6404,8 +6400,8 @@ function EDI_render_do_EnterKey() {
                 }
 
                 let next_ringBufferIndex = current_ringBufferIndex + 1;
-                if (next_ringBufferIndex >= editor.virtualCount) {
-                    next_ringBufferIndex -= editor.virtualCount;
+                if (next_ringBufferIndex >= virtualCount) {
+                    next_ringBufferIndex -= virtualCount;
                 }
 
                 let final_lineSpans = EDI_lineStringCache[final_ringBufferIndex];
@@ -6415,7 +6411,7 @@ function EDI_render_do_EnterKey() {
                 while (loop_ringBufferIndex !== next_ringBufferIndex) {
                     let previous_ringBufferIndex = loop_ringBufferIndex - 1;
                     if (previous_ringBufferIndex < 0) {
-                        previous_ringBufferIndex = editor.virtualCount - 1;
+                        previous_ringBufferIndex = virtualCount - 1;
                     }
 
                     EDI_lineStringCache[loop_ringBufferIndex] = EDI_lineStringCache[previous_ringBufferIndex];
@@ -6452,13 +6448,13 @@ function EDI_render_do_EnterKey() {
 
 
                 // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (2 of 2)
-                editor.cursor_indexLine = remember_cursorIndexLine;
-                editor.cursor_indexColumn = remember_cursorIndexColumn;
+                cursor_indexLine = remember_cursorIndexLine;
+                cursor_indexColumn = remember_cursorIndexColumn;
             }
         }
     }
 
-    EDI_drawGutter_Width(editor.cursor_edit_eventCount_drawn + editor.lineEndPositionList_count);
+    EDI_drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
 
     // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
     EDI_render_do_RedrawCacheAsIs();
@@ -6467,39 +6463,39 @@ function EDI_render_do_EnterKey() {
 }
 
 function EDI_render_do_RemoveSelection() {
-    if (editor.cursor_editKind !== 4 /*EditKind.RemoveTextNoBatching: 4*/) {
+    if (cursor_editKind !== 4 /*EditKind.RemoveTextNoBatching: 4*/) {
         return;
     }
 
-    if (editor.cursor_edit_eventCount_drawn >= editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn >= cursor_edit_eventCount_occurred) {
         return;
     }
 
     // RemoveSelection doesn't batch at the moment thus the equals rather than incrementing.
     // Although it doesn't "matter" cause they'd only ever be off by 1 but this way makes me feel less anxious nevertheless.
-    editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
+    cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
     
-    let smallPosition = editor.editret_RemoveSelection_smallPosition;
-    let largePosition = editor.editret_RemoveSelection_largePosition;
+    let smallPosition = editret_RemoveSelection_smallPosition;
+    let largePosition = editret_RemoveSelection_largePosition;
 
     let editLength = largePosition - smallPosition;
 
-    let smallLineAndColumnIndices_indexLine = editor.editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine;
-    let smallLineAndColumnIndices_indexColumn = editor.editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn;
+    let smallLineAndColumnIndices_indexLine = editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine;
+    let smallLineAndColumnIndices_indexColumn = editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn;
 
     ///////////
     ///////////
 
-    let original_edit_length = editor.cursor_editLength_characters;
-    editor.cursor_editLength_characters = 0;
+    let original_edit_length = cursor_editLength_characters;
+    cursor_editLength_characters = 0;
 
     let linesRemovedCount = 0;
     // -1 since you can't remove EOF
-    for (var iVarDependent = editor.cursor_indexLine; iVarDependent < editor.lineEndPositionList_count - 1; iVarDependent++) {
+    for (var iVarDependent = cursor_indexLine; iVarDependent < lineEndPositionList_count - 1; iVarDependent++) {
         let lineEnding = EDI_lineEndPositionList_data[iVarDependent];
-        if (lineEnding >= editor.cursor_editPosition && lineEnding < editor.cursor_editPosition + editLength) {
+        if (lineEnding >= cursor_editPosition && lineEnding < cursor_editPosition + editLength) {
             linesRemovedCount++;
-            editor.cursor_editLineFeedCount++;
+            cursor_editLineFeedCount++;
             EDI_lineEndPositionList_PENDING.insert(EDI_lineEndPositionList_PENDING.count, lineEnding);
         }
         else {
@@ -6513,33 +6509,33 @@ function EDI_render_do_RemoveSelection() {
 
     if (linesRemovedCount === 0) {
         //
-        // 'editor.cursor_selectionIndexAnchorColumnVISUAL' is 0???
+        // 'cursor_selectionIndexAnchorColumnVISUAL' is 0???
         //
-        //editor.cursor_editLengthVisual = Math.abs(editor.cursor_selectionIndexEndColumnVISUAL - editor.cursor_selectionIndexAnchorColumnVISUAL);
+        //cursor_editLengthVisual = Math.abs(cursor_selectionIndexEndColumnVISUAL - cursor_selectionIndexAnchorColumnVISUAL);
 
         EDI_ret_getLineAndColumnIndices_raw(largePosition);
-        let largeLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-        let largeLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+        let largeLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+        let largeLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
 
         EDI_ret_getLineBoundaryPositions_raw(smallLineAndColumnIndices_indexLine);
-        let lineStart = editor.ret_getLineBoundaryPositions_start;
-        let lineEnd = editor.ret_getLineBoundaryPositions_end;
+        let lineStart = ret_getLineBoundaryPositions_start;
+        let lineEnd = ret_getLineBoundaryPositions_end;
 
         EDI_ret_getIndexFromColumn_RESET(smallLineAndColumnIndices_indexColumn, lineStart, lineEnd);
-        let small_columnVisual = editor.ret_getIndexFromX_visualColumns;
+        let small_columnVisual = ret_getIndexFromX_visualColumns;
 
         // TODO: You don't have to RESET here but... this answer is ultimately going to be scrapped for something more correct so it isn't worth the time.
         EDI_ret_getIndexFromColumn_RESET(largeLineAndColumnIndices_indexColumn, lineStart, lineEnd);
-        let large_columnVisual = editor.ret_getIndexFromX_visualColumns;
+        let large_columnVisual = ret_getIndexFromX_visualColumns;
 
-        editor.cursor_editLengthVisual += large_columnVisual - small_columnVisual;
-        //editor.cursorVisualColumnIndex = small_columnVisual;
+        cursor_editLengthVisual += large_columnVisual - small_columnVisual;
+        //cursorVisualColumnIndex = small_columnVisual;
 
         //EDI_ret_getIndexFromColumn_RESET();
     }
 
-    let finalLineEndPosition = EDI_lineEndPositionList_data[editor.cursor_indexLine + linesRemovedCount];
-    let largestDrawnIndexLine = editor.virtualIndexLine + editor.virtualCount - 1;
+    let finalLineEndPosition = EDI_lineEndPositionList_data[cursor_indexLine + linesRemovedCount];
+    let largestDrawnIndexLine = virtualIndexLine + virtualCount - 1;
 
     // 5 stages
     // ========
@@ -6553,13 +6549,13 @@ function EDI_render_do_RemoveSelection() {
     let smallLineSpans = null;
     let smallLineSpans_RINGBUFFERINDEX = 0;
     {
-        editor.cursor_indexLine = smallLineAndColumnIndices_indexLine;
-        editor.cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
+        cursor_indexLine = smallLineAndColumnIndices_indexLine;
+        cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
         // TODO: this cursorVisualColumnIndex... logic here seems like it can be skipped here so long as you do it once by the end of the function to the correct indices.
-        editor.cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
+        cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
 
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        const line_end = editor.ret_getLineBoundaryPositions_end;
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        const line_end = ret_getLineBoundaryPositions_end;
 
         let targetSpanIndex = 0;
         let runningColumnIdx = 0;
@@ -6574,13 +6570,13 @@ function EDI_render_do_RemoveSelection() {
         }
 
         // 1. Target the specific line row index where the typing is taking place
-        const activeLine = editor.cursor_indexLine;
+        const activeLine = cursor_indexLine;
         
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-        smallLineSpans_RINGBUFFERINDEX = activeLine - editor.virtualIndexLine;
-        if (smallLineSpans_RINGBUFFERINDEX >= editor.virtualCount || smallLineSpans_RINGBUFFERINDEX < 0) smallLineSpans_RINGBUFFERINDEX = -1;
-        else smallLineSpans_RINGBUFFERINDEX = (smallLineSpans_RINGBUFFERINDEX + editor.ringBuffer_indexZero) % editor.virtualCount;
+        smallLineSpans_RINGBUFFERINDEX = activeLine - virtualIndexLine;
+        if (smallLineSpans_RINGBUFFERINDEX >= virtualCount || smallLineSpans_RINGBUFFERINDEX < 0) smallLineSpans_RINGBUFFERINDEX = -1;
+        else smallLineSpans_RINGBUFFERINDEX = (smallLineSpans_RINGBUFFERINDEX + ringBuffer_indexZero) % virtualCount;
         //if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
         if (smallLineSpans_RINGBUFFERINDEX >= 0) { // line IS not in viewport
@@ -6589,7 +6585,7 @@ function EDI_render_do_RemoveSelection() {
             smallLineSpans = lineSpans;
 
             // 2. Determine the column position where the *first character of this edit burst* began
-            const editStartColumn = editor.cursor_indexColumn;
+            const editStartColumn = cursor_indexColumn;
 
             // Find the precise column location of the characters we are about to remove right now
             const currentEditColumn = editStartColumn;
@@ -6630,8 +6626,8 @@ function EDI_render_do_RemoveSelection() {
             }
 
             while (remainingCharacterRemovals > 0) {
-                //editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
-                // you can't do the editor.cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
+                //cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
+                // you can't do the cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
                 
                 if (isAtEndOfLine) {
                     throw new Error('TODO: hit EOF');
@@ -6651,8 +6647,8 @@ function EDI_render_do_RemoveSelection() {
                 
                 // 5. Commit the continuation value forward so the next frame knows where to pick up
                 // (this step has a copy in the 'if (isAtEndOfLine)' block, the text is not completely equivalent)
-                editor.cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
-                editor.cursor_edit_eventCount_drawn += actualCharacterRemovals;
+                cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
+                cursor_edit_eventCount_drawn += actualCharacterRemovals;
                 remainingCharacterRemovals -= actualCharacterRemovals;
 
                 if (remainingCharacterRemovals > 0) {
@@ -6673,27 +6669,27 @@ function EDI_render_do_RemoveSelection() {
     let largeLineSpans_RINGBUFFERINDEX = 0;
     let whenHandlingSmallAndLargeMerge_shouldSwapLineSpansIfApplicable = false;
     if (linesRemovedCount > 0) {
-        editor.cursor_indexLine = editor.cursor_indexLine + linesRemovedCount;
-        editor.cursor_indexColumn = 0;
+        cursor_indexLine = cursor_indexLine + linesRemovedCount;
+        cursor_indexColumn = 0;
         // TODO: this cursorVisualColumnIndex... logic here seems like it can be skipped here so long as you do it once by the end of the function to the correct indices.
-        editor.cursorVisualColumnIndex = 0;
+        cursorVisualColumnIndex = 0;
 
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        const line_end = editor.ret_getLineBoundaryPositions_end;
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        const line_end = ret_getLineBoundaryPositions_end;
 
         let targetSpanIndex = 0;
         let runningColumnIdx = 0;
         let targetSpan = null;
         let relativeIndex = 0;
-        let remainingCharacterRemovals = largePosition - editor.ret_getLineBoundaryPositions_start;
+        let remainingCharacterRemovals = largePosition - ret_getLineBoundaryPositions_start;
 
         // 1. Target the specific line row index where the typing is taking place
-        const activeLine = editor.cursor_indexLine;
+        const activeLine = cursor_indexLine;
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-        largeLineSpans_RINGBUFFERINDEX = activeLine - editor.virtualIndexLine;
-        if (largeLineSpans_RINGBUFFERINDEX >= editor.virtualCount || largeLineSpans_RINGBUFFERINDEX < 0) largeLineSpans_RINGBUFFERINDEX = -1;
-        else largeLineSpans_RINGBUFFERINDEX = (largeLineSpans_RINGBUFFERINDEX + editor.ringBuffer_indexZero) % editor.virtualCount;
+        largeLineSpans_RINGBUFFERINDEX = activeLine - virtualIndexLine;
+        if (largeLineSpans_RINGBUFFERINDEX >= virtualCount || largeLineSpans_RINGBUFFERINDEX < 0) largeLineSpans_RINGBUFFERINDEX = -1;
+        else largeLineSpans_RINGBUFFERINDEX = (largeLineSpans_RINGBUFFERINDEX + ringBuffer_indexZero) % virtualCount;
         //if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
         let lineSpans;
@@ -6705,9 +6701,9 @@ function EDI_render_do_RemoveSelection() {
         }
         else {
             //const indexLine = largeLineAndColumnIndices_indexLine;
-            EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-            const lineStart = editor.ret_getLineBoundaryPositions_start;
-            const lineEnd = editor.ret_getLineBoundaryPositions_end;
+            EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+            const lineStart = ret_getLineBoundaryPositions_start;
+            const lineEnd = ret_getLineBoundaryPositions_end;
 
             lineSpans = [];
 
@@ -6737,7 +6733,7 @@ function EDI_render_do_RemoveSelection() {
         }
 
         // 2. Determine the column position where the *first character of this edit burst* began
-        const editStartColumn = editor.cursor_indexColumn;
+        const editStartColumn = cursor_indexColumn;
 
         // Find the precise column location of the characters we are about to remove right now
         const currentEditColumn = editStartColumn;
@@ -6778,8 +6774,8 @@ function EDI_render_do_RemoveSelection() {
         }
 
         while (remainingCharacterRemovals > 0) {
-            //editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
-            // you can't do the editor.cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
+            //cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
+            // you can't do the cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
             
             if (isAtEndOfLine) {
                 throw new Error('TODO: hit EOF');
@@ -6799,8 +6795,8 @@ function EDI_render_do_RemoveSelection() {
             
             // 5. Commit the continuation value forward so the next frame knows where to pick up
             // (this step has a copy in the 'if (isAtEndOfLine)' block, the text is not completely equivalent)
-            editor.cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
-            editor.cursor_edit_eventCount_drawn += actualCharacterRemovals;
+            cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
+            cursor_edit_eventCount_drawn += actualCharacterRemovals;
             remainingCharacterRemovals -= actualCharacterRemovals;
 
             if (remainingCharacterRemovals > 0) {
@@ -6871,10 +6867,10 @@ function EDI_render_do_RemoveSelection() {
     let shouldSkipSpecificRecache = false;
 
     if (linesRemovedCount > 0) {
-        editor.cursor_indexLine = smallLineAndColumnIndices_indexLine;
-        editor.cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
+        cursor_indexLine = smallLineAndColumnIndices_indexLine;
+        cursor_indexColumn = smallLineAndColumnIndices_indexColumn;
         // TODO: this cursorVisualColumnIndex... logic here seems like it can be skipped here so long as you do it once by the end of the function to the correct indices.
-        editor.cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
+        cursorVisualColumnIndex = smallLineAndColumnIndices_indexColumn;
 
         if (smallLineSpans) {
 
@@ -6982,8 +6978,8 @@ function EDI_render_do_RemoveSelection() {
         for (let n_index = smallLineSpans_RINGBUFFERINDEX;;) {
             availableRingBufferNodesVisuallyAfterCollapsedOne++;
             n_index = n_index + 1;
-            if (n_index >= editor.virtualCount) {
-                n_index -= editor.virtualCount;
+            if (n_index >= virtualCount) {
+                n_index -= virtualCount;
             }
             if (n_index === final_ringBufferIndex) {
                 break;
@@ -6992,14 +6988,14 @@ function EDI_render_do_RemoveSelection() {
 
         if (linesRemovedCount >= availableRingBufferNodesVisuallyAfterCollapsedOne) {
             const next_ringBufferIndex = smallLineSpans_RINGBUFFERINDEX + 1;
-            if (next_ringBufferIndex >= editor.virtualCount) {
-                next_ringBufferIndex -= editor.virtualCount;
+            if (next_ringBufferIndex >= virtualCount) {
+                next_ringBufferIndex -= virtualCount;
             }
 
             // This is going to be slightly different then because you haven't finalized yet whereas the explorer did
             // TODO: 'EDI_render_specific_recache_REMOVAL' function does not exist
             // !!!! There is no specific redraw you are just specific recalculating cache
-            editor.cursor_editLength_characters = original_edit_length;
+            cursor_editLength_characters = original_edit_length;
             // select end of 'aaaa' line start there then end of 'YYYY' line including line end then scroll 'aaaa' back into view then remove selection it doesn't currently work because you need to offset lines by linesRemovedCount which is not the available etc...
             EDI_render_specific_recache_REMOVAL(smallLineAndColumnIndices_indexLine + 1, linesRemovedCount, availableRingBufferNodesVisuallyAfterCollapsedOne, next_ringBufferIndex, /*fakeLineIndices*/ true);
         }
@@ -7018,15 +7014,15 @@ function EDI_render_do_RemoveSelection() {
             for (let i = 0; i < (displaced_count + 1); i++) {
                 recycled_itemIndex++;
                 recycled_ringBufferIndex++;
-                if (recycled_ringBufferIndex >= editor.virtualCount) {
-                    recycled_ringBufferIndex -= editor.virtualCount;
+                if (recycled_ringBufferIndex >= virtualCount) {
+                    recycled_ringBufferIndex -= virtualCount;
                 }
             }
 
             // This is going to be slightly different then because you haven't finalized yet whereas the explorer did
             // TODO: 'EDI_render_specific_recache_REMOVAL' function does not exist
             // !!!! There is no specific redraw you are just specific recalculating cache
-            editor.cursor_editLength_characters = original_edit_length;
+            cursor_editLength_characters = original_edit_length;
             EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCount, linesRemovedCount, recycled_ringBufferIndex, /*fakeLineIndices*/ true);
 
             // So then if you didn't do 'EDI_render_specific_recache_REMOVAL' it just wouldn't cache the lines of text that fell into view is all?
@@ -7047,7 +7043,7 @@ function EDI_render_do_RemoveSelection() {
 
     // Remove middle line(s)
     if (linesRemovedCount > 0) {
-        if (EDI_drawGutter_Width(editor.lineEndPositionList_count - linesRemovedCount)) {
+        if (EDI_drawGutter_Width(lineEndPositionList_count - linesRemovedCount)) {
             // If true then you need to also draw the dependent UI
             EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
             EDI_drawHorizontalScrollbar();
@@ -7055,7 +7051,7 @@ function EDI_render_do_RemoveSelection() {
     }
 
     // TODO: This happens too late for the 'EDI_render_specific_recache_REMOVAL' invocations to have it ready it, for now am duplicating this line above the invocations.
-    editor.cursor_editLength_characters = original_edit_length;
+    cursor_editLength_characters = original_edit_length;
 
     if (!shouldSkipSpecificRecache) {
         // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
@@ -7080,23 +7076,23 @@ function EDI_reverseBufferSegment(start, end) {
 
         if (left === right) break;
         left++;
-        if (left >= editor.virtualCount) {
-            left -= editor.virtualCount
+        if (left >= virtualCount) {
+            left -= virtualCount
         }
 
         if (left === right) break;
         right--;
         if (right < 0) {
-            right = editor.virtualCount - 1;
+            right = virtualCount - 1;
         }
     }
 }
 
 function get_final_ringBufferIndex() {
     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-    let final_ringBufferIndex = editor.virtualCount - 1;
-    if (final_ringBufferIndex >= editor.virtualCount || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
-    else final_ringBufferIndex = (final_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+    let final_ringBufferIndex = virtualCount - 1;
+    if (final_ringBufferIndex >= virtualCount || final_ringBufferIndex < 0) final_ringBufferIndex = -1;
+    else final_ringBufferIndex = (final_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
     if (final_ringBufferIndex < 0) { return -1; }
 
     return final_ringBufferIndex;
@@ -7109,15 +7105,15 @@ function EDI_handleRingBufferNodesThatAreOffscreen_RemoveSelection(final_ringBuf
     for (let i = 0; i < (recycleCount + 1); i++) {
         displaced_itemIndex++;
         displaced_ringBufferIndex++;
-        if (displaced_ringBufferIndex >= editor.virtualCount) {
-            displaced_ringBufferIndex -= editor.virtualCount;
+        if (displaced_ringBufferIndex >= virtualCount) {
+            displaced_ringBufferIndex -= virtualCount;
         }
     }
 
     let recycle_itemIndex = indexItem_of_collapsed_node + 1;
     let recycle_ringBufferIndex = ringBufferIndex_of_collapsed_node + 1;
-    if (recycle_ringBufferIndex >= editor.virtualCount) {
-        recycle_ringBufferIndex -= editor.virtualCount
+    if (recycle_ringBufferIndex >= virtualCount) {
+        recycle_ringBufferIndex -= virtualCount
     }
 
     // 3. Perform a block rotation via triple-reversal 
@@ -7127,7 +7123,7 @@ function EDI_handleRingBufferNodesThatAreOffscreen_RemoveSelection(final_ringBuf
 
     let end_of_recycle_block = displaced_ringBufferIndex - 1;
     if (end_of_recycle_block < 0) {
-        end_of_recycle_block = editor.virtualCount - 1;
+        end_of_recycle_block = virtualCount - 1;
     }
 
     const endOfDisplacedBlock = final_ringBufferIndex;
@@ -7147,19 +7143,19 @@ function EDI_handleRingBufferNodesThatAreOffscreen_RemoveSelection(final_ringBuf
         displaced_itemIndex++;
 
         displaced_ringBufferIndex++;
-        if (displaced_ringBufferIndex >= editor.virtualCount) {
-            displaced_ringBufferIndex -= editor.virtualCount
+        if (displaced_ringBufferIndex >= virtualCount) {
+            displaced_ringBufferIndex -= virtualCount
         }
     }
 }
 
-/** TODO: this is nearly identical to backspace, the difference is the check 'if (editor.cursor_editKind !== EditKind.DeleteLtr)', thus dedupe the logic or no? */
+/** TODO: this is nearly identical to backspace, the difference is the check 'if (cursor_editKind !== EditKind.DeleteLtr)', thus dedupe the logic or no? */
 function EDI_render_do_Delete() {
-    if (editor.cursor_editKind !== 2 /*EditKind.DeleteLtr: 2*/) {
+    if (cursor_editKind !== 2 /*EditKind.DeleteLtr: 2*/) {
         return;
     }
 
-    if (editor.cursor_edit_eventCount_drawn >= editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn >= cursor_edit_eventCount_occurred) {
         return;
     }
 
@@ -7167,20 +7163,20 @@ function EDI_render_do_Delete() {
     let runningColumnIdx = 0;
     let targetSpan = null;
     let relativeIndex = 0;
-    let remainingCharacterRemovals = editor.cursor_editLength_characters - editor.cursor_edit_eventCount_drawingStateContinuationValue;
+    let remainingCharacterRemovals = cursor_editLength_characters - cursor_edit_eventCount_drawingStateContinuationValue;
 
     // 1. Target the specific line row index where the typing is taking place
-    const activeLine = editor.cursor_indexLine;
+    const activeLine = cursor_indexLine;
 
     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-    let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-    if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
-    else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+    let activeLine_ringBufferIndex = activeLine - virtualIndexLine;
+    if (activeLine_ringBufferIndex >= virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+    else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
     let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
 
     // 2. Determine the column position where the *first character of this edit burst* began
-    const editStartColumn = editor.cursorVisualColumnIndex;
+    const editStartColumn = cursorVisualColumnIndex;
 
     // Find the precise column location of the characters we are about to remove right now
     const currentEditColumn = editStartColumn;
@@ -7220,17 +7216,17 @@ function EDI_render_do_Delete() {
         }
     }
 
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        //editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
-        // you can't do the editor.cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        //cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
+        // you can't do the cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
         
         if (isAtEndOfLine) {
             isAtEndOfLine = false;
-            if (activeLine < editor.lineEndPositionList_count) {
+            if (activeLine < lineEndPositionList_count) {
                 // append 'next line' to 'current line'
                 const NEXT_ringBufferIndex = activeLine_ringBufferIndex + 1;
-                if (NEXT_ringBufferIndex >= editor.virtualCount) {
-                    NEXT_ringBufferIndex -= editor.virtualCount;
+                if (NEXT_ringBufferIndex >= virtualCount) {
+                    NEXT_ringBufferIndex -= virtualCount;
                 }
 
                 const NEXT_lineSpans = EDI_lineStringCache[NEXT_ringBufferIndex];
@@ -7256,17 +7252,17 @@ function EDI_render_do_Delete() {
                 }
 
                 // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-                let final_ringBufferIndexItem = editor.virtualCount - 1;
-                if (final_ringBufferIndexItem >= editor.virtualCount || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
-                else final_ringBufferIndexItem = (final_ringBufferIndexItem + editor.ringBuffer_indexZero) % editor.virtualCount;
+                let final_ringBufferIndexItem = virtualCount - 1;
+                if (final_ringBufferIndexItem >= virtualCount || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
+                else final_ringBufferIndexItem = (final_ringBufferIndexItem + ringBuffer_indexZero) % virtualCount;
                 if (final_ringBufferIndexItem < 0) { return; }
 
                 let current_ringBufferIndex = NEXT_ringBufferIndex;
                 
                 while (current_ringBufferIndex !== final_ringBufferIndexItem) {
                     let srcLineSpansRingBufferIndex = current_ringBufferIndex + 1;
-                    if (srcLineSpansRingBufferIndex >= editor.virtualCount) {
-                        srcLineSpansRingBufferIndex -= editor.virtualCount;
+                    if (srcLineSpansRingBufferIndex >= virtualCount) {
+                        srcLineSpansRingBufferIndex -= virtualCount;
                     }
 
                     EDI_lineStringCache[current_ringBufferIndex] = EDI_lineStringCache[srcLineSpansRingBufferIndex];
@@ -7277,8 +7273,8 @@ function EDI_render_do_Delete() {
                 // TODO: Tell scroll to recalculate cache for final_ringBufferIndexItem, ..., n for times backspace hit a line end in this function.
 
                 // (copy of 5.) Commit the continuation value forward so the next frame knows where to pick up
-                editor.cursor_edit_eventCount_drawingStateContinuationValue += 1;
-                editor.cursor_edit_eventCount_drawn += 1;
+                cursor_edit_eventCount_drawingStateContinuationValue += 1;
+                cursor_edit_eventCount_drawn += 1;
                 remainingCharacterRemovals -= 1;
                 
                 if (isAtEndOfLine) {
@@ -7304,8 +7300,8 @@ function EDI_render_do_Delete() {
         
         // 5. Commit the continuation value forward so the next frame knows where to pick up
         // (this step has a copy in the 'if (isAtEndOfLine)' block, the text is not completely equivalent)
-        editor.cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
-        editor.cursor_edit_eventCount_drawn += actualCharacterRemovals;
+        cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
+        cursor_edit_eventCount_drawn += actualCharacterRemovals;
         remainingCharacterRemovals -= actualCharacterRemovals;
 
         if (remainingCharacterRemovals > 0) {
@@ -7326,11 +7322,11 @@ function EDI_render_do_Delete() {
 }
 
 function EDI_render_do_Backspace() {
-    if (editor.cursor_editKind !== 3 /*EditKind.BackspaceRtl: 3*/) {
+    if (cursor_editKind !== 3 /*EditKind.BackspaceRtl: 3*/) {
         return;
     }
 
-    if (editor.cursor_edit_eventCount_drawn >= editor.cursor_edit_eventCount_occurred) {
+    if (cursor_edit_eventCount_drawn >= cursor_edit_eventCount_occurred) {
         return;
     }
 
@@ -7338,20 +7334,20 @@ function EDI_render_do_Backspace() {
     let runningColumnIdx = 0;
     let targetSpan = null;
     let relativeIndex = 0;
-    let remainingCharacterRemovals = editor.cursor_editLength_characters - editor.cursor_edit_eventCount_drawingStateContinuationValue;
+    let remainingCharacterRemovals = cursor_editLength_characters - cursor_edit_eventCount_drawingStateContinuationValue;
 
     // 1. Target the specific line row index where the typing is taking place
-    const activeLine = editor.cursor_indexLine;
+    const activeLine = cursor_indexLine;
 
     // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-    let activeLine_ringBufferIndex = activeLine - editor.virtualIndexLine;
-    if (activeLine_ringBufferIndex >= editor.virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
-    else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+    let activeLine_ringBufferIndex = activeLine - virtualIndexLine;
+    if (activeLine_ringBufferIndex >= virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
+    else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
     let lineSpans = EDI_lineStringCache[activeLine_ringBufferIndex];
 
     // 2. Determine the column position where the *first character of this edit burst* began
-    const editStartColumn = editor.cursorVisualColumnIndex;
+    const editStartColumn = cursorVisualColumnIndex;
 
     // Find the precise column location of the characters we are about to remove right now
     const currentEditColumn = editStartColumn;
@@ -7391,17 +7387,17 @@ function EDI_render_do_Backspace() {
         }
     }
 
-    while (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        //editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
-        // you can't do the editor.cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
+    while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        //cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
+        // you can't do the cursor_edit_eventCount_drawn immediately cause you need to determine how much of the current span can actually be deleted then move to the next span etc...
         
         if (isAtEndOfLine) {
             isAtEndOfLine = false;
-            if (activeLine < editor.lineEndPositionList_count) {
+            if (activeLine < lineEndPositionList_count) {
                 // append 'next line' to 'current line'
                 const NEXT_ringBufferIndex = activeLine_ringBufferIndex + 1;
-                if (NEXT_ringBufferIndex >= editor.virtualCount) {
-                    NEXT_ringBufferIndex -= editor.virtualCount;
+                if (NEXT_ringBufferIndex >= virtualCount) {
+                    NEXT_ringBufferIndex -= virtualCount;
                 }
 
                 const NEXT_lineSpans = EDI_lineStringCache[NEXT_ringBufferIndex];
@@ -7427,17 +7423,17 @@ function EDI_render_do_Backspace() {
                 }
 
                 // See comment "Awkward explicit inlining of 'EXPLORER_indexItemTo_ringBufferIndexItem'" for more information.
-                let final_ringBufferIndexItem = editor.virtualCount - 1;
-                if (final_ringBufferIndexItem >= editor.virtualCount || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
-                else final_ringBufferIndexItem = (final_ringBufferIndexItem + editor.ringBuffer_indexZero) % editor.virtualCount;
+                let final_ringBufferIndexItem = virtualCount - 1;
+                if (final_ringBufferIndexItem >= virtualCount || final_ringBufferIndexItem < 0) final_ringBufferIndexItem = -1;
+                else final_ringBufferIndexItem = (final_ringBufferIndexItem + ringBuffer_indexZero) % virtualCount;
                 if (final_ringBufferIndexItem < 0) { return; }
 
                 let current_ringBufferIndex = NEXT_ringBufferIndex;
                 
                 while (current_ringBufferIndex !== final_ringBufferIndexItem) {
                     let srcLineSpansRingBufferIndex = current_ringBufferIndex + 1;
-                    if (srcLineSpansRingBufferIndex >= editor.virtualCount) {
-                        srcLineSpansRingBufferIndex -= editor.virtualCount;
+                    if (srcLineSpansRingBufferIndex >= virtualCount) {
+                        srcLineSpansRingBufferIndex -= virtualCount;
                     }
 
                     EDI_lineStringCache[current_ringBufferIndex] = EDI_lineStringCache[srcLineSpansRingBufferIndex];
@@ -7448,8 +7444,8 @@ function EDI_render_do_Backspace() {
                 // TODO: Tell scroll to recalculate cache for final_ringBufferIndexItem, ..., n for times backspace hit a line end in this function.
 
                 // (copy of 5.) Commit the continuation value forward so the next frame knows where to pick up
-                editor.cursor_edit_eventCount_drawingStateContinuationValue += 1;
-                editor.cursor_edit_eventCount_drawn += 1;
+                cursor_edit_eventCount_drawingStateContinuationValue += 1;
+                cursor_edit_eventCount_drawn += 1;
                 remainingCharacterRemovals -= 1;
                 
                 if (isAtEndOfLine) {
@@ -7475,8 +7471,8 @@ function EDI_render_do_Backspace() {
         
         // 5. Commit the continuation value forward so the next frame knows where to pick up
         // (this step has a copy in the 'if (isAtEndOfLine)' block, the text is not completely equivalent)
-        editor.cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
-        editor.cursor_edit_eventCount_drawn += actualCharacterRemovals;
+        cursor_edit_eventCount_drawingStateContinuationValue += actualCharacterRemovals;
+        cursor_edit_eventCount_drawn += actualCharacterRemovals;
         remainingCharacterRemovals -= actualCharacterRemovals;
 
         if (remainingCharacterRemovals > 0) {
@@ -7497,25 +7493,25 @@ function EDI_render_do_Backspace() {
 }
 
 function EDI_render_do_InsertLtr() {
-    if (editor.cursor_editKind !== 1 /*EditKind.InsertLtr: 1*/) {
+    if (cursor_editKind !== 1 /*EditKind.InsertLtr: 1*/) {
         return;
     }
-    if (editor.cursor_edit_eventCount_drawn < editor.cursor_edit_eventCount_occurred) {
-        editor.cursor_edit_eventCount_drawn = editor.cursor_edit_eventCount_occurred;
+    if (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
+        cursor_edit_eventCount_drawn = cursor_edit_eventCount_occurred;
 
         // See comment "Awkward explicit inlining of 'EDI_indexLineTo_ringBufferIndex'" for more information.
-        let ringBufferIndex = editor.cursor_indexLine - editor.virtualIndexLine;
-        if (ringBufferIndex >= editor.virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
-        else ringBufferIndex = (ringBufferIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        let ringBufferIndex = cursor_indexLine - virtualIndexLine;
+        if (ringBufferIndex >= virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
+        else ringBufferIndex = (ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (ringBufferIndex < 0) { return; } // line is not in viewport
         let lineSpans = EDI_lineStringCache[ringBufferIndex];
 
         // 2. Determine the column position where the *first character of this edit burst* began
         // We use indexColumn minus the absolute total length of characters typed in this current edit session
-        const editStartColumn = editor.cursorVisualColumnIndex - editor.cursor_editLength_characters;
+        const editStartColumn = cursorVisualColumnIndex - cursor_editLength_characters;
         
         // Find the precise column location of the characters we are about to insert right now
-        const currentEditColumn = editStartColumn + editor.cursor_edit_eventCount_drawingStateContinuationValue;
+        const currentEditColumn = editStartColumn + cursor_edit_eventCount_drawingStateContinuationValue;
 
         let runningColumnIdx = 0;
         let targetedSpan = null;
@@ -7543,8 +7539,8 @@ function EDI_render_do_InsertLtr() {
             // Decode only the new slice of un-drawn keys typed during this frame frame burst
             const freshlyTypedString = EDI_decoder.decode(
                 EDI_cursor_textInsertionBuffer.subarray(
-                    editor.cursor_edit_eventCount_drawingStateContinuationValue, 
-                    editor.cursor_editLength_characters
+                    cursor_edit_eventCount_drawingStateContinuationValue, 
+                    cursor_editLength_characters
                 )
             );
 
@@ -7556,7 +7552,7 @@ function EDI_render_do_InsertLtr() {
         }
 
         // 5. Commit the continuation value forward so the next frame knows where to pick up
-        editor.cursor_edit_eventCount_drawingStateContinuationValue = editor.cursor_editLength_characters;
+        cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
         //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
         EDI_render_do_RedrawCacheAsIs();
@@ -7567,12 +7563,12 @@ function EDI_render_do_InsertLtr() {
 
 /**
  * You may want to update the vertical virtualization boundary prior to actually updating the EDI_lineEndPositionList_
- * Thus this function takes a 'lineCount' which defaults to editor.lineEndPositionList_count if falsey.
- * @param {number | null | undefined} lineCount In order to permit arbitrarily updating the vertical virtualization boundary, this takes a lineCount. If falsey, then editor.lineEndPositionList_count is used.
+ * Thus this function takes a 'lineCount' which defaults to lineEndPositionList_count if falsey.
+ * @param {number | null | undefined} lineCount In order to permit arbitrarily updating the vertical virtualization boundary, this takes a lineCount. If falsey, then lineEndPositionList_count is used.
  */
 function update_verticalVirtualizationBoundary(lineCount) {
-    if (!lineCount) lineCount = editor.lineEndPositionList_count;
-    editor.virtualization_horizontal.style.height = ((lineCount + editor.virtualCount - 1) * editor.lineHeight) + 'px';
+    if (!lineCount) lineCount = lineEndPositionList_count;
+    virtualization_horizontal.style.height = ((lineCount + virtualCount - 1) * lineHeight) + 'px';
 }
 
 /**
@@ -7583,8 +7579,8 @@ function update_verticalVirtualizationBoundary(lineCount) {
  * This function is good for the sake of forcing a full screen redraw.
  */
 function EDI_render_force_fullscreen_redraw() {
-    editor.virtualIndexLine = (EDI_lastReadNumber_scrollTop / editor.lineHeight) | 0; // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
-    editor.ONSCROLLvirtualIndexLine = editor.virtualIndexLine + editor.virtualCount;
+    virtualIndexLine = (EDI_lastReadNumber_scrollTop / lineHeight) | 0; // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
+    ONSCROLLvirtualIndexLine = virtualIndexLine + virtualCount;
     EDI_render_do_Scroll();
 }
 
@@ -7593,12 +7589,12 @@ function EDI_render_force_fullscreen_redraw_RedrawCacheAsIs() {
 }
 
 /**
- * If the 'editor.drawn_count_of_digits_longest_line_number === positiveNumbersOnly_countDigitsLoop(editor.lineEndPositionList_count)'
+ * If the 'drawn_count_of_digits_longest_line_number === positiveNumbersOnly_countDigitsLoop(lineEndPositionList_count)'
  * then the function does nothing.
  * 
  * TODO: Track the min and max until length changes and then only 2 operations at worst case than while
  * 
- * @returns a bool indicating whether the gutter was drawn (if 'editor.drawn_count_of_digits_longest_line_number' has not changed then false is returned because the gutter didn't need to be "re-" drawn)
+ * @returns a bool indicating whether the gutter was drawn (if 'drawn_count_of_digits_longest_line_number' has not changed then false is returned because the gutter didn't need to be "re-" drawn)
  * 
  * Dependent UI: EDI_render_request(RenderKind.Cursor_n); EDI_drawHorizontalScrollbar();
  * 
@@ -7609,10 +7605,10 @@ function EDI_render_force_fullscreen_redraw_RedrawCacheAsIs() {
  */
 function EDI_drawGutter_Width(lineCount) {
     const digitCountOfLargestLineNumber = positiveNumbersOnly_countDigitsLoop(lineCount);
-    if (editor.drawn_count_of_digits_longest_line_number === digitCountOfLargestLineNumber) return false;
+    if (drawn_count_of_digits_longest_line_number === digitCountOfLargestLineNumber) return false;
 
-    editor.drawn_count_of_digits_longest_line_number = digitCountOfLargestLineNumber;
-    editor.gutterWidthTotal = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth) + EDI_gutterPaddingLeft + EDI_gutterPaddingRight;
+    drawn_count_of_digits_longest_line_number = digitCountOfLargestLineNumber;
+    gutterWidthTotal = Math.ceil(digitCountOfLargestLineNumber * EDI_characterWidth) + EDI_gutterPaddingLeft + EDI_gutterPaddingRight;
 
     EDI_resizeCanvases(true);
     return true;
@@ -7626,20 +7622,20 @@ function EDI_drawGutter_Width(lineCount) {
  * This is not dependent on the gutter width?
  */
 function EDI_drawHorizontalScrollbar() {
-    if (editor.longestLine_length !== editor.longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar) {
+    if (longestLine_length !== longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar) {
         
-        editor.longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar = editor.longestLine_length;
+        longestLine_length_PreviousValueWhenLastDrewHorizontalScrollbar = longestLine_length;
 
-        editor.contentWidth = Math.ceil((editor.longestLine_length + 6/*characterwidth padding?*/) * EDI_characterWidth);
+        contentWidth = Math.ceil((longestLine_length + 6/*characterwidth padding?*/) * EDI_characterWidth);
 
-        if ((editor.contentWidth < (editor.baseElement.clientWidth - editor.gutterWidthTotal)) && (editor.baseElement.clientWidth - editor.gutterWidthTotal > 0)) {
-            editor.contentWidth = Math.floor(editor.baseElement.clientWidth - editor.gutterWidthTotal);
+        if ((contentWidth < (baseElement.clientWidth - gutterWidthTotal)) && (baseElement.clientWidth - gutterWidthTotal > 0)) {
+            contentWidth = Math.floor(baseElement.clientWidth - gutterWidthTotal);
         }
 
         // The scrollViewport currently has a 'left/inset' that places it beyond the gutter. So the gutterWidthTotal being added is not necessary.
-        const virtualization_horizontal_style_width_attribute = editor.contentWidth + 'px';
+        const virtualization_horizontal_style_width_attribute = contentWidth + 'px';
 
-        editor.virtualization_horizontal.style.width = virtualization_horizontal_style_width_attribute;
+        virtualization_horizontal.style.width = virtualization_horizontal_style_width_attribute;
 
         //EDI_cursor_caretRow.style.width = virtualization_horizontal_style_width_attribute;
     }
@@ -7648,17 +7644,17 @@ function EDI_drawHorizontalScrollbar() {
 function EDI_render_SelectionAndCursor() {
     // I'm just experimenting because tons of variables are shared.
     //EDI_render_SelectionAndCursor();
-    const cursorCanvas = editor.cursor_canvas;
-    const ctx = editor.cursor_canvasCtx;
+    const cursorCanvas = cursor_canvas;
+    const ctx = cursor_canvasCtx;
     ctx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
 
     // --- STEP 1: RENDER SELECTION BOX BACKGROUND SPANS ---
     // (Assuming you track a selection range from anchorLine/Col to focusLine/Col)
 
-    const local_lineHeight = editor.lineHeight;
+    const local_lineHeight = lineHeight;
     let vertical = -(EDI_lastReadNumber_scrollTop % local_lineHeight);
-    const startLineIndex = editor.virtualIndexLine;
-    const upperLineIndexExclusive = startLineIndex + editor.virtualCount;
+    const startLineIndex = virtualIndexLine;
+    const upperLineIndexExclusive = startLineIndex + virtualCount;
 
     if (EDI_cursor_hasSelection()) {
         // (Note: Make sure your EDI_createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
@@ -7666,9 +7662,9 @@ function EDI_render_SelectionAndCursor() {
     }
 
     // --- STEP 2: RENDER ACTIVE SOLID CURSOR LINE ---
-    const cursorLine = editor.cursor_indexLine;
+    const cursorLine = cursor_indexLine;
     if (cursorLine >= startLineIndex && cursorLine < upperLineIndexExclusive) {
-        const cursorX = (editor.cursorVisualColumnIndex * EDI_characterWidth) - EDI_lastReadNumber_scrollLeft;
+        const cursorX = (cursorVisualColumnIndex * EDI_characterWidth) - EDI_lastReadNumber_scrollLeft;
         const cursorY = -(EDI_lastReadNumber_scrollTop % local_lineHeight) + ((cursorLine - startLineIndex) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
@@ -7676,8 +7672,8 @@ function EDI_render_SelectionAndCursor() {
     }
 
     if (autocomplete.exists) {
-        const newY = (editor.cursor_indexLine + 1) * editor.lineHeight;
-        const newX = editor.cursorVisualColumnIndex * EDI_characterWidth;
+        const newY = (cursor_indexLine + 1) * lineHeight;
+        const newX = cursorVisualColumnIndex * EDI_characterWidth;
         autocomplete.rootElement.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
     }
 }
@@ -7688,28 +7684,28 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
     // (Assuming you track a selection range from anchorLine/Col to focusLine/Col)
     ctx.fillStyle = 'rgba(197, 198, 140, 0.25)'; // Highlight tint color
 
-    let start = editor.cursor_selectionAnchor;
+    let start = cursor_selectionAnchor;
     EDI_ret_getLineAndColumnIndices_raw(start);
-    let startLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-    let startLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+    let startLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+    let startLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
     let startLine = startLineAndColumnIndices_indexLine;
     let startColumn = startLineAndColumnIndices_indexColumn;
-    let start_visualColumnStart = editor.cursor_selectionIndexAnchorColumnVISUAL;
+    let start_visualColumnStart = cursor_selectionIndexAnchorColumnVISUAL;
 
-    let end = editor.cursor_selectionEnd;
+    let end = cursor_selectionEnd;
     EDI_ret_getLineAndColumnIndices_raw(end);
-    let endLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-    let endLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+    let endLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+    let endLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
     let INCLUSIVEendLine = endLineAndColumnIndices_indexLine;
     let INCLUSIVEendColumn = endLineAndColumnIndices_indexColumn;
-    let end_visualColumnStart = editor.cursor_selectionIndexEndColumnVISUAL;
+    let end_visualColumnStart = cursor_selectionIndexEndColumnVISUAL;
 
     // # Virtualization
-    if (startLine < editor.virtualIndexLine) {
-        startLine = editor.virtualIndexLine;
+    if (startLine < virtualIndexLine) {
+        startLine = virtualIndexLine;
         startColumn = 0;
     }
-    let lastIndexLineBeingShown = editor.virtualIndexLine + editor.virtualCount - 1;
+    let lastIndexLineBeingShown = virtualIndexLine + virtualCount - 1;
     if (INCLUSIVEendLine > lastIndexLineBeingShown) {
         INCLUSIVEendLine = lastIndexLineBeingShown;
         INCLUSIVEendColumn = EDI_getLastValidIndexColumn_raw(INCLUSIVEendLine);
@@ -7744,12 +7740,12 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
 
 
     if (startLine === INCLUSIVEendLine) {
-        //lineSelectionDiv.style.transform = `translate(${start_visualColumnStart * EDI_characterWidth}px, ${editor.lineHeight * startLine}px)`;
+        //lineSelectionDiv.style.transform = `translate(${start_visualColumnStart * EDI_characterWidth}px, ${lineHeight * startLine}px)`;
         //lineSelectionDiv.style.width = (end_visualColumnStart - start_visualColumnStart) * EDI_characterWidth + 'px';
 
 
-        let selStartCol = start_visualColumnStart + editor.indent_smallSelectionOffset;
-        let selEndCol = end_visualColumnStart + editor.indent_largeSelectionOffset;
+        let selStartCol = start_visualColumnStart + indent_smallSelectionOffset;
+        let selEndCol = end_visualColumnStart + indent_largeSelectionOffset;
 
         
 
@@ -7768,12 +7764,12 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         {
         // start line
         //lineSelectionDiv = textSelectionDiv.children[childDivIndex++];
-        //lineSelectionDiv.style.transform = `translate(${start_visualColumnStart * EDI_characterWidth}px, ${editor.lineHeight * startLine}px)`;
+        //lineSelectionDiv.style.transform = `translate(${start_visualColumnStart * EDI_characterWidth}px, ${lineHeight * startLine}px)`;
         EDI_ret_getLineBoundaryPositions_raw(startLine);
-        let lineVisualWidth = EDI_getEntireLineVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+        let lineVisualWidth = EDI_getEntireLineVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
         
-        const selStartCol = start_visualColumnStart + editor.indent_smallSelectionOffset;
-        const selEndCol = lineVisualWidth + editor.indent_smallSelectionOffset;
+        const selStartCol = start_visualColumnStart + indent_smallSelectionOffset;
+        const selEndCol = lineVisualWidth + indent_smallSelectionOffset;
         //
         // Fast Monospace Layout Math: Multiply columns directly by character width!
         const x = selStartCol * EDI_characterWidth;
@@ -7789,9 +7785,9 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         // between lines
         for (var lineI = startLine + 1; lineI < INCLUSIVEendLine; lineI++) {
             //lineSelectionDiv = textSelectionDiv.children[childDivIndex++];
-            //lineSelectionDiv.style.transform = `translate(0px, ${editor.lineHeight * lineI}px)`;
+            //lineSelectionDiv.style.transform = `translate(0px, ${lineHeight * lineI}px)`;
             EDI_ret_getLineBoundaryPositions_raw(lineI);
-            let lineVisualWidth = EDI_getEntireLineVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+            let lineVisualWidth = EDI_getEntireLineVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
             //lineSelectionDiv.style.width = (lineVisualWidth + 1) * EDI_characterWidth + 'px';
 
             const selStartCol = 0;
@@ -7810,13 +7806,13 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
         {
         // end line
         //lineSelectionDiv = textSelectionDiv.children[childDivIndex++];
-        //lineSelectionDiv.style.transform = `translate(0px, ${editor.lineHeight * INCLUSIVEendLine}px)`;
+        //lineSelectionDiv.style.transform = `translate(0px, ${lineHeight * INCLUSIVEendLine}px)`;
         //lineSelectionDiv.style.width = end_visualColumnStart * EDI_characterWidth + 'px';
 
         let selEndCol = end_visualColumnStart;
 
-        if (end !== editor.ret_getLineBoundaryPositions_start) { // you don't need this cause the offset would just be 0?
-            selEndCol += editor.indent_largeSelectionOffset;
+        if (end !== ret_getLineBoundaryPositions_start) { // you don't need this cause the offset would just be 0?
+            selEndCol += indent_largeSelectionOffset;
 
             // - [ ] amount of insertion increase large by
             // - [ ] if small line index track amount diff'd and then sub or add
@@ -7848,17 +7844,17 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
   const scrollLeft = EDI_lastReadNumber_scrollLeft;
   const charWidth = EDI_characterWidth;
 
-  let start = editor.cursor_selectionAnchor;
+  let start = cursor_selectionAnchor;
   EDI_ret_getLineAndColumnIndices_raw(start);
-  let startLine = editor.ret_getLineAndColumnIndices_indexLine;
-  let startColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-  let start_visualColumnStart = editor.cursor_selectionIndexAnchorColumnVISUAL;
+  let startLine = ret_getLineAndColumnIndices_indexLine;
+  let startColumn = ret_getLineAndColumnIndices_indexColumn;
+  let start_visualColumnStart = cursor_selectionIndexAnchorColumnVISUAL;
 
-  let end = editor.cursor_selectionEnd;
+  let end = cursor_selectionEnd;
   EDI_ret_getLineAndColumnIndices_raw(end);
-  let INCLUSIVEendLine = editor.ret_getLineAndColumnIndices_indexLine;
-  let INCLUSIVEendColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-  let end_visualColumnStart = editor.cursor_selectionIndexEndColumnVISUAL;
+  let INCLUSIVEendLine = ret_getLineAndColumnIndices_indexLine;
+  let INCLUSIVEendColumn = ret_getLineAndColumnIndices_indexColumn;
+  let end_visualColumnStart = cursor_selectionIndexEndColumnVISUAL;
 
   // 1. Normalize backward selections FIRST before clamping to viewport
   if (start > end) {
@@ -7880,8 +7876,8 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
   }
 
   // 2. Clamp to visible vertical viewport AFTER normalization
-  const firstVisibleLine = editor.virtualIndexLine;
-  const lastIndexLineBeingShown = firstVisibleLine + editor.virtualCount - 1;
+  const firstVisibleLine = virtualIndexLine;
+  const lastIndexLineBeingShown = firstVisibleLine + virtualCount - 1;
 
   if (startLine < firstVisibleLine) {
     startLine = firstVisibleLine;
@@ -7893,8 +7889,8 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
     INCLUSIVEendColumn = EDI_getLastValidIndexColumn_raw(INCLUSIVEendLine);
     EDI_ret_getLineBoundaryPositions_raw(INCLUSIVEendLine);
     end_visualColumnStart = EDI_getEntireLineVisualWidth(
-      editor.ret_getLineBoundaryPositions_start,
-      editor.ret_getLineBoundaryPositions_end
+      ret_getLineBoundaryPositions_start,
+      ret_getLineBoundaryPositions_end
     ) + 1;
   }
 
@@ -7911,8 +7907,8 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
     // Start line
     EDI_ret_getLineBoundaryPositions_raw(startLine);
     const startLineVisualWidth = EDI_getEntireLineVisualWidth(
-      editor.ret_getLineBoundaryPositions_start,
-      editor.ret_getLineBoundaryPositions_end
+      ret_getLineBoundaryPositions_start,
+      ret_getLineBoundaryPositions_end
     );
     const startX = (start_visualColumnStart * charWidth) - scrollLeft;
     const startWidth = (startLineVisualWidth - start_visualColumnStart + 1) * charWidth;
@@ -7923,8 +7919,8 @@ function EDI_createStyleForSelection(ctx, viewportY, local_lineHeight, firstVirt
     for (let lineI = startLine + 1; lineI < INCLUSIVEendLine; lineI++) {
       EDI_ret_getLineBoundaryPositions_raw(lineI);
       const lineVisualWidth = EDI_getEntireLineVisualWidth(
-        editor.ret_getLineBoundaryPositions_start,
-        editor.ret_getLineBoundaryPositions_end
+        ret_getLineBoundaryPositions_start,
+        ret_getLineBoundaryPositions_end
       );
       const midX = -scrollLeft;
       const midWidth = (lineVisualWidth + 1) * charWidth;
@@ -7960,8 +7956,8 @@ function EDI_drawCursor(NOTscrollCursorIntoView) {
     EDI_render_SelectionAndCursor();
     
 
-    //if (newY !== editor.cursor_cursorTranslateYValue) {
-    //    editor.cursor_cursorTranslateYValue = newY;
+    //if (newY !== cursor_cursorTranslateYValue) {
+    //    cursor_cursorTranslateYValue = newY;
     //    EDI_cursor_caretRow.style.transform = `translateY(${newY}px)`;
     //}
 
@@ -7976,7 +7972,7 @@ function EDI_drawCursor(NOTscrollCursorIntoView) {
     //    EDI_scrollCursorIntoView();
     //}
 
-    /*if (editor.isChecking_cursorBlinkTrailingEdge === 0) {
+    /*if (isChecking_cursorBlinkTrailingEdge === 0) {
         // Why track "isChecking_..." anymore if you're doing this clearTimeout logic?
         // Because the assumption is that I was wrong about how expensive 'clearTimeout' and 'setTimeout' were
         // with respect to when the timeout doesn't end up being executed due to repeatedly setting and cancelling over and over.
@@ -7984,7 +7980,7 @@ function EDI_drawCursor(NOTscrollCursorIntoView) {
         // That is not to say however that my modifications to the UI are not expensive.
         // So I don't want to change more than 1 variable at a time here.
         //
-        editor.isChecking_cursorBlinkTrailingEdge = 1;
+        isChecking_cursorBlinkTrailingEdge = 1;
         EDI_cursor_cursorElement.style.animationPlayState = 'paused';
         const animations = EDI_cursor_cursorElement.getAnimations();
         if (animations.length > 0) {
@@ -7997,8 +7993,8 @@ function EDI_drawCursor(NOTscrollCursorIntoView) {
     // And maybe there is more to it than just an 'id' on the JavaScript side of things but I'm just modifying my assumptions a bit
     // based on new knowledge I've gained and seeing where it leads.
     //
-    clearTimeout(editor.cursorBlinkingTrailingEdgeTimeoutId);
-    editor.cursorBlinkingTrailingEdgeTimeoutId = setTimeout(EDI_cursorBlinkingTrailingEdge, 500);
+    clearTimeout(cursorBlinkingTrailingEdgeTimeoutId);
+    cursorBlinkingTrailingEdgeTimeoutId = setTimeout(EDI_cursorBlinkingTrailingEdge, 500);
 
 /*
 - [ ] Further necessary details:
@@ -8033,9 +8029,9 @@ function EDI_scrollCursorIntoView() {
     const usableWidth = viewportWidth - gutterWidth;
 
     // 2. Fetch your current cursor structural position data
-    const cursorLine = editor.cursor_indexLine;
-    const cursorCol = editor.cursor_indexColumn;
-    const local_lineHeight = editor.lineHeight;
+    const cursorLine = cursor_indexLine;
+    const cursorCol = cursor_indexColumn;
+    const local_lineHeight = lineHeight;
 
     // 3. Compute the cursor's absolute layout coordinates inside the full document space
     const absoluteX = cursorCol * EDI_characterWidth;
@@ -8078,24 +8074,24 @@ function EDI_draw_cursor_debug() {
     // TODO: This logic has way too much overhead to be in this function.
     let text = '';
 
-    text += '(' + editor.cursor_indexLine + ', ' + editor.cursor_indexColumn + ')';
+    text += '(' + cursor_indexLine + ', ' + cursor_indexColumn + ')';
     
-    if (editor.settings_editorDebugShowAdjacentCharacters) {
-        //let previous = EDI_getCharacterPrevious(editor.cursor_indexColumn, EDI_getPositionIndex_cursor_raw());
+    if (settings_editorDebugShowAdjacentCharacters) {
+        //let previous = EDI_getCharacterPrevious(cursor_indexColumn, EDI_getPositionIndex_cursor_raw());
         //if (previous === '\n') previous = '\\n';
         //else if (previous === '\t') previous = '\\t';
-        //let current = EDI_getCharacterCurrent(editor.cursor_indexColumn, EDI_getPositionIndex_cursor_raw(), EDI_getLineEnd_pos_raw(editor.cursor_indexLine));
+        //let current = EDI_getCharacterCurrent(cursor_indexColumn, EDI_getPositionIndex_cursor_raw(), EDI_getLineEnd_pos_raw(cursor_indexLine));
         //if (current === '\n') current = '\\n';
         //else if (current === '\t') current = '\\t';
         //text += ' | (' + previous + ', ' + current + ')';
-        text += 'editor.settings_editorDebugShowAdjacentCharacters_is_not_implemented';
+        text += 'settings_editorDebugShowAdjacentCharacters_is_not_implemented';
     }
 
-    text += ' | (' + editor.cursorVisualColumnIndex + ')';
+    text += ' | (' + cursorVisualColumnIndex + ')';
     
-    text += ' | (' + editor.cursor_editLength_characters + ')';
+    text += ' | (' + cursor_editLength_characters + ')';
 
-    text += ' | (' + editor.longestLine_indexLine + ', ' + editor.longestLine_length + ')';
+    text += ' | (' + longestLine_indexLine + ', ' + longestLine_length + ')';
 
     const textNode = EDI_debug.firstChild;
     textNode.replaceData(0, textNode.length, text);
@@ -8103,21 +8099,21 @@ function EDI_draw_cursor_debug() {
 
 function EDI_render_do_Resize() {
     EDI_resizeCanvases(false /*heightIsUnchanged*/);
-    editor.recentBoundingClientRect_isNull = true;
+    recentBoundingClientRect_isNull = true;
 }
 
 export function EDI_onResize() {
-    if (editor.onResize_timer === 0) {
+    if (onResize_timer === 0) {
         // TODO: '109' has no meaning behind it...
         // ...TODO: Figure out how to get this to always trigger faster than the 200ms timeout of the scroll trailing edge...
         // ...lest thou receiveth many object allocation from scroll trailing edge. You see cause you see the syntax highlight happening while resizing.
-        editor.onResize_timer = setTimeout(EDI_onResize_startThrottleTimeout_aaa, 109);
+        onResize_timer = setTimeout(EDI_onResize_startThrottleTimeout_aaa, 109);
     }
 }
 
 function EDI_onResize_startThrottleTimeout_aaa() {
     EDI_render_request(2 /*RenderKind.Resize: 2*/);
-    editor.onResize_timer = 0;
+    onResize_timer = 0;
 }
 
 function EDI_onMouseDown(event) {
@@ -8126,10 +8122,10 @@ function EDI_onMouseDown(event) {
 
     // Whenever the user clicks your canvas, redirect focus to the textarea
     // Use preventScroll so the browser doesn't jump if the textarea is off-screen
-    editor.imeInput.focus({ preventScroll: true });
+    imeInput.focus({ preventScroll: true });
 
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
 
@@ -8141,26 +8137,26 @@ function EDI_onMouseDown(event) {
         AUTOCOMPLETE_hide();
     }
 
-    if (editor.recentBoundingClientRect_isNull) {
-        let boundingClientRect = editor.baseElement.getBoundingClientRect();
-        editor.recentBoundingClientRect_left = boundingClientRect.left;
-        editor.recentBoundingClientRect_top = boundingClientRect.top;
-        editor.recentBoundingClientRect_isNull = false;
+    if (recentBoundingClientRect_isNull) {
+        let boundingClientRect = baseElement.getBoundingClientRect();
+        recentBoundingClientRect_left = boundingClientRect.left;
+        recentBoundingClientRect_top = boundingClientRect.top;
+        recentBoundingClientRect_isNull = false;
     }
 
     if (event.button === 0) {
-        editor.mousemove_eventListener_isActive = 1;
-        editor.baseElement.addEventListener('mousemove', EDI_onMouseMove_WRAPIT);
+        mousemove_eventListener_isActive = 1;
+        baseElement.addEventListener('mousemove', EDI_onMouseMove_WRAPIT);
     }
     else if (event.button === 3) {
-        EDI_moveCursor_indexLine_indexColumn(editor.priorToLastJump_indexLine, editor.priorToLastJump_indexColumn);
+        EDI_moveCursor_indexLine_indexColumn(priorToLastJump_indexLine, priorToLastJump_indexColumn);
         return;
     }
 
-    let rY = event.clientY - editor.recentBoundingClientRect_top + EDI_lastReadNumber_scrollTop;
-    let rX = event.clientX - editor.recentBoundingClientRect_left - editor.gutterWidthTotal + EDI_lastReadNumber_scrollLeft;
+    let rY = event.clientY - recentBoundingClientRect_top + EDI_lastReadNumber_scrollTop;
+    let rX = event.clientX - recentBoundingClientRect_left - gutterWidthTotal + EDI_lastReadNumber_scrollLeft;
     
-    let indexLine = Math.floor(rY / editor.lineHeight);
+    let indexLine = Math.floor(rY / lineHeight);
     let indexColumn = Math.round(rX / EDI_characterWidth);
     let indexColumnVisual = indexColumn;
 
@@ -8173,25 +8169,25 @@ function EDI_onMouseDown(event) {
         indexColumnVisual = indexColumn;
     }
 
-    if (indexLine >= editor.lineEndPositionList_count) {
-        indexLine = editor.lineEndPositionList_count - 1;
+    if (indexLine >= lineEndPositionList_count) {
+        indexLine = lineEndPositionList_count - 1;
     }
 
     EDI_ret_getLineBoundaryPositions_raw(indexLine);
 
-    if (editor.cursor_indexLine === indexLine) {
+    if (cursor_indexLine === indexLine) {
         if (rX >= EDI_cursor_cursorTranslateXValue) {
-            EDI_ret_getIndexFromX_sameLine_newRxIsLarger(rX, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end, editor.cursor_indexColumn, editor.cursorVisualColumnIndex);
+            EDI_ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
         }
         else {
-            EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(rX, editor.ret_getLineBoundaryPositions_start, editor.cursor_indexColumn, editor.cursorVisualColumnIndex);
+            EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, cursor_indexColumn, cursorVisualColumnIndex);
         }
     }
     else {
-        EDI_ret_getIndexFromX_RESET(rX, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+        EDI_ret_getIndexFromX_RESET(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
     }
-    indexColumn = editor.ret_getIndexFromX_indexColumn;
-    indexColumnVisual = editor.ret_getIndexFromX_visualColumns;
+    indexColumn = ret_getIndexFromX_indexColumn;
+    indexColumnVisual = ret_getIndexFromX_visualColumns;
 
     let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(indexLine);
     if (indexColumn > lastValidIndexColumn) {
@@ -8199,22 +8195,22 @@ function EDI_onMouseDown(event) {
         indexColumnVisual = indexColumn;
     }
 
-    if (rX < -1 * editor.gutterPaddingRight) {
-        editor.detailRank = 3;
+    if (rX < -1 * EDI_gutterPaddingRight) {
+        detailRank = 3;
         EDI_onMouseDownDetailRankThree(event.button, event.shiftKey, indexLine, indexColumn);
         return;
     }
 
     if (event.detail % 3 === 0) {
-        editor.detailRank = 3;
+        detailRank = 3;
         EDI_onMouseDownDetailRankThree(event.button, event.shiftKey, indexLine, indexColumn);
     }
     else if (event.detail % 2 === 0) {
-        editor.detailRank = 2;
+        detailRank = 2;
         EDI_onMouseDownDetailRankTwo(event.button, event.shiftKey, indexLine, indexColumn, indexColumnVisual);
     }
     else {
-        editor.detailRank = 1;
+        detailRank = 1;
         EDI_onMouseDownDetailRankOne(event.button, event.shiftKey, indexLine, indexColumn, indexColumnVisual);
     }
 }
@@ -8225,23 +8221,23 @@ function EDI_onMouseDownDetailRankOne(event_button, event_shiftKey, indexLineCli
 
     if (event_shiftKey && !selectionPlusContextMenuCase) {
         if (!EDI_cursor_hasSelection()) {
-            editor.cursor_selectionAnchor = EDI_getPositionIndex_cursor_raw();
-            editor.cursor_selectionIndexAnchorColumnVISUAL = indexColumnVisual;
+            cursor_selectionAnchor = EDI_getPositionIndex_cursor_raw();
+            cursor_selectionIndexAnchorColumnVISUAL = indexColumnVisual;
         }
     }
 
     if (!selectionPlusContextMenuCase) {
-        editor.cursor_indexLine = indexLineClicked;
-        editor.cursor_indexColumn = indexColumnClicked;
-        editor.cursorVisualColumnIndex = indexColumnVisual;
-        editor.cursor_STORED_visualWidth = indexColumnVisual;
+        cursor_indexLine = indexLineClicked;
+        cursor_indexColumn = indexColumnClicked;
+        cursorVisualColumnIndex = indexColumnVisual;
+        cursor_STORED_visualWidth = indexColumnVisual;
     
-        editor.cursor_selectionEnd = EDI_getPositionIndex_cursor_raw();
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_selectionEnd = EDI_getPositionIndex_cursor_raw();
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
         if (!event_shiftKey) {
-            editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionAnchor = cursor_selectionEnd;
+            cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
         }
     }
 
@@ -8254,51 +8250,51 @@ function EDI_onMouseDownDetailRankTwo(event_button, event_shiftKey, indexLineCli
         return;
     }
 
-    editor.cursor_indexLine = indexLineClicked;
-    editor.cursor_indexColumn = indexColumnClicked;
-    editor.cursorVisualColumnIndex = indexColumnVisual;
+    cursor_indexLine = indexLineClicked;
+    cursor_indexColumn = indexColumnClicked;
+    cursorVisualColumnIndex = indexColumnVisual;
     let positionIndex = EDI_getPositionIndex_cursor_raw();
     
-    EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-    const line_start = editor.ret_getLineBoundaryPositions_start;
-    const line_end = editor.ret_getLineBoundaryPositions_end;
+    EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+    const line_start = ret_getLineBoundaryPositions_start;
+    const line_end = ret_getLineBoundaryPositions_end;
 
-    let leftCharacterKind = EDI_getCharacterPrevious_KIND(editor.cursor_indexColumn, positionIndex);
-    let rightCharacterKind = EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, positionIndex, line_end);
+    let leftCharacterKind = EDI_getCharacterPrevious_KIND(cursor_indexColumn, positionIndex);
+    let rightCharacterKind = EDI_getCharacterCurrent_KIND(cursor_indexColumn, positionIndex, line_end);
 
     if (leftCharacterKind === rightCharacterKind) {
         let goalCharacterKind = rightCharacterKind;
 
-        let tempIndexColumn = editor.cursor_indexColumn;
-        let tempIndexColumnVisual = editor.cursorVisualColumnIndex;
-        let tempPositionIndex = EDI_getPositionIndex_Overload(editor.cursor_indexLine, tempIndexColumn);
+        let tempIndexColumn = cursor_indexColumn;
+        let tempIndexColumnVisual = cursorVisualColumnIndex;
+        let tempPositionIndex = EDI_getPositionIndex_Overload(cursor_indexLine, tempIndexColumn);
         while (tempIndexColumn > 0) {
             tempIndexColumn--;
             tempIndexColumnVisual--; // TODO: if '\t'
             tempPositionIndex--;
             leftCharacterKind = EDI_getCharacterPrevious_KIND(tempIndexColumn, tempPositionIndex);
             if (leftCharacterKind !== goalCharacterKind) {
-                editor.cursor_selectionAnchor = tempPositionIndex;
-                editor.cursor_selectionIndexAnchorColumnVISUAL = tempIndexColumnVisual;
+                cursor_selectionAnchor = tempPositionIndex;
+                cursor_selectionIndexAnchorColumnVISUAL = tempIndexColumnVisual;
                 break;
             }
         }
 
         let lineLength = line_end - line_start;
         let rightWasFound = false;
-        tempIndexColumn = editor.cursor_indexColumn;
-        tempIndexColumnVisual = editor.cursorVisualColumnIndex;
-        tempPositionIndex = EDI_getPositionIndex_Overload(editor.cursor_indexLine, tempIndexColumn);
+        tempIndexColumn = cursor_indexColumn;
+        tempIndexColumnVisual = cursorVisualColumnIndex;
+        tempPositionIndex = EDI_getPositionIndex_Overload(cursor_indexLine, tempIndexColumn);
         while (tempIndexColumn < lineLength) {
             tempIndexColumn++;
             tempIndexColumnVisual++; // TODO: if '\t'
             tempPositionIndex++;
             rightCharacterKind = EDI_getCharacterCurrent_KIND(tempIndexColumn, tempPositionIndex, line_end);
             if (rightCharacterKind !== goalCharacterKind) {
-                editor.cursor_indexColumn = tempIndexColumn;
-                editor.cursor_selectionEnd = tempPositionIndex;
-                editor.cursor_selectionIndexEndColumnVISUAL = tempIndexColumnVisual;
-                editor.cursorVisualColumnIndex = tempIndexColumnVisual;
+                cursor_indexColumn = tempIndexColumn;
+                cursor_selectionEnd = tempPositionIndex;
+                cursor_selectionIndexEndColumnVISUAL = tempIndexColumnVisual;
+                cursorVisualColumnIndex = tempIndexColumnVisual;
                 rightWasFound = true;
                 break;
             }
@@ -8306,10 +8302,10 @@ function EDI_onMouseDownDetailRankTwo(event_button, event_shiftKey, indexLineCli
 
         if (!rightWasFound) {
             // end of line
-            editor.cursor_indexColumn = tempIndexColumn;
-            editor.cursor_selectionEnd = tempPositionIndex;
-            editor.cursor_selectionIndexEndColumnVISUAL = tempIndexColumnVisual;
-            editor.cursorVisualColumnIndex = tempIndexColumnVisual;
+            cursor_indexColumn = tempIndexColumn;
+            cursor_selectionEnd = tempPositionIndex;
+            cursor_selectionIndexEndColumnVISUAL = tempIndexColumnVisual;
+            cursorVisualColumnIndex = tempIndexColumnVisual;
         }
 
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
@@ -8317,46 +8313,46 @@ function EDI_onMouseDownDetailRankTwo(event_button, event_shiftKey, indexLineCli
     else if (leftCharacterKind > rightCharacterKind) {
         let goalCharacterKind = leftCharacterKind;
 
-        let tempIndexColumn = editor.cursor_indexColumn;
-        let tempIndexColumnVisual = editor.cursorVisualColumnIndex;
-        let originalPositionIndex = EDI_getPositionIndex_Overload(editor.cursor_indexLine, tempIndexColumn);
+        let tempIndexColumn = cursor_indexColumn;
+        let tempIndexColumnVisual = cursorVisualColumnIndex;
+        let originalPositionIndex = EDI_getPositionIndex_Overload(cursor_indexLine, tempIndexColumn);
         let tempPositionIndex = originalPositionIndex;
 
-        while (editor.cursor_indexColumn > 0) {
+        while (cursor_indexColumn > 0) {
             tempIndexColumn--;
             tempIndexColumnVisual--; // TODO: if '\t'
             tempPositionIndex--;
             leftCharacterKind = EDI_getCharacterPrevious_KIND(tempIndexColumn, tempPositionIndex);
             if (leftCharacterKind !== goalCharacterKind) {
-                editor.cursor_selectionAnchor = tempPositionIndex;
-                editor.cursor_selectionIndexAnchorColumnVISUAL = tempIndexColumnVisual;
+                cursor_selectionAnchor = tempPositionIndex;
+                cursor_selectionIndexAnchorColumnVISUAL = tempIndexColumnVisual;
                 break;
             }
         }
 
-        editor.cursor_selectionEnd = originalPositionIndex;
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_selectionEnd = originalPositionIndex;
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     }
     else {
         let goalCharacterKind = rightCharacterKind;
 
-        let positionIndex = EDI_getPositionIndex_Overload(editor.cursor_indexLine, editor.cursor_indexColumn);
-        editor.cursor_selectionAnchor = positionIndex;
-        editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
+        let positionIndex = EDI_getPositionIndex_Overload(cursor_indexLine, cursor_indexColumn);
+        cursor_selectionAnchor = positionIndex;
+        cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
 
         let lineLength = line_end - line_start;
         let rightWasFound = false;
 
-        while (editor.cursor_indexColumn < lineLength) {
-            editor.cursor_indexColumn++;
-            editor.cursorVisualColumnIndex++;
+        while (cursor_indexColumn < lineLength) {
+            cursor_indexColumn++;
+            cursorVisualColumnIndex++;
             positionIndex++;
-            rightCharacterKind = EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, positionIndex, line_end);
+            rightCharacterKind = EDI_getCharacterCurrent_KIND(cursor_indexColumn, positionIndex, line_end);
             if (rightCharacterKind !== goalCharacterKind) {
-                editor.cursor_selectionEnd = positionIndex;
-                editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+                cursor_selectionEnd = positionIndex;
+                cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
                 rightWasFound = true;
                 break;
             }
@@ -8364,24 +8360,24 @@ function EDI_onMouseDownDetailRankTwo(event_button, event_shiftKey, indexLineCli
 
         if (!rightWasFound) {
             // end of line
-            editor.cursor_selectionEnd = positionIndex;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionEnd = positionIndex;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         }
 
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     }
 
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        editor.detail_smallPosition = editor.cursor_selectionAnchor;
-        editor.detail_largePosition = editor.cursor_selectionEnd;
-        editor.detail_smallColumnVisual = editor.cursor_selectionIndexAnchorColumnVISUAL;
-        editor.detail_largeColumnVisual = editor.cursor_selectionIndexEndColumnVISUAL;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        detail_smallPosition = cursor_selectionAnchor;
+        detail_largePosition = cursor_selectionEnd;
+        detail_smallColumnVisual = cursor_selectionIndexAnchorColumnVISUAL;
+        detail_largeColumnVisual = cursor_selectionIndexEndColumnVISUAL;
     }
     else {
-        editor.detail_smallPosition = editor.cursor_selectionEnd;
-        editor.detail_largePosition = editor.cursor_selectionAnchor;
-        editor.detail_smallColumnVisual = editor.cursor_selectionIndexEndColumnVISUAL;
-        editor.detail_largeColumnVisual = editor.cursor_selectionIndexAnchorColumnVISUAL;
+        detail_smallPosition = cursor_selectionEnd;
+        detail_largePosition = cursor_selectionAnchor;
+        detail_smallColumnVisual = cursor_selectionIndexEndColumnVISUAL;
+        detail_largeColumnVisual = cursor_selectionIndexAnchorColumnVISUAL;
     }
 }
 
@@ -8391,114 +8387,114 @@ function EDI_onMouseDownDetailRankThree(event_button, event_shiftKey, indexLineC
         return;
     }
 
-    editor.cursor_indexLine = indexLineClicked;
-    editor.cursor_indexColumn = indexColumnClicked;
-    editor.cursorVisualColumnIndex = indexColumnClicked;
+    cursor_indexLine = indexLineClicked;
+    cursor_indexColumn = indexColumnClicked;
+    cursorVisualColumnIndex = indexColumnClicked;
     
-    editor.cursor_selectionAnchor = EDI_getPositionIndex_Overload(editor.cursor_indexLine, 0);
-    editor.cursor_selectionIndexAnchorColumnVISUAL = 0;
+    cursor_selectionAnchor = EDI_getPositionIndex_Overload(cursor_indexLine, 0);
+    cursor_selectionIndexAnchorColumnVISUAL = 0;
     
-    editor.detailRank3OriginLine = editor.cursor_indexLine;
+    detailRank3OriginLine = cursor_indexLine;
 
-    if (editor.cursor_indexLine === editor.lineEndPositionList_count - 1) {
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        editor.cursor_selectionEnd = editor.ret_getLineBoundaryPositions_end;
-        editor.cursor_selectionIndexEndColumnVISUAL = EDI_getEntireLineVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+    if (cursor_indexLine === lineEndPositionList_count - 1) {
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        cursor_selectionEnd = ret_getLineBoundaryPositions_end;
+        cursor_selectionIndexEndColumnVISUAL = EDI_getEntireLineVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     }
     else {
-        editor.cursor_indexLine++;
-        editor.cursor_indexColumn = 0;
-        editor.cursorVisualColumnIndex = 0;
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        editor.cursor_selectionEnd = editor.ret_getLineBoundaryPositions_start;
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_indexLine++;
+        cursor_indexColumn = 0;
+        cursorVisualColumnIndex = 0;
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        cursor_selectionEnd = ret_getLineBoundaryPositions_start;
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     }
 
-    if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-        editor.detail_smallPosition = editor.cursor_selectionAnchor;
-        editor.detail_largePosition = editor.cursor_selectionEnd;
-        editor.detail_smallColumnVisual = editor.cursor_selectionIndexAnchorColumnVISUAL;
-        editor.detail_largeColumnVisual = editor.cursor_selectionIndexEndColumnVISUAL;
+    if (cursor_selectionAnchor < cursor_selectionEnd) {
+        detail_smallPosition = cursor_selectionAnchor;
+        detail_largePosition = cursor_selectionEnd;
+        detail_smallColumnVisual = cursor_selectionIndexAnchorColumnVISUAL;
+        detail_largeColumnVisual = cursor_selectionIndexEndColumnVISUAL;
     }
     else {
-        editor.detail_smallPosition = editor.cursor_selectionEnd;
-        editor.detail_largePosition = editor.cursor_selectionAnchor;
-        editor.detail_smallColumnVisual = editor.cursor_selectionIndexEndColumnVISUAL;
-        editor.detail_largeColumnVisual = editor.cursor_selectionIndexAnchorColumnVISUAL;
+        detail_smallPosition = cursor_selectionEnd;
+        detail_largePosition = cursor_selectionAnchor;
+        detail_smallColumnVisual = cursor_selectionIndexEndColumnVISUAL;
+        detail_largeColumnVisual = cursor_selectionIndexAnchorColumnVISUAL;
     }
 }
 
 function EDI_onMouseMove_WRAPIT(event) {
-    if ((event.buttons & 1) && !editor.recentBoundingClientRect_isNull) {
+    if ((event.buttons & 1) && !recentBoundingClientRect_isNull) {
         // TODO: Consider short circuiting at via event.clientX and clientY by tracking the necessary thresholds for the cursor position to pass rather than the previous and current indices. (you can possibly thereby skip the calculation of the indices entirely for the redundant events).
         // TODO: Is it correct to use the cursor's indexLine and indexColumn directly as a means of determining redundancy? I worry about odd interactions, but I have no proof that such an odd interaction could exist.
 
-        let rX = Math.max(0, event.clientX - editor.recentBoundingClientRect_left - editor.gutterWidthTotal + EDI_lastReadNumber_scrollLeft);
-        let rY = Math.max(0, event.clientY - editor.recentBoundingClientRect_top + EDI_lastReadNumber_scrollTop);
+        let rX = Math.max(0, event.clientX - recentBoundingClientRect_left - gutterWidthTotal + EDI_lastReadNumber_scrollLeft);
+        let rY = Math.max(0, event.clientY - recentBoundingClientRect_top + EDI_lastReadNumber_scrollTop);
 
         let indexColumn = Math.round(rX / EDI_characterWidth);
-        let indexLine = Math.floor(rY / editor.lineHeight);
+        let indexLine = Math.floor(rY / lineHeight);
         let indexColumnVisual = indexColumn;
 
-        if (indexLine >= editor.lineEndPositionList_count) {
-            indexLine = editor.lineEndPositionList_count - 1;
+        if (indexLine >= lineEndPositionList_count) {
+            indexLine = lineEndPositionList_count - 1;
         }
 
         EDI_ret_getLineBoundaryPositions_raw(indexLine);
 
-        if (editor.cursor_indexLine === indexLine) {
+        if (cursor_indexLine === indexLine) {
             if (rX >= EDI_cursor_cursorTranslateXValue) {
-                EDI_ret_getIndexFromX_sameLine_newRxIsLarger(rX, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end, editor.cursor_indexColumn, editor.cursorVisualColumnIndex);
+                EDI_ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
             }
             else {
-                EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(rX, editor.ret_getLineBoundaryPositions_start, editor.cursor_indexColumn, editor.cursorVisualColumnIndex);
+                EDI_ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, cursor_indexColumn, cursorVisualColumnIndex);
             }
         }
         else {
-            EDI_ret_getIndexFromX_RESET(rX, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+            EDI_ret_getIndexFromX_RESET(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
         }
-        indexColumn = editor.ret_getIndexFromX_indexColumn;
-        indexColumnVisual = editor.ret_getIndexFromX_visualColumns;
+        indexColumn = ret_getIndexFromX_indexColumn;
+        indexColumnVisual = ret_getIndexFromX_visualColumns;
 
         let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(indexLine);
         if (indexColumn > lastValidIndexColumn) {
             indexColumn = lastValidIndexColumn;
         }
 
-        if (editor.cursor_indexLine === indexLine && editor.cursor_indexColumn === indexColumn) {
+        if (cursor_indexLine === indexLine && cursor_indexColumn === indexColumn) {
             return;
         }
         
-        editor.cursor_indexLine = indexLine;
-        editor.cursor_indexColumn = indexColumn;
-        editor.cursorVisualColumnIndex = indexColumnVisual;
+        cursor_indexLine = indexLine;
+        cursor_indexColumn = indexColumn;
+        cursorVisualColumnIndex = indexColumnVisual;
 
-        if (editor.detailRank === 3) {
+        if (detailRank === 3) {
             EDI_onMouseMoveDetailRankThree(indexLine, indexColumn);
         }
-        else if (editor.detailRank === 2) {
+        else if (detailRank === 2) {
             EDI_onMouseMoveDetailRankTwo(indexLine, indexColumn, indexColumnVisual);
         }
-        else if (editor.detailRank === 1) {
+        else if (detailRank === 1) {
             EDI_onMouseMoveDetailRankOne(indexLine, indexColumn, indexColumnVisual);
         }
     }
     else {
-        editor.mousemove_eventListener_isActive = 0;
-        editor.baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);
+        mousemove_eventListener_isActive = 0;
+        baseElement.removeEventListener('mousemove', EDI_onMouseMove_WRAPIT);
     }
 }
 
 function EDI_onMouseMoveDetailRankOne(indexLineClicked, indexColumnClicked, indexColumnVisual) {
     // TODO: These two sets the ones to line and column seem redundant weren't these just done by the original EDI_onMouseMove_WRAPIT?
-    editor.cursor_indexLine = indexLineClicked;
-    editor.cursor_indexColumn = indexColumnClicked;
-    editor.cursorVisualColumnIndex = indexColumnVisual;
+    cursor_indexLine = indexLineClicked;
+    cursor_indexColumn = indexColumnClicked;
+    cursorVisualColumnIndex = indexColumnVisual;
 
-    editor.cursor_selectionEnd = EDI_getPositionIndex_cursor_raw();
-    editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+    cursor_selectionEnd = EDI_getPositionIndex_cursor_raw();
+    cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
     EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
 }
@@ -8506,99 +8502,99 @@ function EDI_onMouseMoveDetailRankOne(indexLineClicked, indexColumnClicked, inde
 function EDI_onMouseMoveDetailRankTwo(indexLineClicked, indexColumnClicked, indexColumnVisual) {
     let nextPositionIndex = EDI_getPositionIndex_Overload(indexLineClicked, indexColumnClicked);
 
-    if (nextPositionIndex < editor.detail_smallPosition) {
-        if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-            editor.cursor_selectionAnchor = editor.detail_largePosition;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.detail_largeColumnVisual;
+    if (nextPositionIndex < detail_smallPosition) {
+        if (cursor_selectionAnchor < cursor_selectionEnd) {
+            cursor_selectionAnchor = detail_largePosition;
+            cursor_selectionIndexAnchorColumnVISUAL = detail_largeColumnVisual;
         }
 
-        editor.cursor_indexLine = indexLineClicked;
-        editor.cursor_indexColumn = indexColumnClicked;
-        editor.cursorVisualColumnIndex = indexColumnClicked;
+        cursor_indexLine = indexLineClicked;
+        cursor_indexColumn = indexColumnClicked;
+        cursorVisualColumnIndex = indexColumnClicked;
         let positionIndex = nextPositionIndex;
 
-        editor.cursor_selectionEnd = positionIndex;
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_selectionEnd = positionIndex;
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
-        let goalCharacterKind = EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, positionIndex, EDI_getLineEnd_pos_raw(editor.cursor_indexLine));
+        let goalCharacterKind = EDI_getCharacterCurrent_KIND(cursor_indexColumn, positionIndex, EDI_getLineEnd_pos_raw(cursor_indexLine));
         let leftWasFound = false;
         let tempPositionIndex = positionIndex;
 
-        while (editor.cursor_indexColumn > 0) {
-            let leftCharacterKind = EDI_getCharacterPrevious_KIND(editor.cursor_indexColumn, tempPositionIndex);
+        while (cursor_indexColumn > 0) {
+            let leftCharacterKind = EDI_getCharacterPrevious_KIND(cursor_indexColumn, tempPositionIndex);
             if (leftCharacterKind !== goalCharacterKind) {
-                editor.cursor_selectionEnd = tempPositionIndex;
-                editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+                cursor_selectionEnd = tempPositionIndex;
+                cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
                 leftWasFound = true;
                 break;
             }
             tempPositionIndex--;
-            editor.cursor_indexColumn--;
-            editor.cursorVisualColumnIndex--;
+            cursor_indexColumn--;
+            cursorVisualColumnIndex--;
         }
 
         if (!leftWasFound) {
-            editor.cursor_selectionEnd = tempPositionIndex;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionEnd = tempPositionIndex;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         }
     }
-    else if (nextPositionIndex > editor.detail_largePosition) {
-        if (editor.cursor_selectionAnchor > editor.cursor_selectionEnd) {
-            editor.cursor_selectionAnchor = editor.detail_smallPosition;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.detail_smallColumnVisual;
+    else if (nextPositionIndex > detail_largePosition) {
+        if (cursor_selectionAnchor > cursor_selectionEnd) {
+            cursor_selectionAnchor = detail_smallPosition;
+            cursor_selectionIndexAnchorColumnVISUAL = detail_smallColumnVisual;
         }
 
-        editor.cursor_indexLine = indexLineClicked;
-        editor.cursor_indexColumn = indexColumnClicked;
-        editor.cursorVisualColumnIndex = indexColumnVisual;
+        cursor_indexLine = indexLineClicked;
+        cursor_indexColumn = indexColumnClicked;
+        cursorVisualColumnIndex = indexColumnVisual;
         let positionIndex = nextPositionIndex;
 
-        editor.cursor_selectionEnd = positionIndex;
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_selectionEnd = positionIndex;
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
-        let leftCharacterKind = EDI_getCharacterPrevious_KIND(editor.cursor_indexColumn, positionIndex);
+        let leftCharacterKind = EDI_getCharacterPrevious_KIND(cursor_indexColumn, positionIndex);
         let goalCharacterKind = leftCharacterKind;
 
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        const line_end = editor.ret_getLineBoundaryPositions_end;
-        let lineLength = line_end - editor.ret_getLineBoundaryPositions_start;
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        const line_end = ret_getLineBoundaryPositions_end;
+        let lineLength = line_end - ret_getLineBoundaryPositions_start;
         let rightWasFound = false;
 
         let tempPositionIndex = positionIndex;
-        while (editor.cursor_indexColumn < lineLength) {
-            let rightCharacterKind = EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, tempPositionIndex, line_end);
+        while (cursor_indexColumn < lineLength) {
+            let rightCharacterKind = EDI_getCharacterCurrent_KIND(cursor_indexColumn, tempPositionIndex, line_end);
             if (rightCharacterKind !== goalCharacterKind) {
-                editor.cursor_selectionEnd = tempPositionIndex;
-                //editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+                cursor_selectionEnd = tempPositionIndex;
+                //cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
                 rightWasFound = true;
                 break;
             }
             tempPositionIndex++;
-            editor.cursor_indexColumn++;
-            editor.cursorVisualColumnIndex++;
-            editor.cursor_selectionIndexEndColumnVISUAL++; // TODO: '\t'
+            cursor_indexColumn++;
+            cursorVisualColumnIndex++;
+            cursor_selectionIndexEndColumnVISUAL++; // TODO: '\t'
         }
 
         if (!rightWasFound) {
             // end of line
-            editor.cursor_selectionEnd = tempPositionIndex;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionEnd = tempPositionIndex;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         }
     }
     else {
-        if (editor.cursor_selectionAnchor > editor.cursor_selectionEnd) {
-            editor.cursor_selectionAnchor = editor.detail_smallPosition;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.detail_smallColumnVisual;
+        if (cursor_selectionAnchor > cursor_selectionEnd) {
+            cursor_selectionAnchor = detail_smallPosition;
+            cursor_selectionIndexAnchorColumnVISUAL = detail_smallColumnVisual;
         }
 
-        EDI_ret_getLineAndColumnIndices_raw(editor.detail_largePosition);
-        let largeLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-        let largeLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-        editor.cursor_indexLine = largeLineAndColumnIndices_indexLine;
-        editor.cursor_indexColumn = largeLineAndColumnIndices_indexColumn;
-        editor.cursorVisualColumnIndex = editor.detail_largeColumnVisual;
-        editor.cursor_selectionEnd = editor.detail_largePosition;
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        EDI_ret_getLineAndColumnIndices_raw(detail_largePosition);
+        let largeLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+        let largeLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+        cursor_indexLine = largeLineAndColumnIndices_indexLine;
+        cursor_indexColumn = largeLineAndColumnIndices_indexColumn;
+        cursorVisualColumnIndex = detail_largeColumnVisual;
+        cursor_selectionEnd = detail_largePosition;
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
     }
 
     EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
@@ -8606,91 +8602,91 @@ function EDI_onMouseMoveDetailRankTwo(indexLineClicked, indexColumnClicked, inde
 
 function EDI_onMouseMoveDetailRankThree(indexLineClicked, indexColumnClicked) {
     // TODO: I remember this being bugged I think it makes sense why. You're checking if the cursor is exactly at the threshold rather than determining if the distance from previous event to this one puts you past the threshold.
-    if (indexLineClicked === editor.detailRank3OriginLine) {
+    if (indexLineClicked === detailRank3OriginLine) {
         // TODO: 'cursor.positionIndex' is incorrect there is no such field, but was this referring to the clicked position or the position that the cursor currently is at...
         // ...it is presumed to be the position that the cursor is currently at because it would explain the bug where if you move the cursor somewhere that the mouse move events don't get
         // sent then bring your mouse back into a place where they do you'll snap ahead by some indices and skip the threshold and it visually bugs.
         // You could attach to I think it is window? but then I'm wondering if a race condition could ever occur.
         // so you'd probably want to do both attach to window and protect against large movements that skip the exact threshold when transitioning.
         //
-        if (EDI_getPositionIndex_cursor_raw() !== editor.detail_smallPosition) {
-            EDI_ret_getLineAndColumnIndices_raw(editor.detail_smallPosition);
-            let smallLineAndColumnPositionIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-            let smallLineAndColumnPositionIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-            editor.cursor_indexLine = smallLineAndColumnPositionIndices_indexLine;
-            editor.cursor_indexColumn = smallLineAndColumnPositionIndices_indexColumn;
-            editor.cursorVisualColumnIndex = smallLineAndColumnPositionIndices_indexColumn;
+        if (EDI_getPositionIndex_cursor_raw() !== detail_smallPosition) {
+            EDI_ret_getLineAndColumnIndices_raw(detail_smallPosition);
+            let smallLineAndColumnPositionIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+            let smallLineAndColumnPositionIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+            cursor_indexLine = smallLineAndColumnPositionIndices_indexLine;
+            cursor_indexColumn = smallLineAndColumnPositionIndices_indexColumn;
+            cursorVisualColumnIndex = smallLineAndColumnPositionIndices_indexColumn;
         }
 
-        if (editor.cursor_selectionEnd !== editor.detail_smallPosition) {
-            editor.cursor_selectionEnd = editor.detail_smallPosition;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        if (cursor_selectionEnd !== detail_smallPosition) {
+            cursor_selectionEnd = detail_smallPosition;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         }
 
-        if (editor.cursor_selectionAnchor !== editor.detail_largePosition) {
-            editor.cursor_selectionAnchor = editor.detail_largePosition;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
+        if (cursor_selectionAnchor !== detail_largePosition) {
+            cursor_selectionAnchor = detail_largePosition;
+            cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
         }
 
         EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
     }
-    else if (indexLineClicked < editor.detailRank3OriginLine) {
-        if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-            EDI_ret_getLineAndColumnIndices_raw(editor.detail_smallPosition);
-            let smallLineAndColumnPositionIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-            let smallLineAndColumnPositionIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
+    else if (indexLineClicked < detailRank3OriginLine) {
+        if (cursor_selectionAnchor < cursor_selectionEnd) {
+            EDI_ret_getLineAndColumnIndices_raw(detail_smallPosition);
+            let smallLineAndColumnPositionIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+            let smallLineAndColumnPositionIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
 
-            editor.cursor_indexLine = smallLineAndColumnPositionIndices_indexLine;
-            editor.cursor_indexColumn = smallLineAndColumnPositionIndices_indexColumn;
-            editor.cursorVisualColumnIndex = smallLineAndColumnPositionIndices_indexColumn;
+            cursor_indexLine = smallLineAndColumnPositionIndices_indexLine;
+            cursor_indexColumn = smallLineAndColumnPositionIndices_indexColumn;
+            cursorVisualColumnIndex = smallLineAndColumnPositionIndices_indexColumn;
 
-            editor.cursor_selectionEnd = editor.detail_smallPosition;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionEnd = detail_smallPosition;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
             EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
         }
 
-        editor.cursor_indexLine = indexLineClicked;
-        editor.cursor_indexColumn = 0;
-        editor.cursorVisualColumnIndex = 0;
+        cursor_indexLine = indexLineClicked;
+        cursor_indexColumn = 0;
+        cursorVisualColumnIndex = 0;
 
-        editor.cursor_selectionEnd = EDI_getPositionIndex_Overload(indexLineClicked, 0);
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_selectionEnd = EDI_getPositionIndex_Overload(indexLineClicked, 0);
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
 
         EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
     }
-    else if (indexLineClicked > editor.detailRank3OriginLine) {
+    else if (indexLineClicked > detailRank3OriginLine) {
 
-        if (editor.cursor_selectionAnchor !== editor.detail_smallPosition) {
-            editor.cursor_selectionAnchor = editor.detail_smallPosition;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
+        if (cursor_selectionAnchor !== detail_smallPosition) {
+            cursor_selectionAnchor = detail_smallPosition;
+            cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
         }
 
-        editor.cursor_indexLine = indexLineClicked;
-        editor.cursor_indexColumn = indexColumnClicked;
-        editor.cursorVisualColumnIndex = indexColumnClicked;
+        cursor_indexLine = indexLineClicked;
+        cursor_indexColumn = indexColumnClicked;
+        cursorVisualColumnIndex = indexColumnClicked;
         let positionIndex = EDI_getPositionIndex_Overload(indexLineClicked, indexColumnClicked);
 
         // move to end of line...
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        let lineLength = editor.ret_getLineBoundaryPositions_end - editor.ret_getLineBoundaryPositions_start;
-        positionIndex += lineLength - editor.cursor_indexColumn;
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        let lineLength = ret_getLineBoundaryPositions_end - ret_getLineBoundaryPositions_start;
+        positionIndex += lineLength - cursor_indexColumn;
 
-        if (editor.cursor_indexLine === editor.lineEndPositionList_count - 1) {
-            editor.cursor_indexColumn = lineLength;
-            editor.cursorVisualColumnIndex = lineLength;
-            editor.cursor_selectionEnd = positionIndex;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        if (cursor_indexLine === lineEndPositionList_count - 1) {
+            cursor_indexColumn = lineLength;
+            cursorVisualColumnIndex = lineLength;
+            cursor_selectionEnd = positionIndex;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         }
         else {
             // wrap to the next line
-            editor.cursor_indexLine++;
-            editor.cursor_indexColumn = 0;
-            editor.cursorVisualColumnIndex = 0;
+            cursor_indexLine++;
+            cursor_indexColumn = 0;
+            cursorVisualColumnIndex = 0;
             positionIndex++;
 
-            editor.cursor_selectionEnd = positionIndex;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionEnd = positionIndex;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
         }
 
         EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
@@ -8705,15 +8701,15 @@ function EDI_onMouseMoveDetailRankThree(indexLineClicked, indexColumnClicked) {
  * 
  * Returns the 'endExclusiveIndentationIndexColumn' of the indentation i.e.: "the column index that exclusively ends the indentation.".
  * Sets the state for:
- * - editor.cursor_cached_indentation_string_visualWidth
+ * - cursor_cached_indentation_string_visualWidth
  * - EDI_cursor_enterKey_newLinePlusIndentation_byteList
  * - EDI_cursor_cached_indentation_string
  * 
- * Internally uses 'editor.cursor_enterKeyEventKind'.
+ * Internally uses 'cursor_enterKeyEventKind'.
  */
 function EDI_cacheIndentation(originalIndexLine, originalIndexColumn, lastValidIndexColumn) {
     EDI_ret_getLineBoundaryPositions_raw(originalIndexLine);
-    const line_start = editor.ret_getLineBoundaryPositions_start;
+    const line_start = ret_getLineBoundaryPositions_start;
 
     let upperLimitIndexColumn = lastValidIndexColumn;
     if (originalIndexColumn < lastValidIndexColumn) {
@@ -8740,14 +8736,14 @@ function EDI_cacheIndentation(originalIndexLine, originalIndexColumn, lastValidI
         }
     }
 
-    editor.cursor_cached_indentation_string_visualWidth = indentation_string_visualWidth;
+    cursor_cached_indentation_string_visualWidth = indentation_string_visualWidth;
 
     const uint8Array_length = 1 + count; // '1 +' for the '\n'. This might not always exist in the byte array for example if pressing enter key on the 0th index line there is no existing '\n' to copy from the byte array so just always make it.
     EDI_cursor_enterKey_newLinePlusIndentation_byteList = new Uint8Array(uint8Array_length);
 
     let setOffset = 1;
 
-    switch (editor.cursor_enterKeyEventKind) {
+    switch (cursor_enterKeyEventKind) {
         case 1 /*EnterKeyEventKind.StartOfLine: 1*/:
         case 4 /*EnterKeyEventKind.EndOfLine: 4*/:
             setOffset = 0;
@@ -8777,18 +8773,18 @@ function EDI_cacheIndentation(originalIndexLine, originalIndexColumn, lastValidI
 function EDI_preKeyboardMovementSelectionLogic(shiftKey) {
     if (shiftKey) {
         if (!EDI_cursor_hasSelection()) {
-            editor.cursor_selectionAnchor = EDI_getPositionIndex_cursor_raw();
-            editor.cursor_selectionIndexAnchorLine = editor.cursor_indexLine;
-            editor.cursor_selectionIndexAnchorColumn = editor.cursor_indexColumn;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionAnchor = EDI_getPositionIndex_cursor_raw();
+            cursor_selectionIndexAnchorLine = cursor_indexLine;
+            cursor_selectionIndexAnchorColumn = cursor_indexColumn;
+            cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
         }
     }
     else {
         if (EDI_cursor_hasSelection()) {
-            editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
-            editor.cursor_selectionIndexAnchorLine = editor.cursor_selectionIndexEndLine;
-            editor.cursor_selectionIndexAnchorColumn = editor.cursor_selectionIndexEndColumn;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = editor.cursorVisualColumnIndex;
+            cursor_selectionAnchor = cursor_selectionEnd;
+            cursor_selectionIndexAnchorLine = cursor_selectionIndexEndLine;
+            cursor_selectionIndexAnchorColumn = cursor_selectionIndexEndColumn;
+            cursor_selectionIndexAnchorColumnVISUAL = cursorVisualColumnIndex;
         }
     }
 }
@@ -8798,10 +8794,10 @@ function EDI_preKeyboardMovementSelectionLogic(shiftKey) {
  */
 function EDI_postKeyboardMovementSelectionLogic(shiftKey) {
     if (shiftKey) {
-        editor.cursor_selectionEnd = EDI_getPositionIndex_cursor_raw();
-        editor.cursor_selectionIndexEndLine = editor.cursor_indexLine;
-        editor.cursor_selectionIndexEndColumn = editor.cursor_indexColumn;
-        editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
+        cursor_selectionEnd = EDI_getPositionIndex_cursor_raw();
+        cursor_selectionIndexEndLine = cursor_indexLine;
+        cursor_selectionIndexEndColumn = cursor_indexColumn;
+        cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
     }
 }
 
@@ -8819,14 +8815,14 @@ function EDI_onCompositionEnd(event) {
 
 function EDI_onInput(event) {
     // 1. Wait until the user finishes picking characters if an IME is active
-    if (editor.isComposing || event.isComposing) {
+    if (isComposing || event.isComposing) {
         return;
     }
 
     // 2. Grab whatever text just arrived (single char, fast typing burst, or paste)
-    const text = editor.imeInput.value;
+    const text = imeInput.value;
     // 4. Immediately wipe the textarea so nothing ever accumulates
-    editor.imeInput.value = '';
+    imeInput.value = '';
 
     // TODO: Insert chunks of text rather than 1 character at a time. Maybe more specifically I'm saying "rather than one UTF8 character at a time" or "rather than one byte at a time". (I'm not sure)
     if (text.length > 0) {
@@ -8872,7 +8868,7 @@ function EDI_onInput(event) {
  */
 function EDI_onKeyDown(event) {
     // 1. Let the IME handle Enter if the user is actively composing
-    if (editor.isComposing || event.isComposing || event.keyCode === 229) {
+    if (isComposing || event.isComposing || event.keyCode === 229) {
         return;
     }
 
@@ -8966,7 +8962,7 @@ function EDI_onKeyDown_ArrowLeft(event) {
     event.stopPropagation();
 
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
 
@@ -8974,44 +8970,44 @@ function EDI_onKeyDown_ArrowLeft(event) {
 
     if (EDI_cursor_hasSelection() && !event.shiftKey) {
         let small;
-        if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-            small = editor.cursor_selectionAnchor;
+        if (cursor_selectionAnchor < cursor_selectionEnd) {
+            small = cursor_selectionAnchor;
         }
         else {
-            small = editor.cursor_selectionEnd;
+            small = cursor_selectionEnd;
         }
         EDI_ret_getLineAndColumnIndices_raw(small); // TODO: Check all of these whether they can be inlined (remove the single stage middle-man variable)
-        let lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-        let lineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-        editor.cursor_indexLine = lineAndColumnIndices_indexLine;
-        editor.cursor_indexColumn = lineAndColumnIndices_indexColumn;
-        editor.cursorVisualColumnIndex = lineAndColumnIndices_indexColumn;
-        editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
-        editor.cursor_selectionIndexAnchorLine = editor.cursor_selectionIndexEndLine;
-        editor.cursor_selectionIndexAnchorColumn = editor.cursor_selectionIndexEndColumn;
+        let lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+        let lineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+        cursor_indexLine = lineAndColumnIndices_indexLine;
+        cursor_indexColumn = lineAndColumnIndices_indexColumn;
+        cursorVisualColumnIndex = lineAndColumnIndices_indexColumn;
+        cursor_selectionAnchor = cursor_selectionEnd;
+        cursor_selectionIndexAnchorLine = cursor_selectionIndexEndLine;
+        cursor_selectionIndexAnchorColumn = cursor_selectionIndexEndColumn;
     }
     else {
         EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
 
-        if (event.ctrlKey && editor.cursor_indexColumn > 0) {
-            EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-            const lineStart = editor.ret_getLineBoundaryPositions_start
-            const lineEnd = editor.ret_getLineBoundaryPositions_end;
+        if (event.ctrlKey && cursor_indexColumn > 0) {
+            EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+            const lineStart = ret_getLineBoundaryPositions_start
+            const lineEnd = ret_getLineBoundaryPositions_end;
 
             // TODO: use lineStart variable since it exists?
-            let indexPosition = editor.ret_getLineBoundaryPositions_start + editor.cursor_indexColumn;
-            let originalCharacterKind = EDI_getCharacterPrevious_KIND(editor.cursor_indexColumn, indexPosition);
+            let indexPosition = ret_getLineBoundaryPositions_start + cursor_indexColumn;
+            let originalCharacterKind = EDI_getCharacterPrevious_KIND(cursor_indexColumn, indexPosition);
             indexPosition--;
-            editor.cursor_indexColumn--;
-            editor.cursorVisualColumnIndex--;
+            cursor_indexColumn--;
+            cursorVisualColumnIndex--;
             let visualCorruption = false;
             visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === CONST_EDI_ASCII_TAB);
             
-            while (editor.cursor_indexColumn > 0) {
-                if (EDI_getCharacterPrevious_KIND(editor.cursor_indexColumn, indexPosition) === originalCharacterKind) {
+            while (cursor_indexColumn > 0) {
+                if (EDI_getCharacterPrevious_KIND(cursor_indexColumn, indexPosition) === originalCharacterKind) {
                     indexPosition--;
-                    editor.cursor_indexColumn--;
-                    editor.cursorVisualColumnIndex--;
+                    cursor_indexColumn--;
+                    cursorVisualColumnIndex--;
                     visualCorruption = visualCorruption || (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[indexPosition] === CONST_EDI_ASCII_TAB);
                 }
                 else {
@@ -9020,33 +9016,33 @@ function EDI_onKeyDown_ArrowLeft(event) {
             }
 
             if (visualCorruption) {
-                EDI_ret_getIndexFromColumn_RESET(editor.cursor_indexColumn, lineStart, lineEnd);
-                editor.cursorVisualColumnIndex = editor.ret_getIndexFromX_visualColumns;
+                EDI_ret_getIndexFromColumn_RESET(cursor_indexColumn, lineStart, lineEnd);
+                cursorVisualColumnIndex = ret_getIndexFromX_visualColumns;
             }
         }
         else {
-            if (editor.cursor_indexColumn > 0) {
-                editor.cursor_indexColumn--;
+            if (cursor_indexColumn > 0) {
+                cursor_indexColumn--;
                 if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
-                    //editor.cursorVisualColumnIndex -= (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
-                    EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-                    EDI_ret_getIndexFromColumn_RESET(editor.cursor_indexColumn, editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
-                    editor.cursorVisualColumnIndex = editor.ret_getIndexFromX_visualColumns;
+                    //cursorVisualColumnIndex -= (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
+                    EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+                    EDI_ret_getIndexFromColumn_RESET(cursor_indexColumn, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+                    cursorVisualColumnIndex = ret_getIndexFromX_visualColumns;
                 }
                 else {
-                    editor.cursorVisualColumnIndex--;
+                    cursorVisualColumnIndex--;
                 }
             }
-            else if (editor.cursor_indexLine > 0) {
-                editor.cursor_indexLine--;
-                editor.cursor_indexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
-                EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-                editor.cursorVisualColumnIndex = EDI_getEntireLineVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+            else if (cursor_indexLine > 0) {
+                cursor_indexLine--;
+                cursor_indexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
+                EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+                cursorVisualColumnIndex = EDI_getEntireLineVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
             }
         }
         EDI_postKeyboardMovementSelectionLogic(event.shiftKey);
     }
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
@@ -9056,19 +9052,19 @@ function EDI_onKeyDown_ArrowDown(event) {
     event.stopPropagation();
     if (event.ctrlKey) {
         // TODO: raf or something this scrollBy?
-        EDI_scroll_viewport.scrollBy(0, editor.lineHeight);
+        EDI_scroll_viewport.scrollBy(0, lineHeight);
     }
     else {
         // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-        if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+        if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
             EDI_finalizeEdit();
         }
         if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
         EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
-        if (editor.cursor_indexLine < editor.lineEndPositionList_count - 1) {
-            editor.cursor_indexLine++;
-            EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-            EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+        if (cursor_indexLine < lineEndPositionList_count - 1) {
+            cursor_indexLine++;
+            EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+            EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
         }
         EDI_postKeyboardMovementSelectionLogic(event.shiftKey);
 
@@ -9083,19 +9079,19 @@ function EDI_onKeyDown_ArrowUp(event) {
     event.stopPropagation();
     if (event.ctrlKey) {
         // TODO: raf or something this scrollBy?
-        EDI_scroll_viewport.scrollBy(0, -1 * editor.lineHeight);
+        EDI_scroll_viewport.scrollBy(0, -1 * lineHeight);
     }
     else {
         // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-        if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+        if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
             EDI_finalizeEdit();
         }
         if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
         EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
-        if (editor.cursor_indexLine > 0) {
-            editor.cursor_indexLine--;
-            EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-            EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+        if (cursor_indexLine > 0) {
+            cursor_indexLine--;
+            EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+            EDI_set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
         }
         EDI_postKeyboardMovementSelectionLogic(event.shiftKey);
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
@@ -9108,7 +9104,7 @@ function EDI_onKeyDown_ArrowRight(event) {
     event.stopPropagation();
 
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
 
@@ -9116,48 +9112,48 @@ function EDI_onKeyDown_ArrowRight(event) {
 
     if (EDI_cursor_hasSelection() && !event.shiftKey) {
         let large;
-        if (editor.cursor_selectionAnchor < editor.cursor_selectionEnd) {
-            large = editor.cursor_selectionEnd;
+        if (cursor_selectionAnchor < cursor_selectionEnd) {
+            large = cursor_selectionEnd;
         }
         else {
-            large = editor.cursor_selectionAnchor;
+            large = cursor_selectionAnchor;
         }
         EDI_ret_getLineAndColumnIndices_raw(large);
-        let lineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-        let lineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-        editor.cursor_indexLine = lineAndColumnIndices_indexLine;
-        editor.cursor_indexColumn = lineAndColumnIndices_indexColumn;
-        editor.cursorVisualColumnIndex = lineAndColumnIndices_indexColumn;
-        editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
-        editor.cursor_selectionIndexAnchorLine = editor.cursor_selectionIndexEndLine;
-        editor.cursor_selectionIndexAnchorColumn = editor.cursor_selectionIndexEndColumn;
+        let lineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+        let lineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+        cursor_indexLine = lineAndColumnIndices_indexLine;
+        cursor_indexColumn = lineAndColumnIndices_indexColumn;
+        cursorVisualColumnIndex = lineAndColumnIndices_indexColumn;
+        cursor_selectionAnchor = cursor_selectionEnd;
+        cursor_selectionIndexAnchorLine = cursor_selectionIndexEndLine;
+        cursor_selectionIndexAnchorColumn = cursor_selectionIndexEndColumn;
     }
     else {
         EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
-        let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
-        if (event.ctrlKey && editor.cursor_indexColumn < lastValidIndexColumn) {
-            EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-            const line_end = editor.ret_getLineBoundaryPositions_end;
-            let indexPosition = editor.ret_getLineBoundaryPositions_start + editor.cursor_indexColumn;
-            let originalCharacterKind = EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, indexPosition, line_end);
+        let lastValidIndexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
+        if (event.ctrlKey && cursor_indexColumn < lastValidIndexColumn) {
+            EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+            const line_end = ret_getLineBoundaryPositions_end;
+            let indexPosition = ret_getLineBoundaryPositions_start + cursor_indexColumn;
+            let originalCharacterKind = EDI_getCharacterCurrent_KIND(cursor_indexColumn, indexPosition, line_end);
             if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
-                editor.cursorVisualColumnIndex += (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
+                cursorVisualColumnIndex += (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
             }
             else {
-                editor.cursorVisualColumnIndex++;
+                cursorVisualColumnIndex++;
             }
-            editor.cursor_indexColumn++;
+            cursor_indexColumn++;
             indexPosition++;
 
-            while (editor.cursor_indexColumn < lastValidIndexColumn) {
-                if (EDI_getCharacterCurrent_KIND(editor.cursor_indexColumn, indexPosition, line_end) === originalCharacterKind) {
+            while (cursor_indexColumn < lastValidIndexColumn) {
+                if (EDI_getCharacterCurrent_KIND(cursor_indexColumn, indexPosition, line_end) === originalCharacterKind) {
                     if (originalCharacterKind === 1 /*CharacterKind.Whitespace: 1*/ && EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
-                        editor.cursorVisualColumnIndex += (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
+                        cursorVisualColumnIndex += (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
                     }
                     else {
-                        editor.cursorVisualColumnIndex++;
+                        cursorVisualColumnIndex++;
                     }
-                    editor.cursor_indexColumn++;
+                    cursor_indexColumn++;
                     indexPosition++;
                 }
                 else {
@@ -9166,24 +9162,24 @@ function EDI_onKeyDown_ArrowRight(event) {
             }
         }
         else {
-            if (editor.cursor_indexColumn < lastValidIndexColumn) {
+            if (cursor_indexColumn < lastValidIndexColumn) {
                 if (EDI_textByteList_bytes[EDI_getPositionIndex_cursor_raw()] === CONST_EDI_ASCII_TAB) {
-                    editor.cursorVisualColumnIndex += (4 - (editor.cursorVisualColumnIndex % 4)); // (tabLength)
+                    cursorVisualColumnIndex += (4 - (cursorVisualColumnIndex % 4)); // (tabLength)
                 }
                 else {
-                    editor.cursorVisualColumnIndex++;
+                    cursorVisualColumnIndex++;
                 }
-                editor.cursor_indexColumn++;
+                cursor_indexColumn++;
             }
-            else if (editor.cursor_indexLine < editor.lineEndPositionList_count - 1) {
-                editor.cursor_indexColumn = 0;
-                editor.cursor_indexLine++;
-                editor.cursorVisualColumnIndex = 0;
+            else if (cursor_indexLine < lineEndPositionList_count - 1) {
+                cursor_indexColumn = 0;
+                cursor_indexLine++;
+                cursorVisualColumnIndex = 0;
             }
         }
         EDI_postKeyboardMovementSelectionLogic(event.shiftKey);
     }
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
 }
 
@@ -9193,29 +9189,29 @@ function EDI_onKeyDown_Home(event) {
     event.stopPropagation();
 
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
     if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
     EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
     if (event.ctrlKey) {
-        editor.cursor_indexLine = 0;
-        editor.cursor_indexColumn = 0;
-        editor.cursorVisualColumnIndex = 0;
+        cursor_indexLine = 0;
+        cursor_indexColumn = 0;
+        cursorVisualColumnIndex = 0;
     }
     else {
         let endExclusiveIndentationIndexColumn = EDI_measureEndExclusiveIndentationIndexColumn();
-        if (editor.cursor_indexColumn === endExclusiveIndentationIndexColumn) {
-            editor.cursor_indexColumn = 0;
-            editor.cursorVisualColumnIndex = 0;
+        if (cursor_indexColumn === endExclusiveIndentationIndexColumn) {
+            cursor_indexColumn = 0;
+            cursorVisualColumnIndex = 0;
         }
         else {
-            editor.cursor_indexColumn = endExclusiveIndentationIndexColumn;
-            editor.cursorVisualColumnIndex = editor.cursor_cached_indentation_string_visualWidth;
+            cursor_indexColumn = endExclusiveIndentationIndexColumn;
+            cursorVisualColumnIndex = cursor_cached_indentation_string_visualWidth;
         }
     }
     EDI_postKeyboardMovementSelectionLogic(event.shiftKey);
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     return false;
 }
@@ -9226,30 +9222,30 @@ function EDI_onKeyDown_End(event) {
     event.stopPropagation();
 
     // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-    if (editor.cursor_editKind !== 0 /*EditKind.None: 0*/) {
+    if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
     if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
     EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
 
-    const originalLine = editor.cursor_indexLine;
-    const originalColumn = editor.cursor_indexColumn;
+    const originalLine = cursor_indexLine;
+    const originalColumn = cursor_indexColumn;
 
     if (event.ctrlKey) {
-        editor.cursor_indexLine = editor.lineEndPositionList_count - 1;
+        cursor_indexLine = lineEndPositionList_count - 1;
     }
-    editor.cursor_indexColumn = EDI_getLastValidIndexColumn_raw(editor.cursor_indexLine);
+    cursor_indexColumn = EDI_getLastValidIndexColumn_raw(cursor_indexLine);
 
-    // TODO: if 'originalLine === editor.cursor_indexLine' but 'originalColumn !== editor.cursor_indexColumn'...
+    // TODO: if 'originalLine === cursor_indexLine' but 'originalColumn !== cursor_indexColumn'...
     // ...then you should determine the remaining visual width of the line given your current column prior to moving to the lastValidIndexColumn.
     //
-    if (originalLine !== editor.cursor_indexLine || originalColumn !== editor.cursor_indexColumn) {
-        EDI_ret_getLineBoundaryPositions_raw(editor.cursor_indexLine);
-        editor.cursorVisualColumnIndex = EDI_getEntireLineVisualWidth(editor.ret_getLineBoundaryPositions_start, editor.ret_getLineBoundaryPositions_end);
+    if (originalLine !== cursor_indexLine || originalColumn !== cursor_indexColumn) {
+        EDI_ret_getLineBoundaryPositions_raw(cursor_indexLine);
+        cursorVisualColumnIndex = EDI_getEntireLineVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
     }
 
     EDI_postKeyboardMovementSelectionLogic(event.shiftKey);
-    editor.cursor_STORED_visualWidth = editor.cursorVisualColumnIndex;
+    cursor_STORED_visualWidth = cursorVisualColumnIndex;
     EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     return false;
 }
@@ -9259,23 +9255,23 @@ function EDI_onKeyDown_PageDown(event) {
     event.preventDefault();
 
     if (event.ctrlKey) {
-        editor.cursor_indexLine = editor.virtualIndexLine + editor.virtualCount;
-        if (editor.virtualCount > 1) {
+        cursor_indexLine = virtualIndexLine + virtualCount;
+        if (virtualCount > 1) {
             // this seems to more commonly have the cursor staying within the viewport rather than overlapping outside.
-            editor.cursor_indexLine--;
+            cursor_indexLine--;
         }
-        if (editor.cursor_indexLine >= editor.lineEndPositionList_count) {
+        if (cursor_indexLine >= lineEndPositionList_count) {
             // TODO: You can't delete EOF can you? i.e.: cursor final position of file then delete?
-            editor.cursor_indexLine = editor.lineEndPositionList_count - 1;
+            cursor_indexLine = lineEndPositionList_count - 1;
         }
-        editor.cursor_indexColumn = 0;
-        editor.cursorVisualColumnIndex = 0;
+        cursor_indexColumn = 0;
+        cursorVisualColumnIndex = 0;
         // TODO: allow someone to select via this keybind, but for now it causes a bad selection if you { 'Ctrl' + 'a' } then use it so I'm clearing any active selection here for now.
-        editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
+        cursor_selectionAnchor = cursor_selectionEnd;
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     }
     else {
-        EDI_scroll_viewport.scrollBy(0, editor.lineHeight * editor.virtualCount);
+        EDI_scroll_viewport.scrollBy(0, lineHeight * virtualCount);
     }
 }
 
@@ -9284,23 +9280,23 @@ function EDI_onKeyDown_PageUp(event) {
     event.preventDefault();
 
     if (event.ctrlKey) {        
-        editor.cursor_indexLine = editor.virtualIndexLine;
-        if (editor.virtualCount > 1) {
+        cursor_indexLine = virtualIndexLine;
+        if (virtualCount > 1) {
             // this seems to more commonly have the cursor staying within the viewport rather than overlapping outside.
-            editor.cursor_indexLine++;
+            cursor_indexLine++;
         }
-        if (editor.cursor_indexLine >= editor.lineEndPositionList_count) {
+        if (cursor_indexLine >= lineEndPositionList_count) {
             // TODO: You can't delete EOF can you? i.e.: cursor final position of file then delete?
-            editor.cursor_indexLine = editor.lineEndPositionList_count - 1;
+            cursor_indexLine = lineEndPositionList_count - 1;
         }
-        editor.cursor_indexColumn = 0;
-        editor.cursorVisualColumnIndex = 0;
+        cursor_indexColumn = 0;
+        cursorVisualColumnIndex = 0;
         // TODO: allow someone to select via this keybind, but for now it causes a bad selection if you { 'Ctrl' + 'a' } then use it so I'm clearing any active selection here for now.
-        editor.cursor_selectionAnchor = editor.cursor_selectionEnd;
+        cursor_selectionAnchor = cursor_selectionEnd;
         EDI_render_request(18 /*RenderKind.Cursor_n: 18*/);
     }
     else {
-        EDI_scroll_viewport.scrollBy(0, -1 * editor.lineHeight * editor.virtualCount);
+        EDI_scroll_viewport.scrollBy(0, -1 * lineHeight * virtualCount);
     }
 }
 
@@ -9393,16 +9389,16 @@ async function EDI_onKeyDown_keyLengthEqualsOne_ctrlKey(event) {
             event.stopPropagation();
 
             EDI_finalizeEdit();
-            editor.cursor_selectionAnchor = 0;
-            editor.cursor_selectionIndexAnchorColumnVISUAL = 0;
-            editor.cursor_selectionEnd = editor.textByteList_count;
-            editor.cursor_selectionIndexEndColumnVISUAL = editor.cursorVisualColumnIndex;
-            EDI_ret_getLineAndColumnIndices_raw(editor.cursor_selectionEnd);
-            let selectionEndLineAndColumnIndices_indexLine = editor.ret_getLineAndColumnIndices_indexLine;
-            let selectionEndLineAndColumnIndices_indexColumn = editor.ret_getLineAndColumnIndices_indexColumn;
-            editor.cursor_indexLine = selectionEndLineAndColumnIndices_indexLine;
-            editor.cursor_indexColumn = selectionEndLineAndColumnIndices_indexColumn;
-            editor.cursorVisualColumnIndex = selectionEndLineAndColumnIndices_indexColumn;
+            cursor_selectionAnchor = 0;
+            cursor_selectionIndexAnchorColumnVISUAL = 0;
+            cursor_selectionEnd = textByteList_count;
+            cursor_selectionIndexEndColumnVISUAL = cursorVisualColumnIndex;
+            EDI_ret_getLineAndColumnIndices_raw(cursor_selectionEnd);
+            let selectionEndLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
+            let selectionEndLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
+            cursor_indexLine = selectionEndLineAndColumnIndices_indexLine;
+            cursor_indexColumn = selectionEndLineAndColumnIndices_indexColumn;
+            cursorVisualColumnIndex = selectionEndLineAndColumnIndices_indexColumn;
             EDI_render_request(17 /*RenderKind.Cursor_flag_doNotScrollIntoView: 17*/);
             break;
         case 'f':
@@ -9410,7 +9406,7 @@ async function EDI_onKeyDown_keyLengthEqualsOne_ctrlKey(event) {
             event.preventDefault();
             event.stopPropagation();
 
-            EDI_findOverlay_showSetter(!editor.findOverlay_show);
+            EDI_findOverlay_showSetter(!findOverlay_show);
             break;
         case 'z':
             //alert('undo');
@@ -9426,7 +9422,7 @@ async function EDI_onKeyDown_keyLengthEqualsOne_ctrlKey(event) {
         case '-':
             event.preventDefault();
             event.stopPropagation();
-            EDI_moveCursor_indexLine_indexColumn(editor.priorToLastJump_indexLine, editor.priorToLastJump_indexColumn);
+            EDI_moveCursor_indexLine_indexColumn(priorToLastJump_indexLine, priorToLastJump_indexColumn);
             break;
     }
 }
@@ -9519,4 +9515,100 @@ const RenderKind = Object.freeze({
     Cursor_n: 18,
 });
 */
+
+function DIALOG_buttonVerifyLspTextAgainstEditorText_onclick() {
+    //window.myAPI.editorVerifyLspTextAgainstEditorText();
+}
+
+function DIALOG_checkboxTrueTabsFalseSpaces_onchange() {
+    let checkboxTrueTabsFalseSpaces = document.getElementById('SETTINGS_trueTabs_falseSpaces');
+    if (!checkboxTrueTabsFalseSpaces) return;
+
+    EDI_finalizeEdit();
+    settings_trueTabs_falseSpaces = checkboxTrueTabsFalseSpaces.checked;
+    if (settings_trueTabs_falseSpaces) {
+        EDI_on_tab_bytes = new Uint8Array(1);
+        EDI_on_tab_bytes[0] = CONST_EDI_ASCII_TAB;
+        ontab_visualWidth_perCharacter = 4;
+    }
+    else {
+        EDI_on_tab_bytes = new Uint8Array(4);
+        EDI_on_tab_bytes[0] = CONST_EDI_ASCII_SPACE;
+        EDI_on_tab_bytes[1] = CONST_EDI_ASCII_SPACE;
+        EDI_on_tab_bytes[2] = CONST_EDI_ASCII_SPACE;
+        EDI_on_tab_bytes[3] = CONST_EDI_ASCII_SPACE;
+        ontab_visualWidth_perCharacter = 1;
+    }
+}
+
+function DIALOG_checkboxEditorDebugShowAdjacentCharacters_onchange() {
+    let checkboxEditorDebugShowAdjacentCharacters = document.getElementById('SETTINGS_editorDebugShowAdjacentCharacters');
+    if (!checkboxEditorDebugShowAdjacentCharacters) return;
+
+    settings_editorDebugShowAdjacentCharacters = checkboxEditorDebugShowAdjacentCharacters.checked;
+    EDI_drawCursor(/*NOTscrollCursorIntoView*/ false);
+}
+
+export function EDI_Settings_Create(dialogBody) {
+    let checkboxTrueTabsFalseSpaces = document.createElement('input');
+    checkboxTrueTabsFalseSpaces.type = 'checkbox';
+    checkboxTrueTabsFalseSpaces.id = 'SETTINGS_trueTabs_falseSpaces';
+    checkboxTrueTabsFalseSpaces.checked = settings_trueTabs_falseSpaces; // Optional: sets the initial state to checked
+    checkboxTrueTabsFalseSpaces.addEventListener('change', DIALOG_checkboxTrueTabsFalseSpaces_onchange);
+    dialogBody.appendChild(checkboxTrueTabsFalseSpaces);
+    // -----------------------------------------------------------
+    let label_for_checkboxTrueTabsFalseSpaces = document.createElement('label');
+    label_for_checkboxTrueTabsFalseSpaces.htmlFor = 'SETTINGS_trueTabs_falseSpaces';
+    label_for_checkboxTrueTabsFalseSpaces.textContent = 'trueTabs_falseSpaces';
+    dialogBody.appendChild(label_for_checkboxTrueTabsFalseSpaces);
+    
+    let checkboxEditorDebugShowAdjacentCharacters = document.createElement('input');
+    checkboxEditorDebugShowAdjacentCharacters.type = 'checkbox';
+    checkboxEditorDebugShowAdjacentCharacters.id = 'SETTINGS_editorDebugShowAdjacentCharacters';
+    checkboxEditorDebugShowAdjacentCharacters.checked = settings_editorDebugShowAdjacentCharacters; // Optional: sets the initial state to checked
+    checkboxEditorDebugShowAdjacentCharacters.addEventListener('change', DIALOG_checkboxEditorDebugShowAdjacentCharacters_onchange);
+    dialogBody.appendChild(checkboxEditorDebugShowAdjacentCharacters);
+    // -----------------------------------------------------------
+    let label_for_checkboxEditorDebugShowAdjacentCharacters = document.createElement('label');
+    label_for_checkboxEditorDebugShowAdjacentCharacters.htmlFor = 'SETTINGS_editorDebugShowAdjacentCharacters';
+    label_for_checkboxEditorDebugShowAdjacentCharacters.textContent = 'editorDebugShowAdjacentCharacters';
+    dialogBody.appendChild(label_for_checkboxEditorDebugShowAdjacentCharacters);
+}
+
+export function EDI_Settings_Delete() {
+    let checkboxTrueTabsFalseSpaces = document.getElementById('SETTINGS_trueTabs_falseSpaces');
+    if (checkboxTrueTabsFalseSpaces) {
+        checkboxTrueTabsFalseSpaces.removeEventListener('change', DIALOG_checkboxTrueTabsFalseSpaces_onchange);
+    }
+    
+    let checkboxEditorDebugShowAdjacentCharacters = document.getElementById('SETTINGS_editorDebugShowAdjacentCharacters');
+    if (checkboxEditorDebugShowAdjacentCharacters) {
+        checkboxEditorDebugShowAdjacentCharacters.removeEventListener('change', DIALOG_checkboxEditorDebugShowAdjacentCharacters_onchange);
+    }
+}
+
+export function EDI_get_autocomplete_left_number() {
+    return recentBoundingClientRect_left + gutterWidthTotal;
+}
+
+export function EDI_get_autocomplete_top_number() {
+    return recentBoundingClientRect_top;
+}
+
+export function EDI_get_autocomplete_newY_number() {
+    return (cursor_indexLine + 1) * lineHeight;
+}
+
+export function EDI_get_autocomplete_newX_number() {
+    return cursorVisualColumnIndex * EDI_characterWidth;
+}
+
+export function EDI_set_priorToLastJump_state() {
+    priorToLastJump_indexLine = cursor_indexLine;
+    priorToLastJump_indexColumn = cursor_indexColumn;
+}
+
+export function EDI_get_dialog_lineHeight() {
+    return lineHeight;
+}
 

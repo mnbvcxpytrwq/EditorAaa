@@ -1,6 +1,6 @@
 import * as f from './fieldBuffer.js';
 import { ListComponent, listComponent_staticRunner } from "./listComponent.js";
-import {editor, EDI_characterWidth} from "./editorGlobal_edit.js";
+import {EDI_get_autocomplete_left_number, EDI_get_autocomplete_top_number, EDI_get_autocomplete_newY_number, EDI_get_autocomplete_newX_number} from "./editorGlobal_edit.js";
 
 class Autocomplete {
     constructor() {
@@ -141,10 +141,10 @@ function AUTOCOMPLETE_render_do_show() {
     else {
         autocomplete.rootElement = document.createElement('div');
         autocomplete.rootElement.id = 'AUTOCOMPLETE';
-        autocomplete.rootElement.style.left = (editor.recentBoundingClientRect_left + editor.gutterWidthTotal) + 'px';
-        autocomplete.rootElement.style.top = editor.recentBoundingClientRect_top + 'px';
-        const newY = (editor.cursor_indexLine + 1) * editor.lineHeight;
-        const newX = editor.cursorVisualColumnIndex * EDI_characterWidth;
+        autocomplete.rootElement.style.left = EDI_get_autocomplete_left_number() + 'px';
+        autocomplete.rootElement.style.top = EDI_get_autocomplete_top_number() + 'px';
+        const newY = EDI_get_autocomplete_newY_number();
+        const newX = EDI_get_autocomplete_newX_number();
         autocomplete.rootElement.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
         document.body.appendChild(autocomplete.rootElement);
         autocomplete.exists = true;

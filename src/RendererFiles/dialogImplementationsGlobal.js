@@ -1,6 +1,6 @@
 import {aaaApp} from "./applicationRendererRoot.js"
 import {TreeViewComponent, treeViewComponent_staticRunner} from "./treeViewComponent.js"
-import {editor, CONST_EDI_ASCII_TAB, CONST_EDI_ASCII_SPACE, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
+import {FindAll_options_matchWord, Set_FindAll_options_matchWord, EDI_Settings_Create, EDI_Settings_Delete, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
 import {EXPLORER_openInEditor} from './explorerGlobal.js'
 import { APP_colors, set_colors_to_dark, set_colors_to_light } from "./fieldBuffer.js"
 
@@ -328,7 +328,7 @@ export function DIALOG_FindAll_Create() {
     let checkboxMatchWord = document.createElement('input');
     checkboxMatchWord.type = 'checkbox';
     checkboxMatchWord.id = 'DIALOG_FindAll_checkboxMatchWord';
-    checkboxMatchWord.checked = editor.FindAll_options_matchWord;
+    checkboxMatchWord.checked = FindAll_options_matchWord;
     checkboxMatchWord.addEventListener('change', DIALOG_FindAll_checkboxMatchWord_onchange);
     divOptions.appendChild(checkboxMatchWord);
     let label_for_checkboxMatchWord = document.createElement('label');
@@ -389,7 +389,7 @@ async function DIALOG_FindAll_searchTextInput_onkeydown(event) {
             return;
         }
 
-        let results = await window.myAPI.findAll(search, editor.FindAll_options_matchWord);
+        let results = await window.myAPI.findAll(search, FindAll_options_matchWord);
         FindAll_setData_causes_state_reset(results);
     }
 }
@@ -398,7 +398,7 @@ function DIALOG_FindAll_checkboxMatchWord_onchange() {
 	// for an onchange event, event.target might always be precise?
 	let checkboxMatchWord = document.getElementById('DIALOG_FindAll_checkboxMatchWord');
     if (checkboxMatchWord) {
-    	editor.FindAll_options_matchWord = checkboxMatchWord.checked;
+    	Set_FindAll_options_matchWord(checkboxMatchWord.checked);
     	let spanNotes = document.getElementById('DIALOG_FindAll_spanNotes');
 	    if (spanNotes) {
 	        spanNotes.textContent = 'NOTE: changing \'matchWord\' here does not re-do the search';
@@ -422,29 +422,7 @@ export function DIALOG_Settings_Create() {
     //buttonVerifyLspTextAgainstEditorText.addEventListener('click', DIALOG_buttonVerifyLspTextAgainstEditorText_onclick);
     //dialogBody.appendChild(buttonVerifyLspTextAgainstEditorText);
 
-    let checkboxTrueTabsFalseSpaces = document.createElement('input');
-    checkboxTrueTabsFalseSpaces.type = 'checkbox';
-    checkboxTrueTabsFalseSpaces.id = 'SETTINGS_trueTabs_falseSpaces';
-    checkboxTrueTabsFalseSpaces.checked = editor.settings_trueTabs_falseSpaces; // Optional: sets the initial state to checked
-    checkboxTrueTabsFalseSpaces.addEventListener('change', DIALOG_checkboxTrueTabsFalseSpaces_onchange);
-    dialogBody.appendChild(checkboxTrueTabsFalseSpaces);
-	// -----------------------------------------------------------
-    let label_for_checkboxTrueTabsFalseSpaces = document.createElement('label');
-    label_for_checkboxTrueTabsFalseSpaces.htmlFor = 'SETTINGS_trueTabs_falseSpaces';
-    label_for_checkboxTrueTabsFalseSpaces.textContent = 'trueTabs_falseSpaces';
-    dialogBody.appendChild(label_for_checkboxTrueTabsFalseSpaces);
-    
-    let checkboxEditorDebugShowAdjacentCharacters = document.createElement('input');
-    checkboxEditorDebugShowAdjacentCharacters.type = 'checkbox';
-    checkboxEditorDebugShowAdjacentCharacters.id = 'SETTINGS_editorDebugShowAdjacentCharacters';
-    checkboxEditorDebugShowAdjacentCharacters.checked = editor.settings_editorDebugShowAdjacentCharacters; // Optional: sets the initial state to checked
-    checkboxEditorDebugShowAdjacentCharacters.addEventListener('change', DIALOG_checkboxEditorDebugShowAdjacentCharacters_onchange);
-    dialogBody.appendChild(checkboxEditorDebugShowAdjacentCharacters);
-	// -----------------------------------------------------------
-    let label_for_checkboxEditorDebugShowAdjacentCharacters = document.createElement('label');
-    label_for_checkboxEditorDebugShowAdjacentCharacters.htmlFor = 'SETTINGS_editorDebugShowAdjacentCharacters';
-    label_for_checkboxEditorDebugShowAdjacentCharacters.textContent = 'editorDebugShowAdjacentCharacters';
-    dialogBody.appendChild(label_for_checkboxEditorDebugShowAdjacentCharacters);
+    EDI_Settings_Create(dialogBody);
 }
 
 export function DIALOG_Settings_Delete() {
@@ -456,15 +434,7 @@ export function DIALOG_Settings_Delete() {
         buttonTheme.removeEventListener('click', DIALOG_buttonTheme_onclick);
     }
 
-    let checkboxTrueTabsFalseSpaces = document.getElementById('SETTINGS_trueTabs_falseSpaces');
-    if (checkboxTrueTabsFalseSpaces) {
-        checkboxTrueTabsFalseSpaces.removeEventListener('change', DIALOG_checkboxTrueTabsFalseSpaces_onchange);
-    }
-    
-    let checkboxEditorDebugShowAdjacentCharacters = document.getElementById('SETTINGS_editorDebugShowAdjacentCharacters');
-    if (checkboxEditorDebugShowAdjacentCharacters) {
-    	checkboxEditorDebugShowAdjacentCharacters.removeEventListener('change', DIALOG_checkboxEditorDebugShowAdjacentCharacters_onchange);
-    }
+    EDI_Settings_Delete();
 }
 
 function DIALOG_buttonTheme_onclick() {
@@ -480,39 +450,6 @@ function DIALOG_buttonTheme_onclick() {
         document.body.classList.remove('light-theme');
         document.body.classList.add('dark-theme');
     }
-}
-
-function DIALOG_buttonVerifyLspTextAgainstEditorText_onclick() {
-    //window.myAPI.editorVerifyLspTextAgainstEditorText();
-}
-
-function DIALOG_checkboxTrueTabsFalseSpaces_onchange() {
-    let checkboxTrueTabsFalseSpaces = document.getElementById('SETTINGS_trueTabs_falseSpaces');
-    if (!checkboxTrueTabsFalseSpaces) return;
-
-    EDI_finalizeEdit();
-    editor.settings_trueTabs_falseSpaces = checkboxTrueTabsFalseSpaces.checked;
-    if (editor.settings_trueTabs_falseSpaces) {
-        EDI_on_tab_bytes = new Uint8Array(1);
-        EDI_on_tab_bytes[0] = CONST_EDI_ASCII_TAB;
-        editor.ontab_visualWidth_perCharacter = 4;
-    }
-    else {
-        EDI_on_tab_bytes = new Uint8Array(4);
-        EDI_on_tab_bytes[0] = CONST_EDI_ASCII_SPACE;
-        EDI_on_tab_bytes[1] = CONST_EDI_ASCII_SPACE;
-        EDI_on_tab_bytes[2] = CONST_EDI_ASCII_SPACE;
-        EDI_on_tab_bytes[3] = CONST_EDI_ASCII_SPACE;
-        editor.ontab_visualWidth_perCharacter = 1;
-    }
-}
-
-function DIALOG_checkboxEditorDebugShowAdjacentCharacters_onchange() {
-    let checkboxEditorDebugShowAdjacentCharacters = document.getElementById('SETTINGS_editorDebugShowAdjacentCharacters');
-    if (!checkboxEditorDebugShowAdjacentCharacters) return;
-
-    editor.settings_editorDebugShowAdjacentCharacters = checkboxEditorDebugShowAdjacentCharacters.checked;
-    EDI_drawCursor(/*NOTscrollCursorIntoView*/ false);
 }
 
 export function DIALOG_DocumentSymbol_Create() {

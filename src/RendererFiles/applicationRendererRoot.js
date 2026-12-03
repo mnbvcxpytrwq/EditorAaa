@@ -1,4 +1,4 @@
-import {editor, EDI_init, EDI_encoder, EDI_decoder_CUSTOM, set_EDI_styleBuffer, EDI_render_request, EDI_moveCursor_position, EDI_textSourceIdentifier, EDI_getFinalizedEditsAndRawSaveFileData} from './editorGlobal_edit.js'
+import {EDI_set_priorToLastJump_state, EDI_init, EDI_encoder, EDI_decoder_CUSTOM, set_EDI_styleBuffer, EDI_render_request, EDI_moveCursor_position, EDI_textSourceIdentifier, EDI_getFinalizedEditsAndRawSaveFileData} from './editorGlobal_edit.js'
 import {DIALOG_show} from './dialogGlobal.js'
 import {DIALOG_Debug_Refresh, FindAll_dialog_was_resized_or_moved} from './dialogImplementationsGlobal.js'
 import {AUTOCOMPLETE_setData} from './autocompleteGlobal.js'
@@ -419,8 +419,7 @@ function APP_socket_onmessage(event) {
         
     if (typeof event.data === 'string' && event.data.length > 0) {
         if (mostRecent_kind === 3) {
-            editor.priorToLastJump_indexLine = editor.cursor_indexLine;
-            editor.priorToLastJump_indexColumn = editor.cursor_indexColumn;
+            EDI_set_priorToLastJump_state();
             EDI_moveCursor_position(Number(event.data));
         }
         else if (mostRecent_kind === 4) {
@@ -435,8 +434,6 @@ function APP_socket_onmessage(event) {
             // If the server sent it as text, convert text to a Uint8Array
             view = Uint8Array.fromBase64(event.data);
             set_EDI_styleBuffer(view);
-            editor.styleBuffer_count = view.length;
-            editor.styleBuffer_capacity = view.length;
             
             EDI_render_request(15 /*RenderKind.SyntaxHighlighting: 15*/);
         }

@@ -1,5 +1,5 @@
 import * as f from "./fieldBuffer.js"
-import {editor} from './editorGlobal_edit.js'
+import {EDI_get_dialog_lineHeight} from './editorGlobal_edit.js'
 import {DIALOG_FindAll_Create, DIALOG_FindAll_Delete, DIALOG_Settings_Create, DIALOG_Settings_Delete, DIALOG_DocumentSymbol_Create, DIALOG_DocumentSymbol_Delete, DIALOG_Debug_Create, DIALOG_Debug_Delete} from './dialogImplementationsGlobal.js'
 
 class Dialog {
@@ -698,7 +698,7 @@ function DIALOG_createWindow() {
 
     let toolbar = document.createElement('div');
     toolbar.id = 'DIALOG_toolbar';
-    let toolbarHeightStringWithPx = `${2 * editor.lineHeight}px`;
+    let toolbarHeightStringWithPx = `${2 * EDI_get_dialog_lineHeight()}px`;
     toolbar.style.height = toolbarHeightStringWithPx;
     toolbar.style.lineHeight = toolbarHeightStringWithPx;
 
