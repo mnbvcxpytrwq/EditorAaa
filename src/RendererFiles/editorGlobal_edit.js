@@ -330,9 +330,6 @@ let cursor_EDI_paste_clipboardContent_totalLineEndCount = 0;
 
 let cursor_editLength_bytes = 0;
 
-/** TODO: obsolete */
-let byteEDI_byteret_pooledTrackedSyntax_trackedSyntaxKind = 0;
-
 const baseElement = document.getElementById('EDITOR_inner_container');
 
 const scroll_viewport = baseElement.children[0];
@@ -346,8 +343,6 @@ const text = baseElement.children[1].children[1];
 const imeInput = baseElement.children[1].children[1].children[0];
 const text_canvas = baseElement.children[1].children[1].children[1];
 const cursor_canvas = baseElement.children[1].children[1].children[2];
-
-let textTopPadding = 3;
 
 let isComposing = false;
 
@@ -4860,8 +4855,6 @@ function EDI_render_do_Scroll() {
     
     const view_upperLineIndexExclusive = local_currVli + local_virtualCount;
 
-    const topPadding = textTopPadding;
-
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     
@@ -4889,7 +4882,7 @@ function EDI_render_do_Scroll() {
             ringBufferIndex = 0;
         }
 
-        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, vertical + topPadding);
+        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, vertical + 3 /*textTopPadding*/);
         vertical += local_lineHeight;
     }
 
@@ -4909,7 +4902,7 @@ function EDI_render_do_Scroll() {
         const lineSpans = cache[ringBufferIndex];
         const lineSpansLength = lineSpans.length;
         
-        const yCoord = vertical + topPadding;
+        const yCoord = vertical + 3 /*textTopPadding*/;
         let currentX = -local_EDI_lastReadNumber_scrollLeft;
 
         for (let j = 0; j < lineSpansLength; j++) {
@@ -4955,8 +4948,6 @@ function EDI_render_do_RedrawCacheAsIs() {
     const view_startLineIndex = virtualIndexLine;
     const view_upperLineIndexExclusive = view_startLineIndex + local_virtualCount;
 
-    const topPadding = textTopPadding;
-
     const cache = EDI_lineStringCache;
     const cacheNUMBERS = EDI_line_NUMBER_StringCache;
     
@@ -4986,7 +4977,7 @@ function EDI_render_do_RedrawCacheAsIs() {
             ringBufferIndex = 0;
         }
 
-        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, vertical + topPadding);
+        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, vertical + 3 /*textTopPadding*/);
         vertical += local_lineHeight;
     }
 
@@ -5006,7 +4997,7 @@ function EDI_render_do_RedrawCacheAsIs() {
         const lineSpans = cache[ringBufferIndex];
         const lineSpansLength = lineSpans.length;
         
-        const yCoord = vertical + topPadding;
+        const yCoord = vertical + 3 /*textTopPadding*/;
         let currentX = -local_EDI_lastReadNumber_scrollLeft;
 
         for (let j = 0; j < lineSpansLength; j++) {
