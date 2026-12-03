@@ -936,7 +936,7 @@ function EDI_render_do() {
         }
     }
     
-    isRenderPending = false;
+    isRenderPending = false; // TODO: Set this to false immediately incase of an error so you don't get softlocked?
 }
 
 /**
@@ -5062,6 +5062,8 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const local_styles = EDI_styleBuffer; // Your matching parallel array
     const local_styles_count = styleBuffer_count;
     const charBuffer = EDI_decoder_CUSTOM.charBuffer;
+
+    // V8 Bounds-Check Elimination (BCE) by providing a clamp against the trusted `.length` field.
 
     let ringBufferIndex = (ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= local_virtualCount) {
