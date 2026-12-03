@@ -5048,6 +5048,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const local_EDI_tokenColors = EDI_tokenColors;
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
+    const local_styles_count = styleBuffer_count;
     const charBuffer = EDI_decoder_CUSTOM.charBuffer;
 
     let ringBufferIndex = (ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
@@ -5087,11 +5088,11 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                 let outStr = '';
                 let bufIdx = 0;
 
-                const initialStyleId = local_styles[innerI];
+                const initialStyleId = innerI < local_styles_count ? local_styles[innerI] : 0;
 
                 // Inner token consumption loop: runs entirely inside local registers
                 while (innerI < new_lineEnd) {
-                    if (local_styles[innerI] !== initialStyleId) {
+                    if ((innerI < local_styles_count ? local_styles[innerI] : 0) !== initialStyleId) {
                         break; // Hit a token boundary, drop out to push this span
                     }
 
