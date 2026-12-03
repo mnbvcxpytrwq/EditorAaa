@@ -1,4 +1,3 @@
-import * as f from './fieldBuffer.js';
 import {APP_colors} from './colors.js'
 import { ListComponent, listComponent_staticRunner } from "./listComponent.js";
 import {EDI_get_autocomplete_left_number, EDI_get_autocomplete_top_number, EDI_get_autocomplete_newY_number, EDI_get_autocomplete_newX_number} from "./editorGlobal_edit.js";
@@ -96,18 +95,18 @@ function AUTOCOMPLETE_listComponent_dblClick_or_space_or_enter(eventKey, indexIt
 function AUTOCOMPLETE_listComponent_oncontextmenu(indexItem, event_button, event_clientX, event_clientY, relativeIndex) {
 }
 
-const OFFSET_AUTOCOMPLETE = 32; // Slots 32 to 63 // Define the unique byte offset where each UI's memory space begins
+const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
 function AUTOCOMPLETE_render_request(renderKind) {
     if (autocomplete.queueHead !== autocomplete.queueTail) {
-        const lastAbsoluteIndex = OFFSET_AUTOCOMPLETE + ((autocomplete.queueTail - 1) & f.UI_SLOT_MASK);
-        if (f.MASTER_RENDER_BUFFER[lastAbsoluteIndex] === renderKind) {
+        const lastAbsoluteIndex = (autocomplete.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+        if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = OFFSET_AUTOCOMPLETE + (autocomplete.queueTail & f.UI_SLOT_MASK);
-    f.MASTER_RENDER_BUFFER[absoluteIndex] = renderKind;
+    const absoluteIndex = autocomplete.queueTail & 31 /*UI_SLOT_MASK*/;
+    renderBuffer[absoluteIndex] = renderKind;
     autocomplete.queueTail++;
     
     if (!autocomplete.isRenderPending) {
@@ -119,8 +118,8 @@ function AUTOCOMPLETE_render_request(renderKind) {
 function AUTOCOMPLETE_render_do() {
     while (autocomplete.queueHead !== autocomplete.queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = OFFSET_AUTOCOMPLETE + (autocomplete.queueHead & f.UI_SLOT_MASK);
-        const renderKind = f.MASTER_RENDER_BUFFER[absoluteIndex];
+        const absoluteIndex = autocomplete.queueHead & 31 /*UI_SLOT_MASK*/;
+        const renderKind = renderBuffer[absoluteIndex];
         autocomplete.queueHead++; 
 
         switch (renderKind) {

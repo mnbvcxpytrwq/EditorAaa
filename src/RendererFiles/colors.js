@@ -27,9 +27,6 @@ const EDI_tokenColors_light = Object.freeze([
 
 // Quick index token to color assignment map
 export let EDI_tokenColors = EDI_tokenColors_dark;
-export function SET_EDI_tokenColors(value) {
-    EDI_tokenColors = value;
-}
 
 const APP_colors_dark = {
     standardText: '#d4d4d4',
@@ -53,16 +50,27 @@ const APP_colors_light = Object.freeze({
 
 /** 'APP_colors.gutterBackgroundColor' and 'APP_colors.editorBackgroundColor' must not be transparent. */
 export let APP_colors = APP_colors_dark;
-export function SET_APP_colors(value) {
-    APP_colors = value;
-}
 
-export function BAD_set_colors_to_dark() {
+export function set_colors_to_dark() {
     APP_colors = APP_colors_dark;
     EDI_tokenColors = EDI_tokenColors_dark;
+    notifyThemeChange();
 }
 
-export function BAD_set_colors_to_light() {
+export function set_colors_to_light() {
     APP_colors = APP_colors_light;
     EDI_tokenColors = EDI_tokenColors_light;
+    notifyThemeChange();
+}
+
+let themeChangeCallbacks = [];
+
+export function onThemeChange(callback) {
+    themeChangeCallbacks.push(callback);
+}
+
+function notifyThemeChange() {
+    for (let i = 0; i < themeChangeCallbacks.length; i++) {
+        themeChangeCallbacks[i](APP_colors, EDI_tokenColors);
+    }
 }

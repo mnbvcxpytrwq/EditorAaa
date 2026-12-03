@@ -4,27 +4,8 @@ import {sendTransaction_MessageKind_custom_edit_InsertLtr, sendTransaction_Messa
 import {tooltip} from './tooltipGlobal.js'
 import {autocomplete, AUTOCOMPLETE_show, AUTOCOMPLETE_hide} from './autocompleteGlobal.js'
 
-let APP_colors = {
-    standardText: '#d4d4d4',
-    commentText: '#6A9955',
-    cursor_hasFocus_backgroundColor: '#528bff',
-    gutterBackgroundColor: 'rgb(30, 45, 45)',
-    gutterForegroundColor: '#858585',
-    editorBackgroundColor: 'rgb(30, 30, 30)',
-    //editorForegroundColor: 'rgb(212, 212, 212)',
-};
-let EDI_tokenColors = Object.freeze([
-    '#d4d4d4', // Token 0: standardText
-    '#CE9178', // Token 1: string
-    '#6A9955', // Token 2: comment
-    '#569CD6', // Token 3: keyword
-    '#C586C0', // Token 4: keywordControl
-    '#9CDCFE', // Token 5: identifier
-    '#4EC9B0', // Token 6: type
-    '#4FC1FF', // Token 7: member
-    '#CECE84', // Token 8: function
-    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
-]);
+let APP_colors = null;
+let EDI_tokenColors = null;
 
 /**
  * I'm not sure how large I want this, what matters is that I just have a size of anything for the time being, then can change this constant later.

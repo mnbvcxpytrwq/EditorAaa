@@ -2,7 +2,6 @@ import {aaaApp} from "./applicationRendererRoot.js"
 import {TreeViewComponent, treeViewComponent_staticRunner} from "./treeViewComponent.js"
 import {FindAll_options_matchWord, Set_FindAll_options_matchWord, EDI_Settings_Create, EDI_Settings_Delete, EDI_textSourceIdentifier, EDI_moveCursor_position} from './editorGlobal_edit.js'
 import {EXPLORER_openInEditor} from './explorerGlobal.js'
-import { GOOD_set_colors_to_dark, GOOD_set_colors_to_light } from "./fieldBuffer.js"
 import {APP_colors} from './colors.js'
 
 /**

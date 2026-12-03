@@ -1,5 +1,3 @@
-import * as f from "./fieldBuffer.js"
-
 class Widget {
     constructor() {
         this.isRenderPending = false;
@@ -31,7 +29,7 @@ class Widget {
 
 export const widget = new Widget();
 
-const OFFSET_WIDGET = 64; // Slots 64 to 95 // Define the unique byte offset where each UI's memory space begins
+const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
 /**
  * @callback WIDGET_Callback
@@ -68,14 +66,14 @@ let WIDGET_request = null;
 
 function WIDGET_render_request(renderKind) {
     if (widget.queueHead !== widget.queueTail) {
-        const lastAbsoluteIndex = OFFSET_WIDGET + ((widget.queueTail - 1) & f.UI_SLOT_MASK);
-        if (f.MASTER_RENDER_BUFFER[lastAbsoluteIndex] === renderKind) {
+        const lastAbsoluteIndex = (widget.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+        if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = OFFSET_WIDGET + (widget.queueTail & f.UI_SLOT_MASK);
-    f.MASTER_RENDER_BUFFER[absoluteIndex] = renderKind;
+    const absoluteIndex = widget.queueTail & 31 /*UI_SLOT_MASK*/;
+    renderBuffer[absoluteIndex] = renderKind;
     if (renderKind === 1 /*WIDGETrenderKind.Show: 1*/) widget.renderKind_Show_countOfPendingRequests++;
     widget.queueTail++;
     
@@ -88,8 +86,8 @@ function WIDGET_render_request(renderKind) {
 function WIDGET_render_do() {
     while (widget.queueHead !== widget.queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = OFFSET_WIDGET + (widget.queueHead & f.UI_SLOT_MASK);
-        const renderKind = f.MASTER_RENDER_BUFFER[absoluteIndex];
+        const absoluteIndex = widget.queueHead & 31 /*UI_SLOT_MASK*/;
+        const renderKind = renderBuffer[absoluteIndex];
         widget.queueHead++; 
 
         switch (renderKind) {

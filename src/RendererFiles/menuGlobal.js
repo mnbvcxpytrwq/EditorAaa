@@ -1,4 +1,3 @@
-import * as f from './fieldBuffer.js'
 import { APP_colors } from './colors.js';
 import {listComponent_staticRunner, ListComponent} from './listComponent.js'
 
@@ -18,7 +17,7 @@ class Menu {
 
 export const menu = new Menu();
 
-const OFFSET_MENU = 96; // Slots 96 to 127 // Define the unique byte offset where each UI's memory space begins
+const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
 /**
  * @callback MENU_OnCompleteAction
@@ -132,14 +131,14 @@ function MENU_listComponent_oncontextmenu(indexItem, event_button, event_clientX
 
 function MENU_render_request(renderKind) {
     if (menu.queueHead !== menu.queueTail) {
-        const lastAbsoluteIndex = OFFSET_MENU + ((menu.queueTail - 1) & 31 /*UI_SLOT_MASK*/);
-        if (f.MASTER_RENDER_BUFFER[lastAbsoluteIndex] === renderKind) {
+        const lastAbsoluteIndex = (menu.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+        if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = OFFSET_MENU + (menu.queueTail & 31 /*UI_SLOT_MASK*/);
-    f.MASTER_RENDER_BUFFER[absoluteIndex] = renderKind;
+    const absoluteIndex = menu.queueTail & 31 /*UI_SLOT_MASK*/;
+    renderBuffer[absoluteIndex] = renderKind;
     if (renderKind === 2 /*MENUrenderKind.Set: 2*/) menu.renderKind_Set_countOfPendingRequests++;
     menu.queueTail++;
     
@@ -152,8 +151,8 @@ function MENU_render_request(renderKind) {
 function MENU_render_do() {
     while (menu.queueHead !== menu.queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = OFFSET_MENU + (menu.queueHead & 31 /*UI_SLOT_MASK*/);
-        const renderKind = f.MASTER_RENDER_BUFFER[absoluteIndex];
+        const absoluteIndex = menu.queueHead & 31 /*UI_SLOT_MASK*/;
+        const renderKind = renderBuffer[absoluteIndex];
         menu.queueHead++;
 
         switch (renderKind) {

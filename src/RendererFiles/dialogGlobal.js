@@ -1,4 +1,3 @@
-import * as f from "./fieldBuffer.js"
 import {EDI_get_dialog_lineHeight} from './editorGlobal_edit.js'
 import {DIALOG_FindAll_Create, DIALOG_FindAll_Delete, DIALOG_Settings_Create, DIALOG_Settings_Delete, DIALOG_DocumentSymbol_Create, DIALOG_DocumentSymbol_Delete, DIALOG_Debug_Create, DIALOG_Debug_Delete} from './dialogImplementationsGlobal.js'
 
@@ -15,8 +14,6 @@ class Dialog {
         this.queueTail = 0;
     }
 }
-
-const OFFSET_DIALOG = 0;  // Slots 0 to 31 // Define the unique byte offset where each UI's memory space begins
 
 export const dialog = new Dialog();
 
@@ -56,16 +53,18 @@ const CONST_DIALOG_minWidth = 100;
  */
 let DIALOG_request = null;
 
+const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
+
 function DIALOG_render_request(renderKind) {
     if (dialog.queueHead !== dialog.queueTail) {
-        const lastAbsoluteIndex = OFFSET_DIALOG + ((dialog.queueTail - 1) & f.UI_SLOT_MASK);
-        if (f.MASTER_RENDER_BUFFER[lastAbsoluteIndex] === renderKind) {
+        const lastAbsoluteIndex = (dialog.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+        if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = OFFSET_DIALOG + (dialog.queueTail & f.UI_SLOT_MASK);
-    f.MASTER_RENDER_BUFFER[absoluteIndex] = renderKind;
+    const absoluteIndex = dialog.queueTail & 31 /*UI_SLOT_MASK*/;
+    renderBuffer[absoluteIndex] = renderKind;
     dialog.queueTail++;
     
     if (!dialog.isRenderPending) {
@@ -77,8 +76,8 @@ function DIALOG_render_request(renderKind) {
 function DIALOG_render_do() {
     while (dialog.queueHead !== dialog.queueTail) {
         // 1. Wrap the virtual pointer to 0-31, then add the base offset
-        const absoluteIndex = OFFSET_DIALOG + (dialog.queueHead & f.UI_SLOT_MASK);
-        const renderKind = f.MASTER_RENDER_BUFFER[absoluteIndex];
+        const absoluteIndex = dialog.queueHead & 31 /*UI_SLOT_MASK*/;
+        const renderKind = renderBuffer[absoluteIndex];
         dialog.queueHead++; 
 
         switch (renderKind) {
