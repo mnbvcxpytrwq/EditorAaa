@@ -1,21 +1,15 @@
 import { APP_colors } from './colors.js';
 import {ListComponent} from './listComponent.js'
 
-class Menu {
-    constructor() {
-        this.isRenderPending = false;
-        this.queueHead = 0;
-        this.queueTail = 0;
+let isRenderPending = false;
+let queueHead = 0;
+let queueTail = 0;
 
-        this.ticketId_counter = 1;
+let ticketId_counter = 1;
 
-        this.ticketId_drawn = 0;
+let ticketId_drawn = 0;
 
-        this.renderKind_Set_countOfPendingRequests = 0;
-    }
-}
-
-export const menu = new Menu();
+let renderKind_Set_countOfPendingRequests = 0;
 
 const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
@@ -130,34 +124,34 @@ function MENU_listComponent_oncontextmenu(indexItem, event_button, event_clientX
 }
 
 function MENU_render_request(renderKind) {
-    if (menu.queueHead !== menu.queueTail) {
-        const lastAbsoluteIndex = (menu.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+    if (queueHead !== queueTail) {
+        const lastAbsoluteIndex = (queueTail - 1) & 31 /*UI_SLOT_MASK*/;
         if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = menu.queueTail & 31 /*UI_SLOT_MASK*/;
+    const absoluteIndex = queueTail & 31 /*UI_SLOT_MASK*/;
     renderBuffer[absoluteIndex] = renderKind;
-    if (renderKind === 2 /*MENUrenderKind.Set: 2*/) menu.renderKind_Set_countOfPendingRequests++;
-    menu.queueTail++;
+    if (renderKind === 2 /*MENUrenderKind.Set: 2*/) renderKind_Set_countOfPendingRequests++;
+    queueTail++;
     
-    if (!menu.isRenderPending) {
-        menu.isRenderPending = true;
+    if (!isRenderPending) {
+        isRenderPending = true;
         requestAnimationFrame(MENU_render_do);
     }
 }
 
 function MENU_render_do() {
-    while (menu.queueHead !== menu.queueTail) {
+    while (queueHead !== queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = menu.queueHead & 31 /*UI_SLOT_MASK*/;
+        const absoluteIndex = queueHead & 31 /*UI_SLOT_MASK*/;
         const renderKind = renderBuffer[absoluteIndex];
-        menu.queueHead++;
+        queueHead++;
 
         switch (renderKind) {
             case 2 /*MENUrenderKind.Set: 2*/:
-                if (menu.renderKind_Set_countOfPendingRequests-- > 1) break;
+                if (renderKind_Set_countOfPendingRequests-- > 1) break;
                 MENU_render_do_Set();
                 break;
             case 3 /*MENUrenderKind.Hide: 3*/:
@@ -165,7 +159,7 @@ function MENU_render_do() {
                 break;
         }
     }
-    menu.isRenderPending = false;
+    isRenderPending = false;
 }
 
 function MENU_render_do_Set() {
@@ -191,7 +185,7 @@ function MENU_render_do_Set() {
         MENU_request.elementToFocusOnCompleted = document.activeElement;
     }
     
-    menu.ticketId_drawn = MENU_request.ticket;
+    ticketId_drawn = MENU_request.ticket;
 
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -253,7 +247,7 @@ export function menuSet(optionList, left, top, onCompleteAction, target, element
         target: target,
         optionList: optionList,
         index: index ?? 0,
-        ticket: menu.ticketId_counter++,
+        ticket: ticketId_counter++,
         ArrayFrom_menuOptionList_children: null,
         elementToFocusOnCompleted: elementToFocusOnCompleted,
         disableFocusOnCompleted: disableFocusOnCompleted
@@ -266,7 +260,7 @@ function MENU_render_do_Hide() {
     const menu = document.getElementById('MENU');
     if (!menu) return;
 
-    menu.ticketId_drawn = 0;
+    ticketId_drawn = 0;
     MENU_listComponent.softDispose();
     menu.remove();
 }
@@ -299,7 +293,7 @@ function MENU_completeForm(forceIsCancelled, changingFocusIsReasonable) {
     if (changingFocusIsReasonable && !local_request.disableFocusOnCompleted && local_request.elementToFocusOnCompleted) {
         local_request.elementToFocusOnCompleted.focus();
     }
-    if (!forceIsCancelled && local_request.ticket !== menu.ticketId_drawn) {
+    if (!forceIsCancelled && local_request.ticket !== ticketId_drawn) {
         forceIsCancelled = true;
     }
     let menuOption = undefined;
