@@ -2,21 +2,15 @@ import {APP_colors} from './colors.js'
 import {ListComponent} from "./listComponent.js";
 import {EDI_get_autocomplete_left_number, EDI_get_autocomplete_top_number, EDI_get_autocomplete_newY_number, EDI_get_autocomplete_newX_number} from "./editorGlobal_edit.js";
 
-class Autocomplete {
-    constructor() {
-        this.exists = false;
-        this.isRenderPending = false;
-        
-        this.queueHead = 0;
-        this.queueTail = 0;
+export let autocompleteExists = false;
+let isRenderPending = false;
 
-        this.rootElement = null;
+let queueHead = 0;
+let queueTail = 0;
 
-        this.data = [];
-    }
-}
+export let autocompleteRootElement = null;
 
-export const autocomplete = new Autocomplete();
+let data = [];
 
 let AUTOCOMPLETE_listComponent_ringBufferCache = [];
 
@@ -69,8 +63,8 @@ function AUTOCOMPLETE_listComponent_renderLines(lineIndexLower, lineIndexUpper, 
         if (i >= decodingBoundLower && i < decodingBoundUpper) {
             if (i < COUNT) {
                 const key = AUTOCOMPLETE_listComponent.data[i];
-                if (key < autocomplete.data.length) {
-                    LINE_CACHE[ringBufferIndex] = autocomplete.data[key];
+                if (key < data.length) {
+                    LINE_CACHE[ringBufferIndex] = data[key];
                 }
                 else {
                     LINE_CACHE[ringBufferIndex] = '' + key;
@@ -98,29 +92,29 @@ function AUTOCOMPLETE_listComponent_oncontextmenu(indexItem, event_button, event
 const renderBuffer = new Uint8Array(32 /*BUFFER_SIZE*/);
 
 function AUTOCOMPLETE_render_request(renderKind) {
-    if (autocomplete.queueHead !== autocomplete.queueTail) {
-        const lastAbsoluteIndex = (autocomplete.queueTail - 1) & 31 /*UI_SLOT_MASK*/;
+    if (queueHead !== queueTail) {
+        const lastAbsoluteIndex = (queueTail - 1) & 31 /*UI_SLOT_MASK*/;
         if (renderBuffer[lastAbsoluteIndex] === renderKind) {
             return;
         }
     }
 
-    const absoluteIndex = autocomplete.queueTail & 31 /*UI_SLOT_MASK*/;
+    const absoluteIndex = queueTail & 31 /*UI_SLOT_MASK*/;
     renderBuffer[absoluteIndex] = renderKind;
-    autocomplete.queueTail++;
+    queueTail++;
     
-    if (!autocomplete.isRenderPending) {
-        autocomplete.isRenderPending = true;
+    if (!isRenderPending) {
+        isRenderPending = true;
         requestAnimationFrame(AUTOCOMPLETE_render_do);
     }
 }
 
 function AUTOCOMPLETE_render_do() {
-    while (autocomplete.queueHead !== autocomplete.queueTail) {
+    while (queueHead !== queueTail) {
         // Uses the exact same masking logic, but reads from the higher memory region
-        const absoluteIndex = autocomplete.queueHead & 31 /*UI_SLOT_MASK*/;
+        const absoluteIndex = queueHead & 31 /*UI_SLOT_MASK*/;
         const renderKind = renderBuffer[absoluteIndex];
-        autocomplete.queueHead++; 
+        queueHead++; 
 
         switch (renderKind) {
             case 1 /*AUTOCOMPLETErenderKind.Show: 1*/:
@@ -131,26 +125,26 @@ function AUTOCOMPLETE_render_do() {
                 break;
         }
     }
-    autocomplete.isRenderPending = false;
+    isRenderPending = false;
 }
 
 function AUTOCOMPLETE_render_do_show() {
-    if (autocomplete.exists) {
+    if (autocompleteExists) {
         //AUTOCOMPLETE_render_RESET_lines(AUTOCOMPLETE_itemList);
     }
     else {
-        autocomplete.rootElement = document.createElement('div');
-        autocomplete.rootElement.id = 'AUTOCOMPLETE';
-        autocomplete.rootElement.style.left = EDI_get_autocomplete_left_number() + 'px';
-        autocomplete.rootElement.style.top = EDI_get_autocomplete_top_number() + 'px';
+        autocompleteExists = document.createElement('div');
+        autocompleteExists.id = 'AUTOCOMPLETE';
+        autocompleteExists.style.left = EDI_get_autocomplete_left_number() + 'px';
+        autocompleteExists.style.top = EDI_get_autocomplete_top_number() + 'px';
         const newY = EDI_get_autocomplete_newY_number();
         const newX = EDI_get_autocomplete_newX_number();
-        autocomplete.rootElement.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
-        document.body.appendChild(autocomplete.rootElement);
-        autocomplete.exists = true;
-        AUTOCOMPLETE_listComponent.initialize(autocomplete.rootElement);
+        autocompleteExists.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
+        document.body.appendChild(autocompleteExists);
+        autocompleteExists = true;
+        AUTOCOMPLETE_listComponent.initialize(autocompleteExists);
         AUTOCOMPLETE_listComponent.drawScrollbarHeight();
-        AUTOCOMPLETE_listComponent.rootElement.focus();
+        AUTOCOMPLETE_listComponent.autocompleteExists.focus();
     }
 }
 
@@ -159,9 +153,9 @@ export function AUTOCOMPLETE_show(lspResult) {
 }
 
 function AUTOCOMPLETE_render_do_hide() {
-    if (autocomplete.exists) {
-        autocomplete.exists = false;
-        autocomplete.rootElement.remove();
+    if (autocompleteExists) {
+        autocompleteExists = false;
+        autocompleteExists.remove();
         AUTOCOMPLETE_listComponent.softDispose();
     }
 }
@@ -171,9 +165,9 @@ export function AUTOCOMPLETE_hide() {
 }
 
 export function AUTOCOMPLETE_setData(data) {
-    autocomplete.data = data;
+    data = data;
     AUTOCOMPLETE_listComponent.clear();
-    for (let i = 0; i < autocomplete.data.length; i++) {
+    for (let i = 0; i < data.length; i++) {
         AUTOCOMPLETE_listComponent.insert(AUTOCOMPLETE_listComponent.count, i);
     }
     AUTOCOMPLETE_listComponent.drawScrollbarHeight();

@@ -2,7 +2,7 @@ import {TrackingUint32MaxHeap} from './editorMaxHeap.js'
 import {UInt32List} from './listTypes.js'
 import {sendTransaction_MessageKind_custom_edit_InsertLtr, sendTransaction_MessageKind_custom_edit_Remove, sendTransaction_MessageKind_textDocument_definition, sendTransaction_MessageKind_custom_autocomplete} from './applicationRendererRoot.js'
 import {tooltipExists} from './tooltipGlobal.js'
-import {autocomplete, AUTOCOMPLETE_show, AUTOCOMPLETE_hide} from './autocompleteGlobal.js'
+import {autocompleteExists, autocompleteRootElement, AUTOCOMPLETE_show, AUTOCOMPLETE_hide} from './autocompleteGlobal.js'
 
 let APP_colors = null;
 let EDI_tokenColors = null;
@@ -7664,10 +7664,10 @@ function EDI_render_SelectionAndCursor() {
         ctx.fillRect(cursorX, cursorY, 2, local_lineHeight);
     }
 
-    if (autocomplete.exists) {
+    if (autocompleteExists) {
         const newY = (cursor_indexLine + 1) * lineHeight;
         const newX = cursorVisualColumnIndex * EDI_characterWidth;
-        autocomplete.rootElement.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
+        autocompleteRootElement.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
     }
 }
 
@@ -8126,7 +8126,7 @@ function EDI_onMouseDown(event) {
         TOOLTIP_hide();
     }
     
-    if (autocomplete.exists) {
+    if (autocompleteExists) {
         AUTOCOMPLETE_hide();
     }
 
@@ -8912,7 +8912,7 @@ function EDI_onKeyDown(event) {
             break;
         case 'Escape':
             EDI_finalizeEdit();
-            if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+            if (autocompleteExists) { AUTOCOMPLETE_hide(); }
             break;
         case 'Tab':
             event.preventDefault();
@@ -8959,7 +8959,7 @@ function EDI_onKeyDown_ArrowLeft(event) {
         EDI_finalizeEdit();
     }
 
-    if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+    if (autocompleteExists) { AUTOCOMPLETE_hide(); }
 
     if (EDI_cursor_hasSelection() && !event.shiftKey) {
         let small;
@@ -9052,7 +9052,7 @@ function EDI_onKeyDown_ArrowDown(event) {
         if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
             EDI_finalizeEdit();
         }
-        if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+        if (autocompleteExists) { AUTOCOMPLETE_hide(); }
         EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
         if (cursor_indexLine < lineEndPositionList_count - 1) {
             cursor_indexLine++;
@@ -9079,7 +9079,7 @@ function EDI_onKeyDown_ArrowUp(event) {
         if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
             EDI_finalizeEdit();
         }
-        if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+        if (autocompleteExists) { AUTOCOMPLETE_hide(); }
         EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
         if (cursor_indexLine > 0) {
             cursor_indexLine--;
@@ -9101,7 +9101,7 @@ function EDI_onKeyDown_ArrowRight(event) {
         EDI_finalizeEdit();
     }
 
-    if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+    if (autocompleteExists) { AUTOCOMPLETE_hide(); }
 
     if (EDI_cursor_hasSelection() && !event.shiftKey) {
         let large;
@@ -9185,7 +9185,7 @@ function EDI_onKeyDown_Home(event) {
     if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
-    if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+    if (autocompleteExists) { AUTOCOMPLETE_hide(); }
     EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
     if (event.ctrlKey) {
         cursor_indexLine = 0;
@@ -9218,7 +9218,7 @@ function EDI_onKeyDown_End(event) {
     if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
         EDI_finalizeEdit();
     }
-    if (autocomplete.exists) { AUTOCOMPLETE_hide(); }
+    if (autocompleteExists) { AUTOCOMPLETE_hide(); }
     EDI_preKeyboardMovementSelectionLogic(event.shiftKey);
 
     const originalLine = cursor_indexLine;
@@ -9369,7 +9369,7 @@ async function EDI_onKeyDown_keyLengthEqualsOne_ctrlKey(event) {
             break;
         case 'r':
 
-            if (autocomplete.exists) {
+            if (autocompleteExists) {
                 //AUTOCOMPLETE_events_scroll_render_trailingEdgeDo(EDI_autocomplete_get_filter());
             }
 
