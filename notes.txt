@@ -125,6 +125,39 @@ and I'm tired.
 
 And I stress ate too many calories
 
+====
+
+I have the lb of 98% ground chicken on my desk I gotta eat it but real quick
+I made a realization: code therapy if you would.
+
+"Where is the source of your anxiety coming from?"
+
+The source is:
+I believe JavaScript is fast, but you need to be careful because of deoptimizations.
+And I have a million features that I haven't even implemented yet.
+And I'm trying to pay attention to all these deoptimization details.
+And most of them are:
+I'm trying to ensure I can in the future show two editors on the screen at one time
+so I wanna move everything to a class.
+
+But in doing so I'm cringing while thinking of all the deoptimization issues that I'm causing.
+Cause I believe you can avoid these deoptimization issues but that it is very fragile and you gotta
+pay real close attention so you don't deoptimize your code.
+
+It's the same thing with HTML vs canvas editors.
+
+I think canvas editors will always be faster because you're not walking as many references to update text and etc...
+but nevertheless the main issue with an HTML editor is the vast amount of deoptimization
+and wasteful layout overhead that you'll incur if you aren't an expert on the rendering pipeline.
+
+And I actually only ever use 1 editor at a time even in vscode, visual studio, jetbrains, etc...
+I only ever use 1 editor at a time myself.
+So I think I'd have less anxiety if I just focused on 1 editor at a time for now and then
+once I have all the features I'll transition to a class with extreme focus making sure I don't deoptimize
+anything (as much as I can it will be slower but you want it to be nominally slower rather than massive deoptimization hits)
+
+
+
 
 
 
