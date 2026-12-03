@@ -4856,8 +4856,7 @@ function EDI_render_do_Scroll() {
 
     const ctxText = text_canvasCtx;
     
-    const view_startLineIndex = virtualIndexLine;
-    const view_upperLineIndexExclusive = view_startLineIndex + local_virtualCount;
+    const view_upperLineIndexExclusive = local_currVli + local_virtualCount;
 
     const topPadding = textTopPadding;
 
@@ -4881,11 +4880,11 @@ function EDI_render_do_Scroll() {
     const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
     
     if (diff !== 0) {
-        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
+        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, local_currVli);
     }
 
     let ringBufferIndex = ringBuffer_indexZero - 1;
-    for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
+    for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
         if (ringBufferIndex >= local_virtualCount) {
@@ -4902,7 +4901,7 @@ function EDI_render_do_Scroll() {
 
     vertical = original_vertical;
     ringBufferIndex = ringBuffer_indexZero - 1;
-    for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
+    for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
         // (faster than modulo given this context)
         ringBufferIndex++;
         if (ringBufferIndex >= local_virtualCount) {
@@ -4935,13 +4934,13 @@ function EDI_render_do_Scroll() {
 
     if (EDI_cursor_hasSelection()) {
         // (Note: Make sure your EDI_createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
-        EDI_createStyleForSelection(ctxCursor, original_vertical, local_lineHeight, view_startLineIndex);
+        EDI_createStyleForSelection(ctxCursor, original_vertical, local_lineHeight, local_currVli);
     }
 
     const cursorLine = cursor_indexLine;
-    if (cursorLine >= view_startLineIndex && cursorLine < view_upperLineIndexExclusive) {
+    if (cursorLine >= local_currVli && cursorLine < view_upperLineIndexExclusive) {
         const cursorX = (cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
-        const cursorY = original_vertical + ((cursorLine - view_startLineIndex) * local_lineHeight);
+        const cursorY = original_vertical + ((cursorLine - local_currVli) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
         ctxCursor.fillRect(cursorX, cursorY, 2, local_lineHeight);
