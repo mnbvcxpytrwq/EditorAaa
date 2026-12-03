@@ -1,7 +1,7 @@
 import {TrackingUint32MaxHeap} from './editorMaxHeap.js'
 import {UInt32List} from './listTypes.js'
 import {sendTransaction_MessageKind_custom_edit_InsertLtr, sendTransaction_MessageKind_custom_edit_Remove, sendTransaction_MessageKind_textDocument_definition, sendTransaction_MessageKind_custom_autocomplete} from './applicationRendererRoot.js'
-import {tooltip} from './tooltipGlobal.js'
+import {tooltipExists} from './tooltipGlobal.js'
 import {autocomplete, AUTOCOMPLETE_show, AUTOCOMPLETE_hide} from './autocompleteGlobal.js'
 
 let APP_colors = null;
@@ -8122,7 +8122,7 @@ function EDI_onMouseDown(event) {
         EDI_finalizeEdit();
     }
 
-    if (tooltip.exists) {
+    if (tooltipExists) {
         TOOLTIP_hide();
     }
     

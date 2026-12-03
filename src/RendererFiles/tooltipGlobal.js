@@ -1,34 +1,28 @@
 let TOOLTIP_pending_textContent = null;
 
-class Tooltip {
-    constructor() {
-        this.isRenderPending = false;
+let isRenderPending = false;
 
-        /**
-         * 0 => None
-         * 1 => Show
-         * 2 => Hide
-         */
-        this.pending_renderKind = 0;
+/**
+ * 0 => None
+ * 1 => Show
+ * 2 => Hide
+ */
+let pending_renderKind = 0;
 
-        this.exists = false;
-    }
-}
-
-export const tooltip = new Tooltip();
+let tooltipExists = false;
 
 function TOOLTIP_render_request(renderKind) {
-    tooltip.pending_renderKind = renderKind;
+    pending_renderKind = renderKind;
     
-    if (!tooltip.isRenderPending) {
-        tooltip.isRenderPending = 1;
+    if (!isRenderPending) {
+        isRenderPending = 1;
         requestAnimationFrame(TOOLTIP_renderDo);
     }
 }
 
 function TOOLTIP_renderDo() {
-    let renderKind = tooltip.pending_renderKind;
-    tooltip.pending_renderKind = 0;
+    let renderKind = pending_renderKind;
+    pending_renderKind = 0;
 
     if (renderKind === 1) {
         TOOLTIP_render_do_show();
@@ -40,7 +34,7 @@ function TOOLTIP_renderDo() {
         throw new Error();
     }
     
-    tooltip.isRenderPending = false; // Reset the paint lock
+    isRenderPending = false; // Reset the paint lock
 };
 
 function TOOLTIP_render_do_show() {
@@ -48,7 +42,7 @@ function TOOLTIP_render_do_show() {
 
     let tooltipElement;
 
-    if (tooltip.exists) {
+    if (tooltipExists) {
         tooltipElement = document.getElementById('TOOLTIP');
         // This is why I worry about doing a bool check in the other UIs
         // I worry about the state getting corrupted somehow.
@@ -56,7 +50,7 @@ function TOOLTIP_render_do_show() {
         // And then if it is truly meaningful from an optimization standpoint such as the scrolling of the editor
         // I take on the state corruption risk, otherwise I just defensively handle it.
         if (!tooltipElement) {
-            tooltip.exists = 0;
+            tooltipExists = 0;
             TOOLTIP_show(textContent);
             return;
         }
@@ -75,7 +69,7 @@ function TOOLTIP_render_do_show() {
     tooltipElement.textContent = TOOLTIP_pending_textContent;
     TOOLTIP_pending_textContent = null;
 
-    tooltip.exists = 1;
+    tooltipExists = 1;
 }
 
 function TOOLTIP_show(textContent) {
@@ -89,7 +83,7 @@ function TOOLTIP_render_do_hide() {
         tooltip.remove();
     }
 
-    tooltip.exists = 0;
+    tooltipExists = 0;
 }
 
 function TOOLTIP_hide() {
