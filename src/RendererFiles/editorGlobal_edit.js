@@ -653,75 +653,84 @@ class EDI_CustomDecoder {
      * @param {number} [startCol=0] - Starting visual column (useful if pasting mid-line)
      * @returns {string} The decoded, tab-expanded string
      */
-    decodeLineWithTabs(bytes, start, end, tabWidth = 4, startCol = 0) {
-        const limit = 2048 /*chunkSize*/;
+    decodeLineWithTabs(bytes, start, end, startCol = 0) {
+
+        const tabWidth = 4;
+
         const local_charBuffer = charBuffer;
 
         let i = start;
         let col = startCol;
         let outStr = '';
-        let bufIdx = 0;
 
         while (i < end) {
-            let codePoint = bytes[i++];
 
-            // FAST PATH: Horizontal tab (ASCII 9)
-            if (codePoint === 0x09) {
-                const spacesNeeded = tabWidth - (col % tabWidth);
-                col += spacesNeeded;
+            let bufIdx = 0;
 
-                for (let s = 0; s < spacesNeeded; s++) {
-                    local_charBuffer[bufIdx++] = 32; // ASCII space
-                    if (bufIdx >= limit - 1) {
-                        outStr += this._flushBuffer(bufIdx);
-                        bufIdx = 0;
+            // Inner token consumption loop: stops on style change OR when charBuffer reaches 2044
+            // (2044 leaves 4 slots of headroom for a 4-space tab or 2-unit surrogate pair without inner bounds checks)
+            while (i < end && bufIdx < 2044) {
+                let codePoint = bytes[i++];
+
+                // FAST PATH: Horizontal tab (ASCII 9)
+                if (codePoint === 0x09) {
+                    const spacesNeeded = 4 - (col & 3);
+                    col += spacesNeeded;
+
+                    for (let s = 0; s < spacesNeeded; s++) {
+                        local_charBuffer[bufIdx++] = 32; // ASCII space
+                    }
+                    continue;
+                }
+
+                // Multi-byte UTF-8 parsing
+                if ((codePoint & 0x80) !== 0) {
+                    if ((codePoint & 0xE0) === 0xC0) {
+                        if (i < end) {
+                            codePoint = ((codePoint & 0x1F) << 6) | (bytes[i++] & 0x3F);
+                        }
+                    } else if ((codePoint & 0xF0) === 0xE0) {
+                        if (i + 1 < end) {
+                            codePoint = ((codePoint & 0x0F) << 12) |
+                                ((bytes[i++] & 0x3F) << 6) |
+                                (bytes[i++] & 0x3F);
+                        }
+                    } else if ((codePoint & 0xF8) === 0xF0) {
+                        if (i + 2 < end) {
+                            codePoint = ((codePoint & 0x07) << 18) |
+                                ((bytes[i++] & 0x3F) << 12) |
+                                ((bytes[i++] & 0x3F) << 6) |
+                                (bytes[i++] & 0x3F);
+                        }
                     }
                 }
-                continue;
-            }
 
-            // Multi-byte UTF-8 parsing
-            if ((codePoint & 0x80) !== 0) {
-                if ((codePoint & 0xE0) === 0xC0) {
-                    if (i < end) {
-                        codePoint = ((codePoint & 0x1F) << 6) | (bytes[i++] & 0x3F);
-                    }
-                } else if ((codePoint & 0xF0) === 0xE0) {
-                    if (i + 1 < end) {
-                        codePoint = ((codePoint & 0x0F) << 12) |
-                            ((bytes[i++] & 0x3F) << 6) |
-                            (bytes[i++] & 0x3F);
-                    }
-                } else if ((codePoint & 0xF8) === 0xF0) {
-                    if (i + 2 < end) {
-                        codePoint = ((codePoint & 0x07) << 18) |
-                            ((bytes[i++] & 0x3F) << 12) |
-                            ((bytes[i++] & 0x3F) << 6) |
-                            (bytes[i++] & 0x3F);
-                    }
+                col++;
+
+                // Write UTF-16 code units to buffer
+                if (codePoint <= 0xFFFF) {
+                    local_charBuffer[bufIdx++] = codePoint;
+                } else {
+                    codePoint -= 0x10000;
+                    local_charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
+                    local_charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
                 }
             }
 
-            col++;
-
-            // Write UTF-16 code units to buffer
-            if (codePoint <= 0xFFFF) {
-                local_charBuffer[bufIdx++] = codePoint;
-            } else {
-                codePoint -= 0x10000;
-                local_charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
-                local_charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
+            // Single flush per span: zero-allocation loop for short tokens, .apply() for large chunks
+            if (bufIdx === 1) {
+                outStr += String.fromCharCode(local_charBuffer[0]);
             }
-
-            if (bufIdx >= limit - 1) {
-                outStr += this._flushBuffer(bufIdx);
-                bufIdx = 0;
+            else if (bufIdx < 64) {
+                let concatenationString = '';
+                for (let k = 0; k < bufIdx; k++) {
+                    concatenationString += String.fromCharCode(local_charBuffer[k]);
+                }
+                outStr += concatenationString;
             }
-        }
-
-        // Flush remaining characters
-        if (bufIdx > 0) {
-            outStr += this._flushBuffer(bufIdx);
+            else {
+                outStr += String.fromCharCode.apply(null, local_charBuffer.subarray(0, bufIdx));
+            }
         }
 
         return outStr;
@@ -5966,13 +5975,13 @@ function EDI_render_do_DuplicateOrPaste() {
                     break;
                 case 2/*wordLetterOrDigit*/:
                     if (EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray !== null && EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset] === undefined) {
-                        EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset] = EDI_decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, 4, editStartColumn);
+                        EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset] = EDI_decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, editStartColumn);
                     }
                     // TODO: for duplicate: (this never would cache too cause finalize clear edit state is if (true) for duplicate to clear state.)
                     // EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = new Array(EDI_cursor_EDI_paste_clipboardContent_arrayLinePositions_OFFSETS.length);
                     const word = EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray !== null
                         ? EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset]
-                        : EDI_decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, 4, editStartColumn);
+                        : EDI_decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, editStartColumn);
                     functionState.lineOffset++;
                     EDI_duplicate_and_paste_writeWord(word, functionState);
                     wordStart = 0;
