@@ -496,30 +496,31 @@ let EDI_cursor_EDI_duplication_arrayLineVisualLengths = null;
 let EDI_cursor_EDI_duplicationORpaste_cacheEachLineSubstringDecodedArray = null;
 
 /**
+ * TODO: Make chunkSize the amount of characters that can fit from viewport_0_pixel to viewport_whateverTheTotalPixelWidthOrWhatever_pixel but in character units of the monospace form...
+ * ...just make sure you add a minimum so a small width screen doesn't thrash tokens...
+ * ...actually... can you put a minimum cause then single character identifiers are gonna break...
+ * ...but you probably have a minimumDueToScreenWidth and that has a minimum of its own and you can still separately have 1 character identifiers.
+ */
+const chunkSize = 2048;
+const charBuffer = new Uint16Array(chunkSize);
+
+/**
  * Google AI: "I want to make a Custom TextDecoder"
  */
 class EDI_CustomDecoder {
     constructor() {
-        /**
-         * TODO: Make chunkSize the amount of characters that can fit from viewport_0_pixel to viewport_whateverTheTotalPixelWidthOrWhatever_pixel but in character units of the monospace form...
-         * ...just make sure you add a minimum so a small width screen doesn't thrash tokens...
-         * ...actually... can you put a minimum cause then single character identifiers are gonna break...
-         * ...but you probably have a minimumDueToScreenWidth and that has a minimum of its own and you can still separately have 1 character identifiers.
-         */
-        this.chunkSize = 2048;
-        this.charBuffer = new Uint16Array(this.chunkSize);
     }
 
     // High-performance V8 string builder helper
     /**
      * TODO: Validate this statement that Google AI made:
-     * Bonus _flushBuffer tip: In EDI_CustomDecoder._flushBuffer, calling String.fromCharCode.apply(null, this.charBuffer.subarray(0, bufIdx))
+     * Bonus _flushBuffer tip: In EDI_CustomDecoder._flushBuffer, calling String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx))
      * (since chunkSize is 2048, well below V8's argument stack limit of ~65,536) avoids building chunkStr via += in a loop.
      */
     _flushBuffer(bufIdx) {
         let chunkStr = '';
         for (let j = 0; j < bufIdx; j++) {
-            chunkStr += String.fromCharCode(this.charBuffer[j]);
+            chunkStr += String.fromCharCode(charBuffer[j]);
         }
         return chunkStr;
     }
@@ -542,21 +543,22 @@ class EDI_CustomDecoder {
         const sharedBytes = bytesParam;
         const styles = stylesParam;
         const local_styles_count = stylesParam_COUNT;
-        const limit = this.chunkSize;
+        const limit = chunkSize;
+        const local_charBuffer = charBuffer;
 
         let i = start;
         let col = 0; // Completely local counter now, no object tracking property needed!
 
         while (i < lineEnd) {
-            let outStr = '';
             let bufIdx = 0;
 
             // TODO: This version is not bounds safe. Because it doesn't have a guarantee that the edit was finalized and thus that the styleBuffer was resized if too small...
             // ...but it doesn't matter because this is only used for edits, versus the far hotter path of scrolling.
             const initialStyleId = i < local_styles_count ? styles[i] : 0;
 
-            // Inner token consumption loop: runs entirely inside local registers
-            while (i < lineEnd) {
+            // Inner token consumption loop: stops on style change OR when charBuffer reaches 2044
+            // (2044 leaves 4 slots of headroom for a 4-space tab or 2-unit surrogate pair without inner bounds checks)
+            while (i < lineEnd && bufIdx < 2044) {
                 if ((i < local_styles_count ? styles[i] : 0) !== initialStyleId) {
                     break; // Hit a token boundary, drop out to push this span
                 }
@@ -569,11 +571,7 @@ class EDI_CustomDecoder {
                     col += spacesNeeded;
 
                     for (let s = 0; s < spacesNeeded; s++) {
-                        this.charBuffer[bufIdx++] = 32;
-                        if (bufIdx >= limit - 1) {
-                            outStr += this._flushBuffer(bufIdx);
-                            bufIdx = 0;
-                        }
+                        local_charBuffer[bufIdx++] = 32;
                     }
                     continue;
                 }
@@ -581,7 +579,9 @@ class EDI_CustomDecoder {
                 // Multi-byte UTF-8 parsing
                 if ((codePoint & 0x80) !== 0) {
                     if ((codePoint & 0xE0) === 0xC0) {
-                        if (i < lineEnd) codePoint = ((codePoint & 0x1F) << 6) | (sharedBytes[i++] & 0x3F);
+                        if (i < lineEnd) {
+                            codePoint = ((codePoint & 0x1F) << 6) | (sharedBytes[i++] & 0x3F);
+                        }
                     }
                     else if ((codePoint & 0xF0) === 0xE0) {
                         if (i + 1 < lineEnd) {
@@ -603,22 +603,27 @@ class EDI_CustomDecoder {
                 col++;
 
                 if (codePoint <= 0xFFFF) {
-                    this.charBuffer[bufIdx++] = codePoint;
+                    local_charBuffer[bufIdx++] = codePoint;
                 } else {
                     codePoint -= 0x10000;
-                    this.charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
-                    this.charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
-                }
-
-                if (bufIdx >= limit - 1) {
-                    outStr += this._flushBuffer(bufIdx);
-                    bufIdx = 0;
+                    local_charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
+                    local_charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
                 }
             }
 
-            // Flush remaining data for this token
-            if (bufIdx > 0) {
-                outStr += this._flushBuffer(bufIdx);
+            // Single flush per span: zero-allocation loop for short tokens, .apply() for large chunks
+            let outStr;
+            if (bufIdx === 1) {
+                outStr = String.fromCharCode(local_charBuffer[0]);
+            }
+            else if (bufIdx < 64) {
+                outStr = '';
+                for (let k = 0; k < bufIdx; k++) {
+                    outStr += String.fromCharCode(local_charBuffer[k]);
+                }
+            }
+            else {
+                outStr = String.fromCharCode.apply(null, local_charBuffer.subarray(0, bufIdx));
             }
 
             // Write token output directly into your line spans array record
@@ -651,8 +656,8 @@ class EDI_CustomDecoder {
      * @returns {string} The decoded, tab-expanded string
      */
     decodeLineWithTabs(bytes, start, end, tabWidth = 4, startCol = 0) {
-        const limit = this.chunkSize;
-        const charBuffer = this.charBuffer;
+        const limit = chunkSize;
+        const local_charBuffer = charBuffer;
 
         let i = start;
         let col = startCol;
@@ -668,7 +673,7 @@ class EDI_CustomDecoder {
                 col += spacesNeeded;
 
                 for (let s = 0; s < spacesNeeded; s++) {
-                    charBuffer[bufIdx++] = 32; // ASCII space
+                    local_charBuffer[bufIdx++] = 32; // ASCII space
                     if (bufIdx >= limit - 1) {
                         outStr += this._flushBuffer(bufIdx);
                         bufIdx = 0;
@@ -703,11 +708,11 @@ class EDI_CustomDecoder {
 
             // Write UTF-16 code units to buffer
             if (codePoint <= 0xFFFF) {
-                charBuffer[bufIdx++] = codePoint;
+                local_charBuffer[bufIdx++] = codePoint;
             } else {
                 codePoint -= 0x10000;
-                charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
-                charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
+                local_charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
+                local_charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
             }
 
             if (bufIdx >= limit - 1) {
@@ -5071,7 +5076,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const local_bytes = EDI_textByteList_bytes;
     const local_styles = EDI_styleBuffer; // Your matching parallel array
     const maxStyleLen = local_styles.length; // Gives V8 BCE static proof
-    const charBuffer = EDI_decoder_CUSTOM.charBuffer;
+    const local_charBuffer = charBuffer;
 
     let ringBufferIndex = (ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= local_virtualCount) {
@@ -5114,7 +5119,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                 let bufIdx = 0;
                 const initialStyleId = local_styles[innerI];
 
-                // Inner token consumption loop: stops on style change OR when charBuffer reaches 2044
+                // Inner token consumption loop: stops on style change OR when local_charBuffer reaches 2044
                 // (2044 leaves 4 slots of headroom for a 4-space tab or 2-unit surrogate pair without inner bounds checks)
                 while (innerI < safeLineEnd && bufIdx < 2044) {
                     if (local_styles[innerI] !== initialStyleId) {
@@ -5129,7 +5134,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                         col += spacesNeeded;
 
                         for (let s = 0; s < spacesNeeded; s++) {
-                            charBuffer[bufIdx++] = 32;
+                            local_charBuffer[bufIdx++] = 32;
                         }
                         continue;
                     }
@@ -5161,27 +5166,27 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                     col++;
 
                     if (codePoint <= 0xFFFF) {
-                        charBuffer[bufIdx++] = codePoint;
+                        local_charBuffer[bufIdx++] = codePoint;
                     } else {
                         codePoint -= 0x10000;
-                        charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
-                        charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
+                        local_charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
+                        local_charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
                     }
                 }
 
                 // Single flush per span: zero-allocation loop for short tokens, .apply() for large chunks
                 let outStr;
                 if (bufIdx === 1) {
-                    outStr = String.fromCharCode(charBuffer[0]);
+                    outStr = String.fromCharCode(local_charBuffer[0]);
                 }
                 else if (bufIdx < 64) {
                     outStr = '';
                     for (let k = 0; k < bufIdx; k++) {
-                        outStr += String.fromCharCode(charBuffer[k]);
+                        outStr += String.fromCharCode(local_charBuffer[k]);
                     }
                 }
                 else {
-                    outStr = String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
+                    outStr = String.fromCharCode.apply(null, local_charBuffer.subarray(0, bufIdx));
                 }
 
                 // Write token output directly into your line spans array record
