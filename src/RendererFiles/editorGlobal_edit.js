@@ -4713,7 +4713,7 @@ function EDI_render_specific_recache_REMOVAL(recycled_itemIndex, linesRemovedCou
         else {
             const existingSpan = lineSpans[0];
             existingSpan.text = '';
-            existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+            existingSpan.color = local_EDI_tokenColors[0];
             lineSpans.length = 1;
         }
     }
@@ -4790,7 +4790,7 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
         else {
             const existingSpan = lineSpans[0];
             existingSpan.text = '';
-            existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+            existingSpan.color = local_EDI_tokenColors[0];
             lineSpans.length = 1;
         }
     }
@@ -5216,7 +5216,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
         else { // IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
             const existingSpan = lineSpans[0];
             existingSpan.text = '';
-            existingSpan.color = local_EDI_tokenColors[0] || '#ffffff'; // Fallback to standard color
+            existingSpan.color = local_EDI_tokenColors[0];
             lineSpans.length = 1;
         }
     }
