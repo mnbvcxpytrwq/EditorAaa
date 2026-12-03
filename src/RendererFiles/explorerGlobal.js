@@ -19,59 +19,53 @@ function EXPLORER_onMeasure() {
     }
 }
 
-class Explorer {
-    constructor() {
-        /**
-         * TODO: This is approaching the point of being obsolete
-         * 
-         * 8 or the measured value
-         */
-        this.firstSpanWidthValue = 8;
+/**
+ * TODO: This is approaching the point of being obsolete
+ * 
+ * 8 or the measured value
+ */
+let firstSpanWidthValue = 8;
 
-        this.menuOptionX = 0;
-        this.menuOptionY = 0;
+let menuOptionX = 0;
+let menuOptionY = 0;
 
-        /** TODO: obsolete */
-        this.itemHeightTotal = 0;
+/** TODO: obsolete */
+let itemHeightTotal = 0;
 
-        /** Consider the existence of such methods as 'state_cursor_setIndex' before mutating state directly */
-        this.cursorIndex = 0;
+/** Consider the existence of such methods as 'state_cursor_setIndex' before mutating state directly */
+let cursorIndex = 0;
 
-        this.virtualIndex_ofScrollTop = 0;
+let virtualIndex_ofScrollTop = 0;
 
-        /**
-         * Hacky: Must initialize to a number other than 0 or else nothing renders.
-         * 
-         * TODO: This is no longer true because there is a function named 'forceFullscreen_renderScroll' so change this comment.
-         */
-        this.virtualCount = 1;
+/**
+ * Hacky: Must initialize to a number other than 0 or else nothing renders.
+ * 
+ * TODO: This is no longer true because there is a function named 'forceFullscreen_renderScroll' so change this comment.
+ */
+let virtualCount = 1;
 
-        this.unknownIdCounter = 1;
+let unknownIdCounter = 1;
 
-        this.lastReadNumber_scrollTop = 0;
+let lastReadNumber_scrollTop = 0;
 
-        this.ringBufferIndexZero = 0;
+let ringBufferIndexZero = 0;
 
-        this.ringBuffer_length = 0;
+let ringBuffer_length = 0;
 
-        /** TODO: what height should this start at? applicationRendererRoot.ts will eventually run initialization logic that actually does the measuring. */
-        this.itemHeightNumber = 20;
+/** TODO: what height should this start at? applicationRendererRoot.ts will eventually run initialization logic that actually does the measuring. */
+let itemHeightNumber = 20;
 
-        this.boundingClientRect_left = 0;
-        this.boundingClientRect_top = 0;
+let boundingClientRect_left = 0;
+let boundingClientRect_top = 0;
 
-        this.show = 1;
+let show = 1;
 
-        this.isRenderPending = false;
-        this.isCheckingTrailingEdge = false;
-        this.scrollIsFetchingData = false;
-        this.boundingClientRect_isValid = false;
+let isRenderPending = false;
+let isCheckingTrailingEdge = false;
+let scrollIsFetchingData = false;
+let boundingClientRect_isValid = false;
 
-        this.visualWidth_ofLongestLine_inChUnits = 0;
-    }
-}
-
-export const explorer = new Explorer();
+let visualWidth_ofLongestLine_inChUnits = 0;
 
 /*
 When collapse maybe you reset the length of the longest line or something
@@ -90,7 +84,7 @@ NO ASYNC EVENTS
  * If a TreeView contains the same "file" rendered as two separate "tree view nodes".
  * When you collapse such that one of those nodes is no longer part of the EXPLORER_treeViewComponent.dataLiteral
  * then the pathId will be removed from this map,
- * and that second node will proceed to render as unknown_{explorer.unknownIdCounter++}.
+ * and that second node will proceed to render as unknown_{unknownIdCounter++}.
  * 
  * For this specific UI the behavior is intentional.
  * For a TreeView where showing the same "data" as two separate nodes at the same time is a reasonable use case,
@@ -116,9 +110,9 @@ function EXPLORER_setChosenDirectory(chosenDirectoryAbsolutePath, chosenDirector
 
     EXPLORER_treeViewComponent.insert(EXPLORER_treeViewComponent.countAbstract, 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/, chosenDirectoryAbsolutePathId, 0);
     EXPLORER_pathIdToDisplayNameMap.set(chosenDirectoryAbsolutePathId, chosenDirectoryBasename);
-    if (chosenDirectoryBasename.length > explorer.visualWidth_ofLongestLine_inChUnits) {
-        explorer.visualWidth_ofLongestLine_inChUnits = chosenDirectoryBasename.length;
-        EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(explorer.visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
+    if (chosenDirectoryBasename.length > visualWidth_ofLongestLine_inChUnits) {
+        visualWidth_ofLongestLine_inChUnits = chosenDirectoryBasename.length;
+        EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
     }
 }
 
@@ -139,9 +133,9 @@ function EXPLORER_setChosenWorkspace(chooseWorkspaceResult) {
         const directory = chooseWorkspaceResult.directories[i];
         EXPLORER_treeViewComponent.insert(EXPLORER_treeViewComponent.countAbstract, 2 /*TreeViewNodeKind.isExpandable_NOTisExpanded: 2*/, directory.id, 0);
         EXPLORER_pathIdToDisplayNameMap.set(directory.id, directory.basename);
-        if (directory.basename.length > explorer.visualWidth_ofLongestLine_inChUnits) {
-            explorer.visualWidth_ofLongestLine_inChUnits = directory.basename.length;
-            EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(explorer.visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
+        if (directory.basename.length > visualWidth_ofLongestLine_inChUnits) {
+            visualWidth_ofLongestLine_inChUnits = directory.basename.length;
+            EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
         }
     }
 }
@@ -209,7 +203,7 @@ function EXPLORER_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, d
 
                 let name = STRINGS_MAP_BY_PATH_ID.get(key);
                 if (name === null || name === undefined) {
-                    name = `unknown_${explorer.unknownIdCounter++}`;
+                    name = `unknown_${unknownIdCounter++}`;
                     STRINGS_MAP_BY_PATH_ID.set(key, name);
                 }
                 let chevronRepresentation = '';
@@ -261,8 +255,8 @@ async function EXPLORER_expandCollapseIconWasClicked(indexItem, ringBufferIndexI
         // Assuming the longestLine's depth was equal to that of the incoming children,
         // what would the length of the name shown on screen have been equal to?
         //
-        let length_estimated_threshold = explorer.visualWidth_ofLongestLine_inChUnits - depth;
-        let longestLine = explorer.visualWidth_ofLongestLine_inChUnits;
+        let length_estimated_threshold = visualWidth_ofLongestLine_inChUnits - depth;
+        let longestLine = visualWidth_ofLongestLine_inChUnits;
 
         for (let i = 0; i < insertionCount; i++) {
             const entry = childFilesystemEntries[i];
@@ -278,9 +272,9 @@ async function EXPLORER_expandCollapseIconWasClicked(indexItem, ringBufferIndexI
             }
         }
 
-        if (longestLine > explorer.visualWidth_ofLongestLine_inChUnits) {
-            explorer.visualWidth_ofLongestLine_inChUnits = longestLine;
-            EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(explorer.visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
+        if (longestLine > visualWidth_ofLongestLine_inChUnits) {
+            visualWidth_ofLongestLine_inChUnits = longestLine;
+            EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
         }
 
         if (EXPLORER_menuOptionPaste_object !== null && EXPLORER_menuOptionPaste_object !== undefined) {
@@ -394,13 +388,13 @@ function EXPLORER_oncontextmenu(indexItem, event_button, event_clientX, event_cl
 
     if (event_button === 2) {
         EXPLORER_addSpecificMenuOptionsForTarget(optionList, target);
-        left = explorer.menuOptionX = event_clientX;
-        top = explorer.menuOptionY = event_clientY;
+        left = menuOptionX = event_clientX;
+        top = menuOptionY = event_clientY;
     }
     else {
         EXPLORER_addSpecificMenuOptionsForTarget(optionList, target);
-        left = explorer.menuOptionX=explorer.boundingClientRect_left;
-        top = explorer.menuOptionY = (explorer.boundingClientRect_top + ((explorer.cursorIndex + 1) * explorer.itemHeightNumber) - explorer.lastReadNumber_scrollTop);
+        left = menuOptionX=boundingClientRect_left;
+        top = menuOptionY = (boundingClientRect_top + ((cursorIndex + 1) * itemHeightNumber) - lastReadNumber_scrollTop);
     }
 
     menuSet(optionList, left, top, EXPLORER_MenuOnClick, target, /*elementToFocusOnCompleted*/ null, /*disableFocusOnCompleted*/ false, /*index*/ 0);
@@ -481,7 +475,7 @@ const EXPLORER_pickFolderOrWorkspaceButton = document.getElementById('EXPLORER_f
 if (EXPLORER_pickFolderOrWorkspaceButton) { EXPLORER_pickFolderOrWorkspaceButton.addEventListener('click', EXPLORER_pickFolderOrWorkspaceButton_onClick); }
 //
 let toggleShowExplorerButton = document.getElementById('HEADER_toggleShowExplorer');
-toggleShowExplorerButton.checked = explorer.show;
+toggleShowExplorerButton.checked = show;
 toggleShowExplorerButton.addEventListener('click', toggleShowExplorerButton_onClick);
 
 function toggleShowExplorerButton_onClick() {
@@ -516,25 +510,25 @@ function EXPLORER_setShow(shouldShow) {
     const EXPLORER_Element = document.getElementById('EXPLORER');
     if (!EXPLORER_Element) return;
 
-	if (shouldShow && !explorer.show) {
+	if (shouldShow && !show) {
 		let editorHackElement = document.getElementById('EDI_hack');
 		EXPLORER_Element.style.width = '200px';
 		EXPLORER_Element.style.visibility = '';
 		editorHackElement.style.width = 'calc(100% - 200px)';
-		explorer.show = shouldShow;
+		show = shouldShow;
 		let toggleShowExplorerButton = document.getElementById('HEADER_toggleShowExplorer');
-		toggleShowExplorerButton.checked = explorer.show;
+		toggleShowExplorerButton.checked = show;
 		EDI_onResize();
 	}
-	else if (!shouldShow && explorer.show) {
+	else if (!shouldShow && show) {
 		// !show is redundant, but exists for readability.
 		let editorHackElement = document.getElementById('EDI_hack');
 		EXPLORER_Element.style.width = '0px';
 		EXPLORER_Element.style.visibility = 'hidden';
 		editorHackElement.style.width = '100%';
-		explorer.show = shouldShow;
+		show = shouldShow;
 		let toggleShowExplorerButton = document.getElementById('HEADER_toggleShowExplorer');
-		toggleShowExplorerButton.checked = explorer.show;
+		toggleShowExplorerButton.checked = show;
 		EDI_onResize();
 	}
 }
@@ -676,23 +670,23 @@ async function EXPLORER_MenuOnClick(isCancelled, menuOption, menuRequest) {
             await CommandKind_Paste_MenuOnClick_Paste(entry, menuRequest);
             break;
         case 6 /*CommandKind.NewFile_Directory: 6*/:
-            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, explorer.menuOptionX, explorer.menuOptionY, 'filename', entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, NewFile_Directory_WIDGET_InputText_callback);
+            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, menuOptionX, menuOptionY, 'filename', entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, NewFile_Directory_WIDGET_InputText_callback);
             break;
         case 7 /*CommandKind.NewFile_File: 7*/:
-            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, explorer.menuOptionX, explorer.menuOptionY, 'filename', entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, NewFile_File_WIDGET_InputText_callback);
+            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, menuOptionX, menuOptionY, 'filename', entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, NewFile_File_WIDGET_InputText_callback);
             break;
         case 8 /*CommandKind.DeleteFile_Directory: 8*/:
-            await WIDGET_show(2 /*WidgetKind.YesCancel: 2*/, explorer.menuOptionX, explorer.menuOptionY, 'delete ' + entry.basename, entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, DeleteFile_Directory_YesCancel_callback);
+            await WIDGET_show(2 /*WidgetKind.YesCancel: 2*/, menuOptionX, menuOptionY, 'delete ' + entry.basename, entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, DeleteFile_Directory_YesCancel_callback);
             break;
         case 9 /*CommandKind.DeleteFile_File: 9*/:
-            await WIDGET_show(2 /*WidgetKind.YesCancel: 2*/, explorer.menuOptionX, explorer.menuOptionY, 'delete ' + entry.basename, entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, DeleteFile_File_YesCancel_callback);
+            await WIDGET_show(2 /*WidgetKind.YesCancel: 2*/, menuOptionX, menuOptionY, 'delete ' + entry.basename, entry, menuRequest.target, menuRequest.elementToFocusOnCompleted, false, DeleteFile_File_YesCancel_callback);
             break;
         case 10 /*CommandKind.RenameFile_Directory: 10*/:
-            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, explorer.menuOptionX, explorer.menuOptionY, 'rename', entry.basename, {MENU_target:menuRequest.target, entry:entry}, menuRequest.elementToFocusOnCompleted, false, RenameFile_Directory_InputText_callback);
+            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, menuOptionX, menuOptionY, 'rename', entry.basename, {MENU_target:menuRequest.target, entry:entry}, menuRequest.elementToFocusOnCompleted, false, RenameFile_Directory_InputText_callback);
             break;
         case 11 /*CommandKind.RenameFile_File: 11*/:
             // TODO: Maybe the only difference between the _Directory and _File cases for each ..._... is the bool for isDirectory but I'm exhausted and I cannot reduce the code duplication here because my head doesn't function.
-            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, explorer.menuOptionX, explorer.menuOptionY, 'rename', entry.basename, {MENU_target: menuRequest.target, entry: entry}, menuRequest.elementToFocusOnCompleted, false, RenameFile_File_InputText_callback);
+            await WIDGET_show(1 /*WidgetKind.InputText: 1*/, menuOptionX, menuOptionY, 'rename', entry.basename, {MENU_target: menuRequest.target, entry: entry}, menuRequest.elementToFocusOnCompleted, false, RenameFile_File_InputText_callback);
             break;
     }
 }
@@ -866,9 +860,9 @@ async function NewFile_Directory_WIDGET_InputText_callback(widgetResult) {
 
         EXPLORER_treeViewComponent.insert(someIndex, nodeKind, newFileResult.pathId, target.depth + 1);
         EXPLORER_pathIdToDisplayNameMap.set(newFileResult.pathId, widgetResult.resultData);
-        if (widgetResult.resultData.length > explorer.visualWidth_ofLongestLine_inChUnits) {
-            explorer.visualWidth_ofLongestLine_inChUnits = widgetResult.resultData.length;
-            EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(explorer.visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
+        if (widgetResult.resultData.length > visualWidth_ofLongestLine_inChUnits) {
+            visualWidth_ofLongestLine_inChUnits = widgetResult.resultData.length;
+            EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
         }
         EXPLORER_treeViewComponent.drawScrollbarHeight();
         EXPLORER_treeViewComponent.forceFullscreen_renderScroll();
@@ -930,9 +924,9 @@ async function NewFile_File_WIDGET_InputText_callback(widgetResult) {
 
     EXPLORER_treeViewComponent.insert(someIndex, nodeKind, newFileResult.pathId, target.depth + 1);
     EXPLORER_pathIdToDisplayNameMap.set(newFileResult.pathId, widgetResult.resultData);
-    if (widgetResult.resultData.length > explorer.visualWidth_ofLongestLine_inChUnits) {
-        explorer.visualWidth_ofLongestLine_inChUnits = widgetResult.resultData.length;
-        EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(explorer.visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
+    if (widgetResult.resultData.length > visualWidth_ofLongestLine_inChUnits) {
+        visualWidth_ofLongestLine_inChUnits = widgetResult.resultData.length;
+        EXPLORER_treeViewComponent.drawScrollBarWidthToThisPixelNumber(visualWidth_ofLongestLine_inChUnits * EXPLORER_treeViewComponent.characterWidth, 20);
     }
     EXPLORER_treeViewComponent.drawScrollbarHeight();
     EXPLORER_treeViewComponent.forceFullscreen_renderScroll();
