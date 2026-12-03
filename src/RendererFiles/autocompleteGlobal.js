@@ -1,5 +1,5 @@
 import {APP_colors} from './colors.js'
-import { ListComponent, listComponent_staticRunner } from "./listComponent.js";
+import {ListComponent} from "./listComponent.js";
 import {EDI_get_autocomplete_left_number, EDI_get_autocomplete_top_number, EDI_get_autocomplete_newY_number, EDI_get_autocomplete_newX_number} from "./editorGlobal_edit.js";
 
 class Autocomplete {
@@ -27,7 +27,7 @@ function AUTOCOMPLETE_listComponent_onMeasure() {
 }
 
 export const AUTOCOMPLETE_listComponent = new ListComponent(
-    16, listComponent_staticRunner, AUTOCOMPLETE_listComponent_renderLines, AUTOCOMPLETE_listComponent_dblClick_or_space_or_enter, AUTOCOMPLETE_listComponent_oncontextmenu, AUTOCOMPLETE_listComponent_onMeasure, AUTOCOMPLETE_listComponent_onblur);
+    16, AUTOCOMPLETE_listComponent_renderLines, AUTOCOMPLETE_listComponent_dblClick_or_space_or_enter, AUTOCOMPLETE_listComponent_oncontextmenu, AUTOCOMPLETE_listComponent_onMeasure, AUTOCOMPLETE_listComponent_onblur);
 
 function AUTOCOMPLETE_listComponent_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, decodingBoundLower, decodingBoundUpper) {
 

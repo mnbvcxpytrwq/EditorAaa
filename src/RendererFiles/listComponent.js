@@ -1,105 +1,96 @@
 /**
  * TODO: maybe combine the staticRunner instances into one?
  */
-class ListComponent_staticRunner {
-    constructor() {
-        this.queueHead = 0;
-        this.queueTail = 0;
-        this.renderIsPending = false;
 
-        this.CAPACITY = 32;
-        this.UI_SLOT_MASK = this.CAPACITY - 1; // 31
-        this.MASTER_RENDER_BUFFER = new Uint8Array(this.CAPACITY * 2); // 64 bytes
+let queueHead = 0;
+let queueTail = 0;
+let renderIsPending = false;
 
-        this.runnerContexts = [];
-        this.freeRunnerIds = [];
+const renderBuffer = new Uint8Array(32 /*CAPACITY*/ * 2); // 64 bytes
 
-        // Bind once in constructor so rAF doesn't allocate a closure per frame
-        this.renderLoop = this.List_render_do.bind(this);
-    }
+const runnerContexts = [];
+const freeRunnerIds = [];
 
-    List_render_request(renderKind, runnerId) {
-        const count = this.queueTail - this.queueHead;
-        
-        if (count > 0) {
-            const lastByteOffset = ((this.queueTail - 1) & this.UI_SLOT_MASK) << 1;
-            if (
-                this.MASTER_RENDER_BUFFER[lastByteOffset] === renderKind &&
-                this.MASTER_RENDER_BUFFER[lastByteOffset + 1] === runnerId
-            ) {
-                return;
-            }
-        }
+//// Bind once in constructor so rAF doesn't allocate a closure per frame
+//let renderLoop = List_render_do.bind(this);
 
-        // Guard against buffer overflow within a single frame
-        if (count >= this.CAPACITY) {
-            this.List_render_do();
-        }
-
-        const byteOffset = (this.queueTail & this.UI_SLOT_MASK) << 1;
-        this.MASTER_RENDER_BUFFER[byteOffset] = renderKind;
-        this.MASTER_RENDER_BUFFER[byteOffset + 1] = runnerId;
-        this.queueTail++;
-
-        if (!this.renderIsPending) {
-            this.renderIsPending = true;
-            requestAnimationFrame(this.renderLoop);
+function ListComponent_staticRunner_List_render_request(renderKind, runnerId) {
+    const count = queueTail - queueHead;
+    
+    if (count > 0) {
+        const lastByteOffset = ((queueTail - 1) & 31 /*UI_SLOT_MASK*/) << 1;
+        if (
+            renderBuffer[lastByteOffset] === renderKind &&
+            renderBuffer[lastByteOffset + 1] === runnerId
+        ) {
+            return;
         }
     }
 
-    List_render_do() {
-        while (this.queueHead !== this.queueTail) {
-            const byteOffset = (this.queueHead & this.UI_SLOT_MASK) << 1;
-            const renderKind = this.MASTER_RENDER_BUFFER[byteOffset];
-            const runnerId = this.MASTER_RENDER_BUFFER[byteOffset + 1];
-            this.queueHead++;
-
-            const component = this.runnerContexts[runnerId];
-            if (!component) continue; // Component was removed before frame fired
-
-            switch (renderKind) {
-                case 4 /*LISTrenderKind.Scroll: 4*/:
-                    component.renderScroll();
-                    break;
-                case 1 /*LISTrenderKind.Cursor: 1*/:
-                    component.List_render_do_Cursor();
-                    break;
-                case 8 /*LISTrenderKind.Resize: 8*/:
-                    component.renderResize();
-                    break;
-                // ... remaining cases
-            }
-        }
-        this.renderIsPending = false;
+    // Guard against buffer overflow within a single frame
+    if (count >= 32 /*CAPACITY*/) {
+        List_render_do();
     }
 
-    add(listComponent) {
-        if (this.freeRunnerIds.length > 0) {
-            const reusedId = this.freeRunnerIds.pop();
-            this.runnerContexts[reusedId] = listComponent;
-            return reusedId;
-        }
-        this.runnerContexts.push(listComponent);
-        return this.runnerContexts.length - 1;
-    }
+    const byteOffset = (queueTail & 31 /*UI_SLOT_MASK*/) << 1;
+    renderBuffer[byteOffset] = renderKind;
+    renderBuffer[byteOffset + 1] = runnerId;
+    queueTail++;
 
-    remove(listComponent) {
-        const id = listComponent.runnerId;
-        if (id == null || this.runnerContexts[id] !== listComponent) {
-            throw new Error("Invalid or unregistered runnerId");
-        }
-        this.runnerContexts[id] = null;
-        this.freeRunnerIds.push(id);
+    if (!renderIsPending) {
+        renderIsPending = true;
+        requestAnimationFrame(ListComponent_staticRunner_List_render_do);
     }
+}
+
+function ListComponent_staticRunner_List_render_do() {
+    while (queueHead !== queueTail) {
+        const byteOffset = (queueHead & 31 /*UI_SLOT_MASK*/) << 1;
+        const renderKind = renderBuffer[byteOffset];
+        const runnerId = renderBuffer[byteOffset + 1];
+        queueHead++;
+
+        const component = runnerContexts[runnerId];
+        if (!component) continue; // Component was removed before frame fired
+
+        switch (renderKind) {
+            case 4 /*LISTrenderKind.Scroll: 4*/:
+                component.renderScroll();
+                break;
+            case 1 /*LISTrenderKind.Cursor: 1*/:
+                component.List_render_do_Cursor();
+                break;
+            case 8 /*LISTrenderKind.Resize: 8*/:
+                component.renderResize();
+                break;
+            // ... remaining cases
+        }
+    }
+    renderIsPending = false;
+}
+
+function ListComponent_staticRunner_add(listComponent) {
+    if (freeRunnerIds.length > 0) {
+        const reusedId = freeRunnerIds.pop();
+        runnerContexts[reusedId] = listComponent;
+        return reusedId;
+    }
+    runnerContexts.push(listComponent);
+    return runnerContexts.length - 1;
+}
+
+function ListComponent_staticRunner_remove(listComponent) {
+    const id = listComponent.runnerId;
+    if (id == null || runnerContexts[id] !== listComponent) {
+        throw new Error("Invalid or unregistered runnerId");
+    }
+    runnerContexts[id] = null;
+    freeRunnerIds.push(id);
 }
 
 // TODO: an idea to consider:
 // Create a "single" "staticRunner" and use a size of 32 or maybe 64 and then use the same one for every component? instead of everyone having 32 slots and 99% of the time only 1 component is using its slots at a time.
 // because the array of "components" or something is just internally an array of object references so there's no deoptimization relative to what currently exists for you putting any object reference in it.
-
-
-/** TODO: Does JavaScript have static classes, I don't want to go down a rabbit hole right now. */
-export const listComponent_staticRunner = new ListComponent_staticRunner();
 
 /**
  * You could probably calculate the ringBuffer diff in the scroll event then pass that information to a non-TreeViewComponent defined function.
@@ -108,20 +99,17 @@ export const listComponent_staticRunner = new ListComponent_staticRunner();
  */
 export class ListComponent {
     /**
-     * @param {number} initialCapacity 
-     * @param {ListComponent_staticRunner} listComponent_staticRunner 
+     * @param {number} initialCapacity
      */
-    constructor(initialCapacity, listComponent_staticRunner, renderLines, click_or_space_or_enter, oncontextmenu, onMeasure, onBlur) {
+    constructor(initialCapacity, renderLines, click_or_space_or_enter, oncontextmenu, onMeasure, onBlur) {
 
         this.renderLines = renderLines;
         this.click_or_space_or_enter = click_or_space_or_enter;
         this.oncontextmenu = oncontextmenu;
         this.onMeasure = onMeasure;
         this.onBlur = onBlur;
-
-        this.listComponent_staticRunner = listComponent_staticRunner;
         
-        this.runnerId = listComponent_staticRunner.add(this);
+        this.runnerId = ListComponent_staticRunner_add(this);
 
         this.rootElement = document.createElement('div');
         this.rootElement.classList.add('LIST', 'unselectable');
@@ -185,7 +173,7 @@ export class ListComponent {
 
     dispose() {
         this.draw_removeEvents();
-        this.listComponent_staticRunner.remove(this);
+        ListComponent_staticRunner_remove(this);
         this.rootElement.remove();
     }
     
@@ -579,13 +567,13 @@ export class ListComponent {
      * TODO: intra-app resizes or movements will also invoke this; i.e.: if a list is shown in a dialog and the dialog is resized or moved.
      */
     event_windowResize() {
-        this.listComponent_staticRunner.List_render_request(8 /*LISTrenderKind.Resize: 8*/, this.runnerId);
+        ListComponent_staticRunner_List_render_request(8 /*LISTrenderKind.Resize: 8*/, this.runnerId);
     }
 
     event_scroll() {
         this.scrollLeft = this.scrollViewport.scrollLeft;
         this.scrollTop = this.scrollViewport.scrollTop;
-        this.listComponent_staticRunner.List_render_request(4 /*LISTrenderKind.Scroll: 4*/, this.runnerId);
+        ListComponent_staticRunner_List_render_request(4 /*LISTrenderKind.Scroll: 4*/, this.runnerId);
     }
 
     // tvnl_

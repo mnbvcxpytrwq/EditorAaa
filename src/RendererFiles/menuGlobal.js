@@ -1,5 +1,5 @@
 import { APP_colors } from './colors.js';
-import {listComponent_staticRunner, ListComponent} from './listComponent.js'
+import {ListComponent} from './listComponent.js'
 
 class Menu {
     constructor() {
@@ -60,7 +60,7 @@ function MENU_listComponent_onMeasure() {
 }
 
 export const MENU_listComponent = new ListComponent(
-    16, listComponent_staticRunner, MENU_listComponent_renderLines, MENU_listComponent_dblClick_or_space_or_enter, MENU_listComponent_oncontextmenu, MENU_listComponent_onMeasure, MENU_listComponent_onblur);
+    16, MENU_listComponent_renderLines, MENU_listComponent_dblClick_or_space_or_enter, MENU_listComponent_oncontextmenu, MENU_listComponent_onMeasure, MENU_listComponent_onblur);
 
 function MENU_listComponent_renderLines(lineIndexLower, lineIndexUpper, ringBufferIndex, decodingBoundLower, decodingBoundUpper) {
 
