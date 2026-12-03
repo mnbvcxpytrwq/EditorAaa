@@ -79,10 +79,6 @@ function sendTransaction_MessageKind_string(messageString) {
     socket.send(viewToSend); // Sends raw binary data
 }
 
-// Clarification for the previous git commit message
-// This isn't zero allocation but that was like the goal. I don't know I skimmed the generated code.
-// I'm gonna read it one day I have it all planned out I'm serious I just am inching there day by day it is what it is (energy and etc...)
-
 /** TODO: This is likely to have a race condition issue because Anything other than sending the exact same bytes that the editor read from the OS is likely to have a race condition issue */
 export function sendTransaction_MessageKind_textDocument_didOpen(filePath) {
   if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
@@ -111,39 +107,31 @@ export function sendTransaction_MessageKind_textDocument_didOpen(filePath) {
 export function sendTransaction_MessageKind_textDocument_definition(positionIndex) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
 
-    if (false && filePath.length > send_buffer.length) { throw new Exception('filePath.length > send_buffer.length'); }
-
     mostRecent_kind = 3;
 
+    const buf = send_buffer;
     let index = 0;
 
-    send_buffer[0] = 51; // '3'
-    send_buffer[1] = 95; // '_'
+    buf[index++] = 51; // '3'
+    buf[index++] = 95; // '_'
 
-    index += 2;
+    // Zero-allocation decimal digit count for unsigned 32-bit integer
+    const digitCount =
+        positionIndex < 10 ? 1 :
+        positionIndex < 100 ? 2 :
+        positionIndex < 1000 ? 3 :
+        positionIndex < 10000 ? 4 :
+        positionIndex < 100000 ? 5 :
+        positionIndex < 1000000 ? 6 :
+        positionIndex < 10000000 ? 7 :
+        positionIndex < 100000000 ? 8 :
+        positionIndex < 1000000000 ? 9 : 10;
 
-    var positionIndexString = positionIndex + '';
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, digitCount);
+    buf[index++] = 95; // '_'
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, positionIndex);
 
-    // TODO: measure bytes that represent number digits without string
-    const aaa = EDI_encoder.encode(positionIndexString);
-    const byteLengthString = aaa.length + '';
-
-    const writtenAaa = EDI_encoder.encodeInto(byteLengthString, send_buffer.subarray(index, send_buffer.length));
-
-    index += writtenAaa.written;
-
-    send_buffer[index] = 95; // '_'
-    index += 1;
-
-    const writtenBbb = EDI_encoder.encodeInto(positionIndexString, send_buffer.subarray(index, send_buffer.length));
-
-    index += writtenBbb.written;
-
-    // High Performance Slice: Create a zero-allocation window/view over just the written bytes
-    // .subarray() does NOT copy memory; it just shifts the byte pointer window
-    const viewToSend = send_buffer.subarray(0, index);
-
-    socket.send(viewToSend); // Sends raw binary data
+    socket.send(buf.subarray(0, index));
 }
 
 export function sendTransaction_MessageKind_custom_editorGetNodesAdjacentToCursor(positionIndex) {
