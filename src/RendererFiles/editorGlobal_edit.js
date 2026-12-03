@@ -510,20 +510,6 @@ class EDI_CustomDecoder {
     constructor() {
     }
 
-    // High-performance V8 string builder helper
-    /**
-     * TODO: Validate this statement that Google AI made:
-     * Bonus _flushBuffer tip: In EDI_CustomDecoder._flushBuffer, calling String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx))
-     * (since "chunkSize" is 2048, well below V8's argument stack limit of ~65,536) avoids building chunkStr via += in a loop.
-     */
-    _flushBuffer(bufIdx) {
-        let chunkStr = '';
-        for (let j = 0; j < bufIdx; j++) {
-            chunkStr += String.fromCharCode(charBuffer[j]);
-        }
-        return chunkStr;
-    }
-
     /**
      * Decodes an entire line's tokens, processes tabs, and populates lineSpans in a single method invocation.
      * 
@@ -654,9 +640,6 @@ class EDI_CustomDecoder {
      * @returns {string} The decoded, tab-expanded string
      */
     decodeLineWithTabs(bytes, start, end, startCol = 0) {
-
-        const tabWidth = 4;
-
         const local_charBuffer = charBuffer;
 
         let i = start;
