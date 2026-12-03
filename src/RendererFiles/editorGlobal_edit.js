@@ -4894,6 +4894,8 @@ function EDI_render_do_Scroll() {
 
     // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works (i.e.: not "alternating" back and forth between two separate canvas contexts).
 
+    const local_EDI_characterWidth = EDI_characterWidth;
+
     vertical = original_vertical;
     ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
@@ -4913,7 +4915,7 @@ function EDI_render_do_Scroll() {
             const span = lineSpans[j];
             ctxText.fillStyle = span.color;
             ctxText.fillText(span.text, currentX, yCoord);
-            currentX += span.text.length * EDI_characterWidth; // TODO: Float Precision Drift
+            currentX += span.text.length * local_EDI_characterWidth; // TODO: Float Precision Drift
 
             if (currentX > editorLastReadNumberOffsetWidth) {
                 break;
@@ -4935,7 +4937,7 @@ function EDI_render_do_Scroll() {
 
     const cursorLine = cursor_indexLine;
     if (cursorLine >= local_currVli && cursorLine < view_upperLineIndexExclusive) {
-        const cursorX = (cursorVisualColumnIndex * EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
+        const cursorX = (cursorVisualColumnIndex * local_EDI_characterWidth) - local_EDI_lastReadNumber_scrollLeft;
         const cursorY = original_vertical + ((cursorLine - local_currVli) * local_lineHeight);
         
         EDI_cursor_cursorTranslateXValue = cursorX;
