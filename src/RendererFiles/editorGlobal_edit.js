@@ -4818,10 +4818,10 @@ function EDI_render_specific_recache_INSERTION(recycled_itemIndex, linesRemovedC
 function EDI_render_do_Scroll() {
 
     const local_lineHeight = lineHeight;
-    virtualIndexLine = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
+    const local_currVli = EDI_lastReadNumber_scrollTop / local_lineHeight | 0;
+    virtualIndexLine = local_currVli;
 
     const local_prevVli = ONSCROLLvirtualIndexLine;
-    const local_currVli = virtualIndexLine;
     ONSCROLLvirtualIndexLine = local_currVli;
 
     if (cursor_editKind !== 0 /*EditKind.None: 0*/) {
@@ -4880,7 +4880,9 @@ function EDI_render_do_Scroll() {
     
     const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
     
-    new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
+    if (diff !== 0) {
+        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, view_startLineIndex);
+    }
 
     let ringBufferIndex = ringBuffer_indexZero - 1;
     for (let i = view_startLineIndex; i < view_upperLineIndexExclusive; i++) {
