@@ -5073,8 +5073,6 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const maxStyleLen = local_styles.length; // Gives V8 BCE static proof
     const charBuffer = EDI_decoder_CUSTOM.charBuffer;
 
-    // V8 Bounds-Check Elimination (BCE) by providing a clamp against the trusted `.length` field.
-
     let ringBufferIndex = (ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= local_virtualCount) {
         ringBufferIndex -= local_virtualCount;
@@ -5103,8 +5101,8 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
 
         if (new_lineStart !== new_lineEnd) {
 
-            // Single unified loop — no Phase 2 needed!
-            const safeLineEnd = new_lineEnd < maxStyleLen ? new_lineEnd : maxStyleLen; // remove bound checks
+            // remove bound checks
+            const safeLineEnd = new_lineEnd < maxStyleLen ? new_lineEnd : maxStyleLen;
 
             /** @type {number} spanIndex - The span index to write to */
             let spanIndex = 0;
@@ -5113,13 +5111,12 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
             let col = 0; // Completely local counter now, no object tracking property needed!
 
             while (innerI < safeLineEnd) {
-                let outStr = '';
                 let bufIdx = 0;
-
                 const initialStyleId = local_styles[innerI];
 
-                // Inner token consumption loop: runs entirely inside local registers
-                while (innerI < safeLineEnd) {
+                // Inner token consumption loop: stops on style change OR when charBuffer reaches 2044
+                // (2044 leaves 4 slots of headroom for a 4-space tab or 2-unit surrogate pair without inner bounds checks)
+                while (innerI < safeLineEnd && bufIdx < 2044) {
                     if (local_styles[innerI] !== initialStyleId) {
                         break; // Hit a token boundary, drop out to push this span
                     }
@@ -5133,20 +5130,6 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
 
                         for (let s = 0; s < spacesNeeded; s++) {
                             charBuffer[bufIdx++] = 32;
-                            if (bufIdx >= 2048 /*limit*/ - 1) {
-                                //outStr += this._flushBuffer(bufIdx);
-                                //let chunkStr = '';
-                                //for (let j = 0; j < bufIdx; j++) {
-                                //    chunkStr += String.fromCharCode(charBuffer[j]);
-                                //}
-                                if (bufIdx === 1) {
-                                    outStr += String.fromCharCode(charBuffer[0]);
-                                } else if (bufIdx > 1) {
-                                    outStr += String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
-                                }
-                                // ^
-                                bufIdx = 0;
-                            }
                         }
                         continue;
                     }
@@ -5154,7 +5137,9 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                     // Multi-byte UTF-8 parsing
                     if ((codePoint & 0x80) !== 0) {
                         if ((codePoint & 0xE0) === 0xC0) {
-                            if (innerI < safeLineEnd) codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[innerI++] & 0x3F);
+                            if (innerI < safeLineEnd) {
+                                codePoint = ((codePoint & 0x1F) << 6) | (local_bytes[innerI++] & 0x3F);
+                            }
                         }
                         else if ((codePoint & 0xF0) === 0xE0) {
                             if (innerI + 1 < safeLineEnd) {
@@ -5182,28 +5167,21 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                         charBuffer[bufIdx++] = (codePoint >> 10) + 0xD800;
                         charBuffer[bufIdx++] = (codePoint & 0x3FF) + 0xDC00;
                     }
-
-                    if (bufIdx >= 2048 /*limit*/ - 1) {
-                        //outStr += this._flushBuffer(bufIdx);
-                        if (bufIdx === 1) {
-                            outStr += String.fromCharCode(charBuffer[0]);
-                        } else if (bufIdx > 1) {
-                            outStr += String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
-                        }
-                        // ^
-                        bufIdx = 0;
-                    }
                 }
 
-                // Flush remaining data for this token
-                if (bufIdx > 0) {
-                    // outStr += this._flushBuffer(bufIdx);
-                    if (bufIdx === 1) {
-                        outStr += String.fromCharCode(charBuffer[0]);
-                    } else if (bufIdx > 1) {
-                        outStr += String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
+                // Single flush per span: zero-allocation loop for short tokens, .apply() for large chunks
+                let outStr;
+                if (bufIdx === 1) {
+                    outStr = String.fromCharCode(charBuffer[0]);
+                }
+                else if (bufIdx < 64) {
+                    outStr = '';
+                    for (let k = 0; k < bufIdx; k++) {
+                        outStr += String.fromCharCode(charBuffer[k]);
                     }
-                    // ^
+                }
+                else {
+                    outStr = String.fromCharCode.apply(null, charBuffer.subarray(0, bufIdx));
                 }
 
                 // Write token output directly into your line spans array record
