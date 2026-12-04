@@ -45,27 +45,24 @@ init();
 // Example function to send your transaction buffer
 function sendTransaction_MessageKind_string(messageString) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-
-    mostRecent_kind = 1;
     const buf = send_buffer;
     let index = 0;
 
+    // message kind
+    mostRecent_kind = 1;
     buf[index++] = 49; // '1'
     buf[index++] = 95; // '_'
 
-    // TODO: measure byte length of a string without encode
+    // message byte length
     const aaa = EDI_encoder.encode(buf.length);
     const byteLengthString = aaa.length + '';
-
     const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
-
     index += writtenAaa.written;
-
     buf[index] = 95; // '_'
     index += 1;
 
+    // message content
     const writtenBbb = EDI_encoder.encodeInto(messageString, buf.subarray(index, buf.length));
-
     index += writtenBbb.written;
 
     socket.send(buf.subarray(0, index));
@@ -74,19 +71,20 @@ function sendTransaction_MessageKind_string(messageString) {
 /** TODO: This is likely to have a race condition issue because Anything other than sending the exact same bytes that the editor read from the OS is likely to have a race condition issue */
 export function sendTransaction_MessageKind_textDocument_didOpen(filePath) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 2;
     const buf = send_buffer;
     let index = 0;
 
-    const pathByteLength = EDI_decoder_CUSTOM.getUtf8ByteLength(filePath);
-
+    // message kind
+    mostRecent_kind = 2;
     buf[index++] = 50; // '2' (message kind)
     buf[index++] = 95; // '_' (delimiter)
 
+    // message byte length
+    const pathByteLength = EDI_decoder_CUSTOM.getUtf8ByteLength(filePath);
     index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, pathByteLength);
-
     buf[index++] = 95; // '_' (delimiter)
 
+    // message content
     index = EDI_decoder_CUSTOM.writeUtf8String(buf, index, filePath);
 
     socket.send(buf.subarray(0, index));
@@ -94,17 +92,20 @@ export function sendTransaction_MessageKind_textDocument_didOpen(filePath) {
 
 export function sendTransaction_MessageKind_textDocument_definition(positionIndex) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 3;
     const buf = send_buffer;
     let index = 0;
-
+    
+    // message kind
+    mostRecent_kind = 3;
     buf[index++] = 51; // '3'
     buf[index++] = 95; // '_'
 
+    // message byte length
     const digitCount = uintDigitCount(positionIndex);
-
     index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, digitCount);
     buf[index++] = 95; // '_'
+
+    // message content
     index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, positionIndex);
 
     socket.send(buf.subarray(0, index));
@@ -112,16 +113,20 @@ export function sendTransaction_MessageKind_textDocument_definition(positionInde
 
 export function sendTransaction_MessageKind_custom_editorGetNodesAdjacentToCursor(positionIndex) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 4;
     const buf = send_buffer;
     let index = 0;
-
+    
+    // message kind
+    mostRecent_kind = 4;
     buf[index++] = 52; // '4'
     buf[index++] = 95; // '_'
 
+    // message byte length
     const digitCount = uintDigitCount(positionIndex);
     index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, digitCount);
     buf[index++] = 95; // '_'
+
+    // message content
     index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, positionIndex);
 
     socket.send(buf.subarray(0, index));
@@ -129,10 +134,11 @@ export function sendTransaction_MessageKind_custom_editorGetNodesAdjacentToCurso
 
 export function sendTransaction_MessageKind_custom_saveFile() {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 5;
     const buf = send_buffer;
     let index = 0;
-
+    
+    // message kind
+    mostRecent_kind = 5;
     buf[index++] = 53; // '5'
     buf[index++] = 95; // '_'
 
@@ -141,116 +147,102 @@ export function sendTransaction_MessageKind_custom_saveFile() {
 
 export function sendTransaction_MessageKind_custom_edit_InsertLtr(positionIndex, bytes) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 6;
     const buf = send_buffer;
     let index = 0;
-
+    
+    // message kind
+    mostRecent_kind = 6;
     buf[index++] = 54; // '6'
     buf[index++] = 95; // '_'
 
+    // message byte length
     var positionIndexString = positionIndex + '';
-
     // TODO: measure bytes that represent number digits without string
     const aaa = EDI_encoder.encode(positionIndexString);
     // TODO: byte length of the bytes without encoding.
     // TODO: send the bytes themselves 0 allocation either side for the message itself
     //const bbb = EDI_encoder.encode(bytes);
     const byteLengthString = (aaa.length + bytes.length + 1 /*the '_' intra message that separates position from bytes*/) + '';
-
     const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
     index += writtenAaa.written;
-
     buf[index] = 95; // '_'
     index += 1;
 
+    // message content
+    // message content (positionIndex)
     const writtenBbb = EDI_encoder.encodeInto(positionIndexString, buf.subarray(index, buf.length));
     index += writtenBbb.written;
-
     buf[index] = 95; // '_'
     index += 1;
-
+    // message content (inserted bytes)
     buf.set(bytes, index);
     index += bytes.length;
 
-    // High Performance Slice: Create a zero-allocation window/view over just the written bytes
-    // .subarray() does NOT copy memory; it just shifts the byte pointer window
-    const viewToSend = buf.subarray(0, index);
-
-    socket.send(viewToSend); // Sends raw binary data
+    socket.send(buf.subarray(0, index));
 }
 
 export function sendTransaction_MessageKind_custom_edit_Remove(positionIndex, length) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 7;
     const buf = send_buffer;
     let index = 0;
-
+    
+    // message kind
+    mostRecent_kind = 7;
     buf[index++] = 55; // '7'
     buf[index++] = 95; // '_'
 
+    // message byte length
     var positionIndexString = positionIndex + '';
     var lengthString = length + '';
-
     // TODO: measure bytes that represent number digits without string
     const aaa = EDI_encoder.encode(positionIndexString);
     // TODO: byte length of the bytes without encoding.
     // TODO: send the bytes themselves 0 allocation either side for the message itself
     const bbb = EDI_encoder.encode(lengthString);
     const byteLengthString = (aaa.length + bbb.length + 1 /*the '_' intra message that separates position from length*/) + '';
-
     const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
     index += writtenAaa.written;
-
     buf[index] = 95; // '_'
     index += 1;
 
+    // message content
+    // message content (start positionIndex of removal)
     const writtenBbb = EDI_encoder.encodeInto(positionIndexString, buf.subarray(index, buf.length));
     index += writtenBbb.written;
-
     buf[index] = 95; // '_'
     index += 1;
-
+    // message content (length of removal)
     const writtenCcc = EDI_encoder.encodeInto(length, buf.subarray(index, buf.length));
     index += writtenCcc.written;
 
-    // High Performance Slice: Create a zero-allocation window/view over just the written bytes
-    // .subarray() does NOT copy memory; it just shifts the byte pointer window
-    const viewToSend = buf.subarray(0, index);
-
-    socket.send(viewToSend); // Sends raw binary data
+    socket.send(buf.subarray(0, index)); // Sends raw binary data
 }
 
 export function sendTransaction_MessageKind_custom_autocomplete(positionIndex) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
-    mostRecent_kind = 8;
     const buf = send_buffer;
     let index = 0;
-
+    
+    // message kind
+    mostRecent_kind = 8;
     buf[index++] = 56; // '8'
     buf[index++] = 95; // '_'
 
+    // message byte length
     var positionIndexString = positionIndex + '';
-
     // TODO: measure bytes that represent number digits without string
     const aaa = EDI_encoder.encode(positionIndexString);
     const byteLengthString = aaa.length + '';
-
     const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
-
     index += writtenAaa.written;
-
     buf[index] = 95; // '_'
     index += 1;
 
+    // message content
     const writtenBbb = EDI_encoder.encodeInto(positionIndexString, buf.subarray(index, buf.length));
-
     index += writtenBbb.written;
 
-    // High Performance Slice: Create a zero-allocation window/view over just the written bytes
-    // .subarray() does NOT copy memory; it just shifts the byte pointer window
-    const viewToSend = buf.subarray(0, index);
-
-    socket.send(viewToSend); // Sends raw binary data
+    socket.send(buf.subarray(0, index)); // Sends raw binary data
 }
 
 function uintDigitCount(uint) {
