@@ -266,3 +266,5 @@ If you just move the render is pending to false to the start of the rAF pipeline
 and then just as the user scroll all the way out of view and back into view (or even include a button that forces
 a redraw and recache in the header of the app or a key bind.)
 
+(I got work from 8:30 to 2 so school is gonna be out for recess, I'm just noting to myself)
+
