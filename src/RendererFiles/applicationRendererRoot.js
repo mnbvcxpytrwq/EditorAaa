@@ -34,7 +34,18 @@ export let app_lineHeightWithPx = '';
  */
 let socket = null;
 
-let send_buffer = new Uint8Array(256);
+let send_buffer_capacity = 1024;
+let send_buffer = new Uint8Array(send_buffer_capacity);
+
+/**
+ * the max amount of digits in a uint32 is 10,
+ * the message kind is 1 byte
+ * the delimiter from kind to byteLength of content is 1 byte '_'
+ * the delimiter from byteLengthOfContent to content is 1 byte '_'
+ */
+let send_buffer_maximum_byteLength_not_countingDataItself = 13;
+/** TODO: idk maybe you have multiple parameters so this is just thoughtlessly being made incase you have 13 intra_content_parameters, if you have 14 you can crash? */
+let PADDED_send_buffer_maximum_byteLength_not_countingDataItself = send_buffer_maximum_byteLength_not_countingDataItself * 2;
 
 let send_id = 0;
 
@@ -45,6 +56,11 @@ init();
 // Example function to send your transaction buffer
 function sendTransaction_MessageKind_string(messageString) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
+    if ((messageString.length + PADDED_send_buffer_maximum_byteLength_not_countingDataItself) > send_buffer_capacity) {
+        // TODO: if you overflow this bad etc... i.e.: like correctly resize the send_buffer or something
+        send_buffer_capacity = messageString.length + PADDED_send_buffer_maximum_byteLength_not_countingDataItself + 23;
+        send_buffer = new Uint8Array(send_buffer_capacity);
+    }
     const buf = send_buffer;
     let index = 0;
 
@@ -67,6 +83,11 @@ function sendTransaction_MessageKind_string(messageString) {
 /** TODO: This is likely to have a race condition issue because Anything other than sending the exact same bytes that the editor read from the OS is likely to have a race condition issue */
 export function sendTransaction_MessageKind_textDocument_didOpen(filePath) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
+    if ((filePath.length + PADDED_send_buffer_maximum_byteLength_not_countingDataItself) > send_buffer_capacity) {
+        // TODO: if you overflow this bad etc... i.e.: like correctly resize the send_buffer or something
+        send_buffer_capacity = filePath.length + PADDED_send_buffer_maximum_byteLength_not_countingDataItself + 23;
+        send_buffer = new Uint8Array(send_buffer_capacity);
+    }
     const buf = send_buffer;
     let index = 0;
 
@@ -143,6 +164,11 @@ export function sendTransaction_MessageKind_custom_saveFile() {
 
 export function sendTransaction_MessageKind_custom_edit_InsertLtr(positionIndex, bytes) {
     if (!socket || socket.readyState !== WebSocket.OPEN) { return; }
+    if ((bytes.length + PADDED_send_buffer_maximum_byteLength_not_countingDataItself) > send_buffer_capacity) {
+        // TODO: if you overflow this bad etc... i.e.: like correctly resize the send_buffer or something
+        send_buffer_capacity = bytes.length + PADDED_send_buffer_maximum_byteLength_not_countingDataItself + 23;
+        send_buffer = new Uint8Array(send_buffer_capacity);
+    }
     const buf = send_buffer;
     let index = 0;
     
