@@ -234,7 +234,11 @@ Optimization round 2:
 
 
 
+=======
 
+Can't figure out why the editor doesn't work when no server.
+I thought I broke this today but I checked out various git commits to see if it was working yesterday and it wasn't I think?
+So if I didn't break it today I'm not gonna worry about it cause it's been broken, not my fault at this point
 
 
 
