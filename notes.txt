@@ -212,7 +212,7 @@ Optimization round 1:
 - [x] sendTransaction_MessageKind_textDocument_didOpen
 - [x] sendTransaction_MessageKind_textDocument_definition
 - [?cannot_test_this_cause_the_event_to_show_it_no_longer_exists?] sendTransaction_MessageKind_custom_editorGetNodesAdjacentToCursor
-- [ ] sendTransaction_MessageKind_custom_saveFile
+- [x] sendTransaction_MessageKind_custom_saveFile
 - [ ] sendTransaction_MessageKind_custom_edit_InsertLtr
 - [ ] sendTransaction_MessageKind_custom_edit_Remove
 - [ ] sendTransaction_MessageKind_custom_autocomplete

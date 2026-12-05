@@ -367,6 +367,7 @@ function APP_measureLineHeightAndCharacterWidth() {
 //    }
 //}
 
+/** TODO: This function doesn't work, it broke when changing to the import/export rather than one file */
 async function documentBody_onKeyDown_saveFileAs(rawData) {
     const result = await window.myAPI.editorSaveFileAs(rawData.uint8arrayTextBytes, rawData.countOfBytesInUse, rawData.lineEndString, rawData.fileStartsWithBom);
     if (result.success) {
@@ -380,8 +381,6 @@ function documentBody_onKeyDown(event) {
         case 's':
         case 'S':
             if (!event.ctrlKey) return;
-
-            sendTransaction_MessageKind_string("Hello, world!");
 
             const unvalidatedAbsolutePath = EDI_textSourceIdentifier;
             const rawData = EDI_getFinalizedEditsAndRawSaveFileData();
