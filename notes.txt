@@ -253,3 +253,16 @@ And umm.
 Anyways
 
 omg I said the above sentence prior to writing "(I am competent enough) or something6" above that I meant the two sentences above I'm going to sleep though it's fine
+
+=====
+
+so long as you don't have anything in the rendering code that needs to run for your edits to work correctly:
+you can full screen redraw and recache anytime you hit an edge case that doesn't work.
+Then long term you can build up to optimized coverage of every rendering edge case so you don't wastefully
+redraw and recache but until then, having it crash is kinda annoying.
+
+Also you don't even have to detect the edge case failure.
+If you just move the render is pending to false to the start of the rAF pipeline you can fail a render
+and then just as the user scroll all the way out of view and back into view (or even include a button that forces
+a redraw and recache in the header of the app or a key bind.)
+
