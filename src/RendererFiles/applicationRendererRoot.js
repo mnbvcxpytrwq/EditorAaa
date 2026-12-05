@@ -54,16 +54,12 @@ function sendTransaction_MessageKind_string(messageString) {
     buf[index++] = 95; // '_'
 
     // message byte length
-    const aaa = EDI_encoder.encode(buf.length);
-    const byteLengthString = aaa.length + '';
-    const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
-    index += writtenAaa.written;
-    buf[index] = 95; // '_'
-    index += 1;
+    const pathByteLength = EDI_decoder_CUSTOM.getUtf8ByteLength(messageString);
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, pathByteLength);
+    buf[index++] = 95; // '_' (delimiter)
 
     // message content
-    const writtenBbb = EDI_encoder.encodeInto(messageString, buf.subarray(index, buf.length));
-    index += writtenBbb.written;
+    index = EDI_decoder_CUSTOM.writeUtf8String(buf, index, messageString);
 
     socket.send(buf.subarray(0, index));
 }
@@ -384,6 +380,8 @@ function documentBody_onKeyDown(event) {
         case 's':
         case 'S':
             if (!event.ctrlKey) return;
+
+            sendTransaction_MessageKind_string("Hello, world!");
 
             const unvalidatedAbsolutePath = EDI_textSourceIdentifier;
             const rawData = EDI_getFinalizedEditsAndRawSaveFileData();

@@ -203,9 +203,33 @@ I'm still gonna bang out a change
 ^when binge eating every calorie you don't eat is a massive benefit don't just all in cause you're binging always stop as soon as you possibly can to minimize the damage, and then go
 on with life; get right back on track the next day like nothing happened.
 
+====
+
+Optimization round 1:
+(one of the goals: currently when you look at the functions they just kinda "look jank" so if they could not look that way that'd be great)
+-------------------------------------------------------------------------------------------------------------------------------------------
+- [x] sendTransaction_MessageKind_string
+- [ ] sendTransaction_MessageKind_textDocument_didOpen
+- [ ] sendTransaction_MessageKind_textDocument_definition
+- [ ] sendTransaction_MessageKind_custom_editorGetNodesAdjacentToCursor
+- [ ] sendTransaction_MessageKind_custom_saveFile
+- [ ] sendTransaction_MessageKind_custom_edit_InsertLtr
+- [ ] sendTransaction_MessageKind_custom_edit_Remove
+- [ ] sendTransaction_MessageKind_custom_autocomplete
 
 
 
+
+
+
+
+
+
+
+
+Optimization round 2:
+(one of the goals: remove subarrays)
+------------------------------------
 
 
 
