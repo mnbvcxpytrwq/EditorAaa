@@ -152,27 +152,22 @@ export function sendTransaction_MessageKind_custom_edit_InsertLtr(positionIndex,
     buf[index++] = 95; // '_'
 
     // message byte length
-    var positionIndexString = positionIndex + '';
-    // TODO: measure bytes that represent number digits without string
-    const aaa = EDI_encoder.encode(positionIndexString);
-    // TODO: byte length of the bytes without encoding.
-    // TODO: send the bytes themselves 0 allocation either side for the message itself
-    //const bbb = EDI_encoder.encode(bytes);
-    const byteLengthString = (aaa.length + bytes.length + 1 /*the '_' intra message that separates position from bytes*/) + '';
-    const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
-    index += writtenAaa.written;
-    buf[index] = 95; // '_'
-    index += 1;
+    // message byte length (positionIndex)
+    const digitCount_positionIndex = uintDigitCount(positionIndex);
+    // message byte length (_)
+    const byteLength_separate_positionIndex_from_length = 1;
+    // message byte length (bytes)
+    const length_of_bytes = bytes.length;
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, digitCount_positionIndex + byteLength_separate_positionIndex_from_length + length_of_bytes);
+    buf[index++] = 95; // '_'
 
     // message content
     // message content (positionIndex)
-    const writtenBbb = EDI_encoder.encodeInto(positionIndexString, buf.subarray(index, buf.length));
-    index += writtenBbb.written;
-    buf[index] = 95; // '_'
-    index += 1;
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, positionIndex);
+    buf[index++] = 95; // '_'
     // message content (inserted bytes)
     buf.set(bytes, index);
-    index += bytes.length;
+    index += length_of_bytes;
 
     socket.send(buf.subarray(0, index));
 }
@@ -188,28 +183,21 @@ export function sendTransaction_MessageKind_custom_edit_Remove(positionIndex, le
     buf[index++] = 95; // '_'
 
     // message byte length
-    var positionIndexString = positionIndex + '';
-    var lengthString = length + '';
-    // TODO: measure bytes that represent number digits without string
-    const aaa = EDI_encoder.encode(positionIndexString);
-    // TODO: byte length of the bytes without encoding.
-    // TODO: send the bytes themselves 0 allocation either side for the message itself
-    const bbb = EDI_encoder.encode(lengthString);
-    const byteLengthString = (aaa.length + bbb.length + 1 /*the '_' intra message that separates position from length*/) + '';
-    const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
-    index += writtenAaa.written;
-    buf[index] = 95; // '_'
-    index += 1;
+    // message byte length (positionIndex)
+    const digitCount_positionIndex = uintDigitCount(positionIndex);
+    // message byte length (_)
+    const byteLength_separate_positionIndex_from_length = 1;
+    // message byte length (length)
+    const digitCount_length = uintDigitCount(length);
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, digitCount_positionIndex + byteLength_separate_positionIndex_from_length + digitCount_length);
+    buf[index++] = 95; // '_'
 
     // message content
     // message content (start positionIndex of removal)
-    const writtenBbb = EDI_encoder.encodeInto(positionIndexString, buf.subarray(index, buf.length));
-    index += writtenBbb.written;
-    buf[index] = 95; // '_'
-    index += 1;
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, positionIndex);
+    buf[index++] = 95; // '_'
     // message content (length of removal)
-    const writtenCcc = EDI_encoder.encodeInto(length, buf.subarray(index, buf.length));
-    index += writtenCcc.written;
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, length);
 
     socket.send(buf.subarray(0, index)); // Sends raw binary data
 }
@@ -225,18 +213,12 @@ export function sendTransaction_MessageKind_custom_autocomplete(positionIndex) {
     buf[index++] = 95; // '_'
 
     // message byte length
-    var positionIndexString = positionIndex + '';
-    // TODO: measure bytes that represent number digits without string
-    const aaa = EDI_encoder.encode(positionIndexString);
-    const byteLengthString = aaa.length + '';
-    const writtenAaa = EDI_encoder.encodeInto(byteLengthString, buf.subarray(index, buf.length));
-    index += writtenAaa.written;
-    buf[index] = 95; // '_'
-    index += 1;
+    const digitCount = uintDigitCount(positionIndex);
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, digitCount);
+    buf[index++] = 95; // '_'
 
     // message content
-    const writtenBbb = EDI_encoder.encodeInto(positionIndexString, buf.subarray(index, buf.length));
-    index += writtenBbb.written;
+    index = EDI_decoder_CUSTOM.writeAsciiUint(buf, index, positionIndex);
 
     socket.send(buf.subarray(0, index)); // Sends raw binary data
 }
