@@ -209,7 +209,7 @@ Optimization round 1:
 (one of the goals: currently when you look at the functions they just kinda "look jank" so if they could not look that way that'd be great)
 -------------------------------------------------------------------------------------------------------------------------------------------
 - [x] sendTransaction_MessageKind_string
-- [ ] sendTransaction_MessageKind_textDocument_didOpen
+- [x] sendTransaction_MessageKind_textDocument_didOpen
 - [ ] sendTransaction_MessageKind_textDocument_definition
 - [ ] sendTransaction_MessageKind_custom_editorGetNodesAdjacentToCursor
 - [ ] sendTransaction_MessageKind_custom_saveFile
